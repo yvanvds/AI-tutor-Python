@@ -25,6 +25,10 @@
     "description": "Student section listing their own released reports; the teacher's class-wide run is sidebar_section_reports"
   },
   "sidebar_section_goals": "Goals",
+  "sidebar_section_trajecten": "Tracks",
+  "@sidebar_section_trajecten": {
+    "description": "Teacher section where root goals are put together into tracks (trajecten), each followed by classes (#356)"
+  },
   "sidebar_section_lessonContent": "Lesson content",
   "sidebar_section_questions": "Questions",
   "sidebar_section_instructions": "Instructions",
@@ -1134,7 +1138,6 @@
   "lesson_editor_button_unlink": "Unlink",
   "lesson_preview_empty": "The preview appears here as soon as you add HTML.",
   "lesson_subgoal_noContent": "(no lesson content)",
-  "lesson_default_moduleTitle": "Python basics",
   "lesson_orphans_header": "Orphaned lesson content",
   "lesson_orphans_hint": "Not linked to any subgoal. Click to reassign.",
   "lesson_reassign_dialog_title": "Reassign lesson content",
@@ -1346,10 +1349,12 @@
 
   "accounts_classFilter_all": "All classes",
   "accounts_classFilter_none": "No class",
+  "accounts_trajectFilter_all": "All tracks",
 
   "accounts_column_email": "EMAIL",
   "accounts_column_name": "NAME",
   "accounts_column_class": "CLASS",
+  "accounts_column_traject": "TRACK",
   "accounts_column_streak": "STREAK",
   "accounts_column_currentGoal": "CURRENT GOAL",
   "accounts_column_progress": "PROGRESS",
@@ -1882,6 +1887,74 @@
   },
   "classes_actionFailed": "That did not work: {error}",
   "@classes_actionFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "classes_traject_header": "Track",
+  "classes_traject_tooltip": "The track the students of this class follow",
+  "classes_traject_default": "{name} (default)",
+  "@classes_traject_default": {
+    "description": "The default track in a class's track list",
+    "placeholders": { "name": { "type": "String" } }
+  },
+
+  "werktraject_all": "All goals",
+  "@werktraject_all": {
+    "description": "The working track choice that shows every root goal, also those in no track (#356)"
+  },
+  "werktraject_tooltip": "Goals, Lesson content, Questions and Milestones show the root goals of this track",
+
+  "trajecten_page_title": "Tracks",
+  "trajecten_page_subtitle": "A track is a series of root goals. Every class follows one track, and its students with it. A class gets its track on the Classes page.",
+  "trajecten_button_new": "New track",
+  "trajecten_placeholder": "Choose a track, or add one.",
+  "trajecten_goalCount": "{count, plural, =0{no root goals} =1{1 root goal} other{{count} root goals}}",
+  "@trajecten_goalCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trajecten_classCount": "{count, plural, =0{no classes} =1{1 class} other{{count} classes}}",
+  "@trajecten_classCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trajecten_default_badge": "default",
+  "trajecten_default_note": "The default track: every class without a track of its own and every student without a class follows it. It can be changed, not removed.",
+  "trajecten_classes_header": "Classes",
+  "trajecten_classes_none": "No class follows this track.",
+  "trajecten_goals_header": "Root goals",
+  "trajecten_goals_hint": "Drag to change the order. A root goal can be in several tracks: what you change in it applies in all of them.",
+  "trajecten_goals_empty": "This track has no root goals yet.",
+  "trajecten_goal_alsoIn": "Also in: {names}",
+  "@trajecten_goal_alsoIn": {
+    "placeholders": { "names": { "type": "String" } }
+  },
+  "trajecten_goal_remove_tooltip": "Take out of this track",
+  "trajecten_add_goal": "Add root goal",
+  "trajecten_add_goal_none": "Every root goal is in this track",
+  "trajecten_rename_tooltip": "Rename",
+  "trajecten_delete_tooltip": "Remove",
+  "trajecten_delete_blocked_default": "The default track cannot be removed",
+  "trajecten_delete_blocked_classes": "Only a track no class follows can be removed",
+  "trajecten_delete_dialog_title": "Remove {name}?",
+  "@trajecten_delete_dialog_title": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trajecten_delete_dialog_body": "The root goals stay; they are only no longer in this track.",
+  "trajecten_delete_dialog_confirm": "Remove",
+  "trajecten_delete_hasClasses": "A class follows {name}. Give it another track first.",
+  "@trajecten_delete_hasClasses": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trajecten_dialog_new_title": "New track",
+  "trajecten_dialog_rename_title": "Rename track",
+  "trajecten_dialog_name_label": "Name",
+  "trajecten_dialog_cancel": "Cancel",
+  "trajecten_dialog_save": "Save",
+  "trajecten_validation_empty": "Give the track a name.",
+  "trajecten_validation_taken": "There already is a track {name}.",
+  "@trajecten_validation_taken": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trajecten_actionFailed": "That did not work: {error}",
+  "@trajecten_actionFailed": {
     "placeholders": { "error": { "type": "String" } }
   },
 

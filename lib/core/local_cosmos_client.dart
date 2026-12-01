@@ -60,7 +60,6 @@ const Map<String, String> kCosmosPartitionKeyFields = {
   'instructions': 'type',
   'config': 'type',
   'content': 'type',
-  'modules': 'type',
   'lo_beliefs': 'uid',
   'turn_history': 'uid',
   'playground_files': 'uid',

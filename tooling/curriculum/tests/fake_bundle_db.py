@@ -72,9 +72,6 @@ DOCS: dict[str, list[dict]] = {
         {"id": "toekennen", "type": "content", "title": "Toekennen", "body": "<p>Met <code>=</code> geef je een naam een waarde.</p>",
          "updatedAt": "2026-10-01T08:00:00.000Z", **_COSMOS_META},
     ],
-    "modules": [
-        {"id": "python-basics", "type": "module", "title": "Python", "order": 0, "updatedAt": "2026-09-01T08:00:00.000Z", **_COSMOS_META},
-    ],
     "instructions": [
         {"id": "tutor", "type": "instruction",
          "sections": {"role": "Je bent een tutor.", "mcQuestion": "Maak een meerkeuzevraag."},

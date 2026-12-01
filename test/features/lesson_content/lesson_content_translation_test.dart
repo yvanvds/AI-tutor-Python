@@ -9,7 +9,7 @@
 // stale.
 //
 // Mounts the real page over the real GoalsService / ContentService /
-// ModuleService / TranslationService, each on an in-memory Cosmos, with a
+// TranslationService, each on an in-memory Cosmos, with a
 // fake WebView platform under the preview and a fake file picker under
 // Upload (an OS dialog no test can click; the file is read from disk).
 
@@ -23,7 +23,6 @@ import 'package:ai_tutor_python/services/content/content.dart';
 import 'package:ai_tutor_python/services/content/content_service.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
-import 'package:ai_tutor_python/services/module/module_service.dart';
 import 'package:ai_tutor_python/services/translation/translation.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:ai_tutor_python/widgets/lesson_html_view.dart';
@@ -89,7 +88,6 @@ Map<String, dynamic> _english({Content? from, String body = _englishBody}) =>
 void main() {
   late InMemoryCosmos goals;
   late InMemoryCosmos content;
-  late InMemoryCosmos modules;
   late InMemoryCosmos translations;
   late FakeWebViewPlatform webviews;
 
@@ -103,14 +101,6 @@ void main() {
     content = InMemoryCosmos([
       {..._dutch.toMap(), 'type': 'content'},
     ]);
-    modules = InMemoryCosmos([
-      {
-        'id': 'python-basics',
-        'type': 'module',
-        'title': 'Python basics',
-        'order': 0,
-      },
-    ]);
     translations = InMemoryCosmos.partitioned('language');
   });
 
@@ -123,9 +113,6 @@ void main() {
       ),
       contentServiceProvider.overrideWith(
         () => ContentService(container: content.container),
-      ),
-      moduleServiceProvider.overrideWith(
-        () => ModuleService(container: modules.container),
       ),
       translationServiceProvider.overrideWithValue(
         TranslationService(container: translationsContainer),
@@ -156,7 +143,7 @@ void main() {
     await tester.pumpWidget(
       buildApp(translationsContainer ?? translations.container),
     );
-    // Bootstrap (ensureDefaultModule + backfill), then the first polls.
+    // The first polls.
     await settle(tester);
   }
 

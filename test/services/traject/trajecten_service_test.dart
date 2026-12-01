@@ -180,6 +180,62 @@ void main() {
     },
   );
 
+  test('a new root goal goes at the end of a traject, once (#356)', () async {
+    setUpWith([_global, _trajectenDoc()]);
+
+    await service().appendRootGoal('examen', 'c');
+    await service().appendRootGoal('examen', 'c');
+    await service().appendRootGoal('examen', 'b');
+    expect(stored()[1]['rootGoalIds'], ['b', 'c']);
+    // The other traject and the rest of the doc stay.
+    expect(stored()[0]['rootGoalIds'], ['a', 'b']);
+    expect(stored()[0]['colour'], 'green');
+    expect(config['trajecten']!['note'], 'kept');
+    await expectLater(
+      service().appendRootGoal('weg', 'c'),
+      throwsA(isA<UnknownTrajectException>()),
+    );
+  });
+
+  test('a new root goal in a school without the doc stores the default '
+      'traject with every root goal, the new one in its place', () async {
+    setUpWith([_global]);
+
+    // `c` is the root goal just made: the default traject already has it.
+    await service().appendRootGoal(kDefaultTrajectId, 'c');
+    expect(stored(), [
+      {
+        'id': kDefaultTrajectId,
+        'name': kDefaultTrajectName,
+        'rootGoalIds': ['a', 'b', 'c'],
+      },
+    ]);
+  });
+
+  test('a root goal replaced by one with another id: the new one takes its '
+      'place in every traject that held it (#356)', () async {
+    setUpWith([_global, _trajectenDoc()]);
+
+    await service().replaceRootGoal('b', 'x');
+    expect(stored()[0]['rootGoalIds'], ['a', 'x']);
+    expect(stored()[1]['rootGoalIds'], ['x']);
+    expect(stored()[0]['colour'], 'green');
+
+    // A traject that holds the new one already keeps it where it is.
+    await service().setRootGoalIds('standaard', ['a', 'x', 'c']);
+    await service().replaceRootGoal('a', 'c');
+    expect(stored()[0]['rootGoalIds'], ['x', 'c']);
+    expect(stored()[1]['rootGoalIds'], ['x']);
+  });
+
+  test('replacing a root goal in a school without the doc writes '
+      'nothing', () async {
+    setUpWith([_global]);
+
+    await service().replaceRootGoal('a', 'x');
+    expect(config['trajecten'], isNull);
+  });
+
   test('a traject can go, the default one cannot', () async {
     setUpWith([_global, _trajectenDoc()]);
 

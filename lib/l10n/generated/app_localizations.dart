@@ -170,6 +170,12 @@ abstract class AppLocalizations {
   /// **'Goals'**
   String get sidebar_section_goals;
 
+  /// Teacher section where root goals are put together into tracks (trajecten), each followed by classes (#356)
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get sidebar_section_trajecten;
+
   /// No description provided for @sidebar_section_lessonContent.
   ///
   /// In en, this message translates to:
@@ -3203,12 +3209,6 @@ abstract class AppLocalizations {
   /// **'(no lesson content)'**
   String get lesson_subgoal_noContent;
 
-  /// No description provided for @lesson_default_moduleTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Python basics'**
-  String get lesson_default_moduleTitle;
-
   /// No description provided for @lesson_orphans_header.
   ///
   /// In en, this message translates to:
@@ -3801,6 +3801,12 @@ abstract class AppLocalizations {
   /// **'No class'**
   String get accounts_classFilter_none;
 
+  /// No description provided for @accounts_trajectFilter_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All tracks'**
+  String get accounts_trajectFilter_all;
+
   /// No description provided for @accounts_column_email.
   ///
   /// In en, this message translates to:
@@ -3818,6 +3824,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CLASS'**
   String get accounts_column_class;
+
+  /// No description provided for @accounts_column_traject.
+  ///
+  /// In en, this message translates to:
+  /// **'TRACK'**
+  String get accounts_column_traject;
 
   /// No description provided for @accounts_column_streak.
   ///
@@ -5409,6 +5421,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That did not work: {error}'**
   String classes_actionFailed(String error);
+
+  /// No description provided for @classes_traject_header.
+  ///
+  /// In en, this message translates to:
+  /// **'Track'**
+  String get classes_traject_header;
+
+  /// No description provided for @classes_traject_tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The track the students of this class follow'**
+  String get classes_traject_tooltip;
+
+  /// The default track in a class's track list
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (default)'**
+  String classes_traject_default(String name);
+
+  /// The working track choice that shows every root goal, also those in no track (#356)
+  ///
+  /// In en, this message translates to:
+  /// **'All goals'**
+  String get werktraject_all;
+
+  /// No description provided for @werktraject_tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals, Lesson content, Questions and Milestones show the root goals of this track'**
+  String get werktraject_tooltip;
+
+  /// No description provided for @trajecten_page_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get trajecten_page_title;
+
+  /// No description provided for @trajecten_page_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A track is a series of root goals. Every class follows one track, and its students with it. A class gets its track on the Classes page.'**
+  String get trajecten_page_subtitle;
+
+  /// No description provided for @trajecten_button_new.
+  ///
+  /// In en, this message translates to:
+  /// **'New track'**
+  String get trajecten_button_new;
+
+  /// No description provided for @trajecten_placeholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a track, or add one.'**
+  String get trajecten_placeholder;
+
+  /// No description provided for @trajecten_goalCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no root goals} =1{1 root goal} other{{count} root goals}}'**
+  String trajecten_goalCount(int count);
+
+  /// No description provided for @trajecten_classCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no classes} =1{1 class} other{{count} classes}}'**
+  String trajecten_classCount(int count);
+
+  /// No description provided for @trajecten_default_badge.
+  ///
+  /// In en, this message translates to:
+  /// **'default'**
+  String get trajecten_default_badge;
+
+  /// No description provided for @trajecten_default_note.
+  ///
+  /// In en, this message translates to:
+  /// **'The default track: every class without a track of its own and every student without a class follows it. It can be changed, not removed.'**
+  String get trajecten_default_note;
+
+  /// No description provided for @trajecten_classes_header.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get trajecten_classes_header;
+
+  /// No description provided for @trajecten_classes_none.
+  ///
+  /// In en, this message translates to:
+  /// **'No class follows this track.'**
+  String get trajecten_classes_none;
+
+  /// No description provided for @trajecten_goals_header.
+  ///
+  /// In en, this message translates to:
+  /// **'Root goals'**
+  String get trajecten_goals_header;
+
+  /// No description provided for @trajecten_goals_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to change the order. A root goal can be in several tracks: what you change in it applies in all of them.'**
+  String get trajecten_goals_hint;
+
+  /// No description provided for @trajecten_goals_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'This track has no root goals yet.'**
+  String get trajecten_goals_empty;
+
+  /// No description provided for @trajecten_goal_alsoIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in: {names}'**
+  String trajecten_goal_alsoIn(String names);
+
+  /// No description provided for @trajecten_goal_remove_tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of this track'**
+  String get trajecten_goal_remove_tooltip;
+
+  /// No description provided for @trajecten_add_goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add root goal'**
+  String get trajecten_add_goal;
+
+  /// No description provided for @trajecten_add_goal_none.
+  ///
+  /// In en, this message translates to:
+  /// **'Every root goal is in this track'**
+  String get trajecten_add_goal_none;
+
+  /// No description provided for @trajecten_rename_tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get trajecten_rename_tooltip;
+
+  /// No description provided for @trajecten_delete_tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get trajecten_delete_tooltip;
+
+  /// No description provided for @trajecten_delete_blocked_default.
+  ///
+  /// In en, this message translates to:
+  /// **'The default track cannot be removed'**
+  String get trajecten_delete_blocked_default;
+
+  /// No description provided for @trajecten_delete_blocked_classes.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a track no class follows can be removed'**
+  String get trajecten_delete_blocked_classes;
+
+  /// No description provided for @trajecten_delete_dialog_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String trajecten_delete_dialog_title(String name);
+
+  /// No description provided for @trajecten_delete_dialog_body.
+  ///
+  /// In en, this message translates to:
+  /// **'The root goals stay; they are only no longer in this track.'**
+  String get trajecten_delete_dialog_body;
+
+  /// No description provided for @trajecten_delete_dialog_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get trajecten_delete_dialog_confirm;
+
+  /// No description provided for @trajecten_delete_hasClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'A class follows {name}. Give it another track first.'**
+  String trajecten_delete_hasClasses(String name);
+
+  /// No description provided for @trajecten_dialog_new_title.
+  ///
+  /// In en, this message translates to:
+  /// **'New track'**
+  String get trajecten_dialog_new_title;
+
+  /// No description provided for @trajecten_dialog_rename_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename track'**
+  String get trajecten_dialog_rename_title;
+
+  /// No description provided for @trajecten_dialog_name_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trajecten_dialog_name_label;
+
+  /// No description provided for @trajecten_dialog_cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get trajecten_dialog_cancel;
+
+  /// No description provided for @trajecten_dialog_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get trajecten_dialog_save;
+
+  /// No description provided for @trajecten_validation_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the track a name.'**
+  String get trajecten_validation_empty;
+
+  /// No description provided for @trajecten_validation_taken.
+  ///
+  /// In en, this message translates to:
+  /// **'There already is a track {name}.'**
+  String trajecten_validation_taken(String name);
+
+  /// No description provided for @trajecten_actionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work: {error}'**
+  String trajecten_actionFailed(String error);
 
   /// No description provided for @sidebar_section_trophies.
   ///

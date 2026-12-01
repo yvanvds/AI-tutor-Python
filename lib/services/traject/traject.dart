@@ -243,6 +243,15 @@ class TrajectList {
     return found;
   }
 
+  /// The id of the traject a class with [trajectId] follows, as
+  /// [followedWith] decides it but without the log and by id: [trajectId]
+  /// when it is in the list, else [defaultTrajectId]. What the teacher's
+  /// pages show next to a class (#356).
+  String followedIdOf(String? trajectId) {
+    final id = trajectId?.trim() ?? '';
+    return id.isNotEmpty && byId(id) != null ? id : defaultTrajectId;
+  }
+
   /// The traject whose name is [name] up to case, leaving out [except] (the
   /// traject being renamed): what a new or renamed traject may not be
   /// called.

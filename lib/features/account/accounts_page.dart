@@ -19,6 +19,8 @@ import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/progress/teacher_signals.dart';
 import 'package:ai_tutor_python/services/student_state/turn_history_service.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
+import 'package:ai_tutor_python/services/traject/trajecten_service.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +29,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// never collide with these: they are trimmed, non-empty teacher text.
 const String _kClassFilterAll = '__all__';
 const String _kClassFilterNone = '__none__';
+
+/// The traject filter's "all trajecten" (#356). A traject id is a uuid or
+/// `standaard`: never this.
+const String _kTrajectFilterAll = '__all__';
 
 class AccountsPage extends ConsumerStatefulWidget {
   const AccountsPage({super.key});
@@ -46,6 +52,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   int _rowsPerPage = 25;
   int _pageIndex = 0;
   String _classFilter = _kClassFilterAll;
+
+  /// The traject filter (#356): a traject id, or [_kTrajectFilterAll].
+  String _trajectFilter = _kTrajectFilterAll;
 
   /// Header sort state (#87). Null column index = storage order.
   int? _sortColumnIndex;
@@ -100,6 +109,10 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     // an account's class is checked against. `null` while it loads — then no
     // class is flagged, rather than every class for one poll.
     final classList = ref.watch(classesServiceProvider);
+    // The trajecten (#356): a student follows the traject of their class.
+    // A school without them has its default traject only.
+    final trajecten = (ref.watch(trajectenServiceProvider) ?? TrajectList.none)
+        .orDefault(const []);
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: AppColors.ink0,
@@ -140,6 +153,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                             progressByUid: progressSnap.data ?? const {},
                             goals: goalsSnap.data ?? const [],
                             classList: classList,
+                            trajecten: trajecten,
                           );
                         },
                       );
@@ -159,6 +173,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     required Map<String, List<Progress>> progressByUid,
     required List<Goal> goals,
     required ClassList? classList,
+    required TrajectList trajecten,
   }) {
     if (accountsSnap.connectionState == ConnectionState.waiting) {
       return const Center(child: CircularProgressIndicator());
@@ -180,6 +195,11 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         _classFilter != _kClassFilterNone &&
         !classes.contains(_classFilter)) {
       _classFilter = _kClassFilterAll;
+    }
+    // The same for a traject removed since it was chosen.
+    if (_trajectFilter != _kTrajectFilterAll &&
+        trajecten.byId(_trajectFilter) == null) {
+      _trajectFilter = _kTrajectFilterAll;
     }
     // Same in-build normalization for the bulk selection (#91): drop uids
     // whose account no longer exists so a bulk action can never patch a
@@ -207,7 +227,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     // Pipeline: class filter → search → sort → paginate (#86, #87). Sorting
     // runs on the full filtered set, before pagination, so the order holds
     // across pages.
-    final filtered = _searchRows(_filterByClass(rows));
+    final filtered = _searchRows(
+      _filterByTraject(_filterByClass(rows), classList, trajecten),
+    );
     final sortKey = _sortKeyForColumn(_sortColumnIndex);
     if (sortKey != null) {
       sortStudentRows(filtered, key: sortKey, ascending: _sortAscending);
@@ -221,7 +243,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
         // list: the card reports per class already.
         TokenUsageCard(accounts: all),
         const SizedBox(height: 12),
-        _buildSearchAndPageSizeRow(classes),
+        _buildSearchAndPageSizeRow(classes, trajecten),
         if (_selectedUids.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.s),
           _buildBulkActionBar(),
@@ -232,6 +254,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
             page.items,
             filteredUids: [for (final r in filtered) r.account.uid],
             classList: classList,
+            trajecten: trajecten,
           ),
         ),
         _buildPaginationBar(page),
@@ -263,6 +286,32 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     }
   }
 
+  /// The traject [account] follows (#356): the traject of their class, else
+  /// the default one — no class, a class that is not in the list, a class
+  /// without a traject or with one that is gone.
+  static Traject? _trajectOf(
+    Account account,
+    ClassList? classList,
+    TrajectList trajecten,
+  ) => trajecten.byId(
+    trajecten.followedIdOf(classList?.byName(account.className)?.trajectId),
+  );
+
+  /// Stage 1b of the list pipeline (#356): narrow to the students who follow
+  /// one traject, through their class, or pass everything through.
+  List<StudentRowData> _filterByTraject(
+    List<StudentRowData> all,
+    ClassList? classList,
+    TrajectList trajecten,
+  ) {
+    if (_trajectFilter == _kTrajectFilterAll) return all;
+    return [
+      for (final r in all)
+        if (_trajectOf(r.account, classList, trajecten)?.id == _trajectFilter)
+          r,
+    ];
+  }
+
   /// Stage 2 of the list pipeline: free-text search on name / email.
   List<StudentRowData> _searchRows(List<StudentRowData> all) {
     final q = _searchCtrl.text.trim().toLowerCase();
@@ -276,8 +325,8 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   }
 
   /// `DataColumn` index per sort key (#87), the one place the table layout
-  /// and the sort model meet. The leading select column (#91), Streak, Key
-  /// and Actions are not sortable; Status doubles as the last-active sort
+  /// and the sort model meet. The leading select column (#91), Traject
+  /// (#356), Streak, Key and Actions are not sortable; Status doubles as the last-active sort
   /// (the severity buckets are tie-broken by the last-active timestamp).
   /// The persisted sort (#92) stores the key's *name* and re-derives the
   /// column index through this map, so reordering columns — as #91 did —
@@ -286,9 +335,9 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     StudentsSortKey.email: 1,
     StudentsSortKey.name: 2,
     StudentsSortKey.className: 3,
-    StudentsSortKey.currentGoal: 5,
-    StudentsSortKey.progress: 6,
-    StudentsSortKey.status: 7,
+    StudentsSortKey.currentGoal: 6,
+    StudentsSortKey.progress: 7,
+    StudentsSortKey.status: 8,
   };
 
   /// Maps a `DataColumn` index back onto its sort key; null for the
@@ -365,7 +414,10 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     );
   }
 
-  Widget _buildSearchAndPageSizeRow(List<String> classes) {
+  Widget _buildSearchAndPageSizeRow(
+    List<String> classes,
+    TrajectList trajecten,
+  ) {
     final l = AppLocalizations.of(context);
     return Row(
       children: [
@@ -408,6 +460,27 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
               child: Text(l.accounts_classFilter_none),
             ),
             ...classes.map((c) => DropdownMenuItem(value: c, child: Text(c))),
+          ],
+        ),
+        const SizedBox(width: 12),
+        // Through the class (#356): there is no traject per student.
+        DropdownButton<String>(
+          key: const Key('traject-filter'),
+          value: _trajectFilter,
+          onChanged: (v) {
+            if (v == null) return;
+            setState(() {
+              _trajectFilter = v;
+              _pageIndex = 0;
+            });
+          },
+          items: [
+            DropdownMenuItem(
+              value: _kTrajectFilterAll,
+              child: Text(l.accounts_trajectFilter_all),
+            ),
+            for (final t in trajecten.trajecten)
+              DropdownMenuItem(value: t.id, child: Text(t.name)),
           ],
         ),
         const SizedBox(width: 12),
@@ -468,6 +541,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     List<StudentRowData> pageItems, {
     required List<String> filteredUids,
     required ClassList? classList,
+    required TrajectList trajecten,
   }) {
     return Scrollbar(
       controller: _hCtrl,
@@ -545,6 +619,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                           label: Text(l.accounts_column_class),
                           onSort: _handleSort,
                         ),
+                        DataColumn(label: Text(l.accounts_column_traject)),
                         DataColumn(label: Text(l.accounts_column_streak)),
                         DataColumn(
                           label: Text(l.accounts_column_currentGoal),
@@ -563,7 +638,11 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                       ],
                       rows: [
                         for (final row in pageItems)
-                          _buildAccountRow(row, classList: classList),
+                          _buildAccountRow(
+                            row,
+                            classList: classList,
+                            trajecten: trajecten,
+                          ),
                       ],
                     );
                   },
@@ -579,6 +658,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
   DataRow _buildAccountRow(
     StudentRowData row, {
     required ClassList? classList,
+    required TrajectList trajecten,
   }) {
     // All derived values (goal titles, active-root progress (#89), status)
     // were computed once per account in `_buildContent` so sorting and
@@ -629,6 +709,12 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           ),
           showEditIcon: true,
           onTap: () => _editClass(a),
+        ),
+        DataCell(
+          Text(
+            _trajectOf(a, classList, trajecten)?.name ?? '—',
+            key: Key('traject-cell-${a.uid}'),
+          ),
         ),
         DataCell(Text('—', style: TextStyle(color: AppColors.fgFaint))),
         DataCell(

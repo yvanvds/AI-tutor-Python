@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
+import 'package:ai_tutor_python/services/traject/trajecten_service.dart';
+import 'package:ai_tutor_python/services/traject/werktraject.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -168,7 +170,8 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
           }
           return;
         }
-        await _insertEntriesAdd(entries);
+        final added = await _insertEntriesAdd(entries);
+        await _appendToWerktraject(added);
         if (mounted) _showSnack(l.goals_snack_imported(totalCount));
         return;
       }
@@ -187,6 +190,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       final confirmed = mounted && await _confirmReplaceAll(leftovers.length);
       if (!confirmed) return;
       await _insertEntriesReplace(entries);
+      await _appendToWerktraject(_newRootIds(entries, existingIds));
       if (leftovers.isNotEmpty) {
         await svc.deleteGoalsByIds(leftovers);
       }
@@ -243,6 +247,13 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     if (!confirmed) return;
 
     await _insertEntriesReplace(entries);
+    // A root replaced by one with another id: the new one takes its place
+    // in every traject (#356). The rest that is new goes to the werktraject.
+    final replacing = await _replaceInTrajecten(targets);
+    await _appendToWerktraject([
+      for (final id in _newRootIds(entries, {for (final g in existing) g.id}))
+        if (!replacing.contains(id)) id,
+    ]);
     if (removedIds.isNotEmpty) {
       await svc.deleteGoalsByIds(removedIds.toList());
     }
@@ -479,8 +490,56 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     return entries;
   }
 
-  Future<void> _insertEntriesAdd(List<Map<String, dynamic>> entries) async {
+  /// The root goals an import made, in the file's order: the ids of its
+  /// root entries that were not there before.
+  static List<String> _newRootIds(
+    List<Map<String, dynamic>> entries,
+    Set<String> existingIds,
+  ) => [
+    for (final entry in entries)
+      if ((entry['goal'] as Map)['id'] case final String id
+          when id.trim().isNotEmpty && !existingIds.contains(id))
+        id,
+  ];
+
+  /// Puts the root goal of each of [targets] that replaces an existing root
+  /// with another id in that root's place in every traject (#356). Returns
+  /// the ids of those new root goals.
+  Future<Set<String>> _replaceInTrajecten(List<ReplaceTarget> targets) async {
+    final replacing = <String>{};
+    if (!mounted) return replacing;
+    final trajecten = ref.read(trajectenServiceProvider.notifier);
+    for (final t in targets) {
+      final old = t.existingRoot?.id;
+      final id = (t.entry['goal'] as Map)['id'];
+      if (old == null || id is! String || id.trim().isEmpty || id == old) {
+        continue;
+      }
+      await trajecten.replaceRootGoal(old, id);
+      replacing.add(id);
+    }
+    return replacing;
+  }
+
+  /// Puts root goals an import made at the end of the werktraject (#356),
+  /// as a root goal made in the root pane goes there. "Alle doelen" leaves
+  /// them in no traject.
+  Future<void> _appendToWerktraject(List<String> rootIds) async {
+    if (!mounted || rootIds.isEmpty) return;
+    final traject = ref.read(werktrajectProvider).traject;
+    if (traject == null) return;
+    final trajecten = ref.read(trajectenServiceProvider.notifier);
+    for (final id in rootIds) {
+      await trajecten.appendRootGoal(traject.id, id);
+    }
+  }
+
+  /// Adds [entries] as new goals; returns the ids of the root goals made.
+  Future<List<String>> _insertEntriesAdd(
+    List<Map<String, dynamic>> entries,
+  ) async {
     final svc = ref.read(goalsServiceProvider);
+    final roots = <String>[];
     for (final entry in entries) {
       final goal = entry['goal'] as Map<String, dynamic>;
       final goalId = await svc.createGoalWithFields(
@@ -492,8 +551,8 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         parentId: null,
         order: (goal['order'] as num?)?.toInt() ?? 0,
         optional: goal['optional'] as bool? ?? false,
-        moduleId: (goal['moduleId'] as String?) ?? '',
       );
+      roots.add(goalId);
 
       final subgoals = (entry['subgoals'] as List).cast<Map<String, dynamic>>();
       for (final sg in subgoals) {
@@ -514,6 +573,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         );
       }
     }
+    return roots;
   }
 
   Future<void> _insertEntriesReplace(List<Map<String, dynamic>> entries) async {
@@ -538,7 +598,6 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         parentId: null,
         order: (goal['order'] as num?)?.toInt() ?? 0,
         optional: goal['optional'] as bool? ?? false,
-        moduleId: (goal['moduleId'] as String?) ?? '',
       );
 
       final subgoals = (entry['subgoals'] as List).cast<Map<String, dynamic>>();
@@ -605,7 +664,6 @@ List<Map<String, dynamic>> _buildExportEntries(List<Goal> goals) {
   Map<String, dynamic> goalMap(Goal g) => {
     'title': g.title,
     'description': g.description,
-    'moduleId': g.moduleId,
     'order': g.order,
     'optional': g.optional,
   };

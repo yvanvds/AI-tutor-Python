@@ -1,7 +1,7 @@
 # Curriculum bundle
 
 The content the stand-alone mode ships with (#266): `manifest.json` plus one
-JSON file per container (`goals`, `content`, `modules`, `instructions`,
+JSON file per container (`goals`, `content`, `instructions`,
 `translations`, `config`, `questions`; of `config` the docs `global` and,
 once the school has trajecten, `trajecten` — the stand-alone app follows
 its default traject, #355), exported from the live content by

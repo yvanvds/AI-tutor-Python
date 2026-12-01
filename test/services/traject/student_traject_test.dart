@@ -9,6 +9,10 @@
 // student: the traject read last, the class's last known one, else every
 // root goal in `order` (no trajecten known) or the default traject (no
 // class list known). What the conductor walks never throws on it.
+//
+// #356: the milestones the conductor reads are those of the student's
+// traject — a milestone without `trajectId`, or with one that is gone, is
+// the default traject's — and every milestone without trajecten.
 
 import 'package:ai_tutor_python/core/app_mode.dart';
 import 'package:ai_tutor_python/core/cosmos_client.dart';
@@ -16,6 +20,8 @@ import 'package:ai_tutor_python/services/account/account.dart';
 import 'package:ai_tutor_python/services/account/account_service.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
+import 'package:ai_tutor_python/services/grading/milestone.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:ai_tutor_python/services/traject/student_traject.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +96,20 @@ class _Signed extends AccountService {
     className: className,
   );
 }
+
+/// A milestone of traject [traject] (`null`: none named), due on day
+/// [day] of January.
+Map<String, dynamic> _milestone(String id, int day, {String? traject}) => {
+  'id': id,
+  'type': 'milestone',
+  'title': id,
+  'periodStart': '2026-09-01T00:00:00.000Z',
+  'dueAt': '2027-01-${day.toString().padLeft(2, '0')}T00:00:00.000Z',
+  'expectedDifficulty': 'medium',
+  'subgoalIds': ['a1'],
+  'coreLoKeys': ['a1/lo'],
+  'trajectId': ?traject,
+};
 
 Map<String, dynamic> _root(String id, int order) => {
   'id': id,
@@ -209,6 +229,13 @@ void main() {
           _root('a', 1000),
           _root('b', 2000),
         ]),
+        // Every milestone on the root goal `a`, which both trajecten hold.
+        'milestones': InMemoryCosmos([
+          _milestone('m-none', 10),
+          _milestone('m-standaard', 11, traject: 'standaard'),
+          _milestone('m-examen', 12, traject: 'examen'),
+          _milestone('m-weg', 13, traject: 'weg'),
+        ]),
       })..install();
       cosmos.route('config', config);
       addTearDown(() => CosmosClient.overrideInstance(InMemoryCosmosClient()));
@@ -279,6 +306,103 @@ void main() {
         ],
       );
       expect(ids(await c.read(studentRootGoalsProvider)()), ['a', 'b', 'c']);
+    });
+
+    Future<List<String>> milestones(ProviderContainer c) async => [
+      for (final m in await c.read(studentMilestonesProvider)()) m.id,
+    ];
+
+    test('the milestones of the conductor (#356): those of the traject of '
+        'the student '
+        'traject only, also on a root goal both trajecten share', () async {
+      expect(await milestones(containerFor('6XY', kTestSchoolMode)), [
+        'm-examen',
+      ]);
+      // The default traject: no trajectId, its own id, or one that is gone.
+      expect(await milestones(containerFor('6EWI', kTestSchoolMode)), [
+        'm-none',
+        'm-standaard',
+        'm-weg',
+      ]);
+      expect(await milestones(containerFor('', kTestSchoolMode)), [
+        'm-none',
+        'm-standaard',
+        'm-weg',
+      ]);
+      // A class whose traject is gone follows the default one.
+      expect(await milestones(containerFor('6ZZ', kTestSchoolMode)), [
+        'm-none',
+        'm-standaard',
+        'm-weg',
+      ]);
+    });
+
+    test('the milestones of the conductor: with config/trajecten unreadable '
+        'and '
+        'nothing read before, every milestone, as before trajecten', () async {
+      config.failing.add('trajecten');
+      expect(await milestones(containerFor('6XY', kTestSchoolMode)), [
+        'm-none',
+        'm-standaard',
+        'm-examen',
+        'm-weg',
+      ]);
+    });
+  });
+
+  group('milestonesFollowed', () {
+    final all = [
+      for (final (id, traject) in [
+        ('m-none', null),
+        ('m-examen', 'examen'),
+        ('m-weg', 'weg'),
+      ])
+        Milestone.fromCosmos(_milestone(id, 10, traject: traject)),
+    ];
+    List<String> ids(List<Milestone> ms) => [for (final m in ms) m.id];
+    final list = TrajectList.fromDoc(_trajecten);
+
+    test('no doc, or no traject: every milestone', () {
+      expect(
+        ids(
+          milestonesFollowed(all, trajecten: TrajectList.none, traject: null),
+        ),
+        ['m-none', 'm-examen', 'm-weg'],
+      );
+      expect(ids(milestonesFollowed(all, trajecten: null, traject: null)), [
+        'm-none',
+        'm-examen',
+        'm-weg',
+      ]);
+      expect(ids(milestonesFollowed(all, trajecten: list, traject: null)), [
+        'm-none',
+        'm-examen',
+        'm-weg',
+      ]);
+    });
+
+    test('a traject: the milestones that name it; the default one also '
+        'those that name none or one that is gone', () {
+      expect(
+        ids(
+          milestonesFollowed(
+            all,
+            trajecten: list,
+            traject: list.byId('examen'),
+          ),
+        ),
+        ['m-examen'],
+      );
+      expect(
+        ids(
+          milestonesFollowed(
+            all,
+            trajecten: list,
+            traject: list.byId('standaard'),
+          ),
+        ),
+        ['m-none', 'm-weg'],
+      );
     });
   });
 }

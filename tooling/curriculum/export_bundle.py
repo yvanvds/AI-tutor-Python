@@ -1,6 +1,8 @@
 """Exports the live content to the bundle the stand-alone mode ships with
-(#265, part of #261): goals, lessons, modules, prompts, translations, the
-default settings, the trajecten and the question bank, as they are live.
+(#265, part of #261): goals, lessons, prompts, translations, the default
+settings, the trajecten and the question bank, as they are live. Not the
+`modules` of before #356: the trajecten took their place, and the app no
+longer reads them.
 
     python tooling/curriculum/export_bundle.py diff     # what would change
     python tooling/curriculum/export_bundle.py export   # write the bundle
@@ -48,8 +50,8 @@ A folder (`assets/curriculum/`) with one JSON file per container plus
           "containers": {"goals": {"file": "goals.json", "count": 12}, ...}
         }
 
-    <container>.json   (goals, content, modules, instructions, translations,
-                        config, questions)
+    <container>.json   (goals, content, instructions, translations, config,
+                        questions)
         {
           "container": "goals",
           "partitionKeyField": "type",
@@ -59,7 +61,7 @@ A folder (`assets/curriculum/`) with one JSON file per container plus
 Each doc is a Cosmos doc as the app writes it, minus what the allow-list
 drops and minus Cosmos' own `_rid`/`_etag`/`_ts`/... fields. A doc's
 partition key is `doc[partitionKeyField]`: `type` for goals, content,
-modules, instructions and config, `language` for translations, `subgoalId`
+instructions and config, `language` for translations, `subgoalId`
 for questions (as `kCosmosPartitionKeyFields` in
 `lib/core/local_cosmos_client.dart`). Docs are sorted by partition key,
 then id.
@@ -90,14 +92,14 @@ MANIFEST = "manifest.json"
 # The fields that may leave, per container. Everything else stays behind.
 ALLOWED: dict[str, frozenset[str]] = {
     # `GoalsService._docMap`, `LearningObjective.toMap` inside `objectives`.
+    # Not `moduleId`, which older goal docs still carry: nothing reads it
+    # since #356.
     "goals": frozenset({
         "id", "type", "title", "description", "parentId", "order", "optional",
-        "teachingTips", "allowChains", "objectives", "contentId", "moduleId",
+        "teachingTips", "allowChains", "objectives", "contentId",
     }),
     # `Content.toMap`: a lesson.
     "content": frozenset({"id", "type", "title", "body", "updatedAt"}),
-    # `Module.toMap`.
-    "modules": frozenset({"id", "type", "title", "order", "updatedAt"}),
     # `Instruction.toMap`: the prompts, one section per key.
     "instructions": frozenset({"id", "type", "sections", "updatedAt"}),
     # `Translation.toMap`, every language.
@@ -140,7 +142,6 @@ TRAJECT_FIELDS: frozenset[str] = frozenset({"id", "name", "rootGoalIds"})
 PARTITION_FIELD: dict[str, str] = {
     "goals": "type",
     "content": "type",
-    "modules": "type",
     "instructions": "type",
     "translations": "language",
     "config": "type",
@@ -352,8 +353,6 @@ def _label(container: str, doc: dict) -> str:
         return f"goal {doc['id']}" + (f" ({title})" if title else "")
     if container == "content":
         return f"lesson {doc['id']}" + (f" ({title})" if title else "")
-    if container == "modules":
-        return f"module {doc['id']}"
     if container == "instructions":
         return f"instructions {doc['id']}"
     if container == "translations":

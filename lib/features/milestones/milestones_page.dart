@@ -13,6 +13,12 @@
 // generated for it is flagged in the list (#148) — that silent pass is what
 // prompted the Reports page. The flag reads the `grade_proposals` container,
 // so it clears as soon as the first student's report is computed.
+//
+// A milestone belongs to a traject (#356): the list shows the milestones of
+// the werktraject, and the editor the root goals of the werktraject, in its
+// order. A new milestone belongs to the werktraject; under "Alle doelen"
+// every milestone is listed, every root goal offered, and a new one belongs
+// to the default traject.
 
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
@@ -21,6 +27,9 @@ import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/grading/grade_proposal_service.dart';
 import 'package:ai_tutor_python/services/grading/milestone.dart';
 import 'package:ai_tutor_python/services/grading/milestone_service.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
+import 'package:ai_tutor_python/services/traject/trajecten_service.dart';
+import 'package:ai_tutor_python/services/traject/werktraject.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,6 +90,9 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
   QuestionDifficulty _difficulty = QuestionDifficulty.medium;
   final List<String> _subgoalIds = <String>[];
   final Set<String> _coreKeys = <String>{};
+
+  /// The traject of the milestone being edited; `null` is the default one.
+  String? _trajectId;
   bool _busy = false;
   String? _goalsError;
 
@@ -116,9 +128,19 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
       _difficulty = QuestionDifficulty.medium;
       _subgoalIds.clear();
       _coreKeys.clear();
+      _trajectId = _werktrajectId();
       _goalsError = null;
       _saveError = null;
     });
+  }
+
+  /// The `trajectId` of a milestone made now: the werktraject's, `null` for
+  /// the default traject and under "Alle doelen".
+  String? _werktrajectId() {
+    final traject = ref.read(werktrajectProvider).traject;
+    final list = ref.read(trajectenServiceProvider);
+    if (traject == null || list == null) return null;
+    return traject.id == list.defaultTrajectId ? null : traject.id;
   }
 
   void _select(Milestone m) {
@@ -135,6 +157,7 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
       _coreKeys
         ..clear()
         ..addAll(m.coreLoKeys);
+      _trajectId = m.trajectId;
       _goalsError = null;
       _saveError = null;
     });
@@ -185,6 +208,7 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
       expectedDifficulty: _difficulty,
       subgoalIds: List.of(_subgoalIds),
       coreLoKeys: Set.of(_coreKeys),
+      trajectId: _trajectId,
     );
     setState(() => _busy = true);
     try {
@@ -261,6 +285,9 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final werktraject = ref.watch(werktrajectProvider);
+    final trajecten = (ref.watch(trajectenServiceProvider) ?? TrajectList.none)
+        .orDefault(const []);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xxxl,
@@ -295,9 +322,12 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(width: 300, child: _buildList(l)),
+                SizedBox(
+                  width: 300,
+                  child: _buildList(l, werktraject, trajecten),
+                ),
                 const VerticalDivider(width: 24),
-                Expanded(child: _buildEditor(l)),
+                Expanded(child: _buildEditor(l, werktraject)),
               ],
             ),
           ),
@@ -306,7 +336,16 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
     );
   }
 
-  Widget _buildList(AppLocalizations l) {
+  Widget _buildList(
+    AppLocalizations l,
+    Werktraject werktraject,
+    TrajectList trajecten,
+  ) {
+    // The milestones of the werktraject: those that name it, and for the
+    // default traject those that name none or one that is gone.
+    final traject = werktraject.traject;
+    bool shown(Milestone m) =>
+        traject == null || trajecten.followedIdOf(m.trajectId) == traject.id;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -336,7 +375,10 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
               return StreamBuilder<List<Milestone>>(
                 stream: _milestonesStream,
                 builder: (context, snap) {
-                  final items = snap.data ?? const <Milestone>[];
+                  final items = [
+                    for (final m in snap.data ?? const <Milestone>[])
+                      if (shown(m)) m,
+                  ];
                   if (!snap.hasData) {
                     return const LinearProgressIndicator(minHeight: 2);
                   }
@@ -378,7 +420,7 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
     );
   }
 
-  Widget _buildEditor(AppLocalizations l) {
+  Widget _buildEditor(AppLocalizations l, Werktraject werktraject) {
     if (_editingId == null) {
       return Center(
         child: Text(
@@ -391,8 +433,8 @@ class _MilestonesPageState extends ConsumerState<MilestonesPage> {
       stream: _goalsStream,
       builder: (context, snap) {
         final goals = snap.data ?? const <Goal>[];
-        final roots = goals.where((g) => g.parentId == null).toList()
-          ..sort((a, b) => a.order.compareTo(b.order));
+        // The werktraject's root goals, in its order (#356).
+        final roots = werktraject.roots(goals);
         final childrenByParent = <String, List<Goal>>{};
         for (final g in goals.where((g) => g.parentId != null)) {
           childrenByParent.putIfAbsent(g.parentId!, () => []).add(g);

@@ -11,17 +11,25 @@
 //   - the removal count is shown BEFORE confirmation, and cancelling the
 //     preview changes nothing;
 //   - the global wipe survives as the separate "Replace all" action.
+//
+// And #356: a root goal an import makes while the teacher works on a
+// werktraject goes at the end of that traject, as one made in the root pane
+// does.
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:ai_tutor_python/features/goals/goals_page.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
+import 'package:ai_tutor_python/services/traject/trajecten_service.dart';
+import 'package:ai_tutor_python/services/traject/werktraject.dart';
 import 'package:ai_tutor_python/services/translation/translation.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/delete_dir.dart';
 import '../../helpers/fake_file_picker.dart';
@@ -35,6 +43,17 @@ class _NoTranslations extends TranslationService {
   @override
   Stream<List<Translation>> watchLanguage(String language) =>
       Stream.value(const []);
+}
+
+/// The trajecten as stored, without the poll: the werktraject reads the
+/// list from the first frame, and no timer outlives the test.
+class _StoredTrajecten extends TrajectenService {
+  _StoredTrajecten(this._list, {super.container});
+
+  final TrajectList _list;
+
+  @override
+  TrajectList? build() => _list;
 }
 
 Map<String, dynamic> _goal({
@@ -120,6 +139,10 @@ void main() {
   setUp(() {
     dir = Directory.systemTemp.createTempSync('goals_import_test_');
     goals = InMemoryCosmos(_seed());
+    // The school's database behind the services the tests do not override:
+    // `config` without trajecten (#356).
+    InMemoryCosmosClient({'goals': goals, 'config': InMemoryCosmos()})
+        .install();
     container = ProviderContainer(
       overrides: [
         goalsServiceProvider.overrideWithValue(
@@ -368,5 +391,145 @@ void main() {
     expect(goals['s2'], isNull);
     expect(goals['r1'], isNotNull);
     expect(goals['s3'], isNotNull);
+  });
+
+  testWidgets('a replacement root with another id takes the place of the '
+      'root it replaces in every traject, not the end (#356)', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final trajecten = {
+      'id': 'trajecten',
+      'type': 'config',
+      'defaultTrajectId': 'standaard',
+      'trajecten': [
+        {
+          'id': 'standaard',
+          'name': 'Standaard',
+          'rootGoalIds': ['r1', 'r2'],
+        },
+        {
+          'id': 'examen',
+          'name': 'Examencommissie',
+          'rootGoalIds': ['r2', 'r1'],
+        },
+      ],
+    };
+    final config = InMemoryCosmos([trajecten]);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        goalsServiceProvider.overrideWithValue(
+          GoalsService(container: goals.container),
+        ),
+        translationServiceProvider.overrideWithValue(_NoTranslations()),
+        trajectenServiceProvider.overrideWith(
+          () => _StoredTrajecten(
+            TrajectList.fromDoc(trajecten),
+            container: config.container,
+          ),
+        ),
+      ],
+    );
+    await container.read(werktrajectChoiceProvider.notifier).choose('examen');
+    FakeFilePicker(writeImportFile(_freshSet)).install();
+    await mountPage(tester);
+
+    await tapAndFlushIo(
+      tester,
+      find.text('Import goals'),
+      expected: find.text('Replace'),
+    );
+    await tapAndFlushIo(
+      tester,
+      find.text('Replace'),
+      expected: find.text('No matching set'),
+    );
+    await tester.tap(find.text('Add as a new set'));
+    await tester.pump();
+    await tester.tap(find.text('Replace "Extra"').last);
+    await tester.pump();
+    await tapAndFlushIo(
+      tester,
+      find.text('Continue'),
+      expected: find.text(
+        'Replaces "Extra" (2 goal(s) in file, 2 will be removed)',
+      ),
+    );
+    await tapAndFlushIo(
+      tester,
+      find.text('Replace'),
+      expected: find.text('Imported 2 goal(s) (removed 2 not in file)'),
+    );
+
+    expect(goals['r2'], isNull);
+    expect(goals['rX'], isNotNull);
+    List<dynamic> roots(String id) =>
+        ((config['trajecten']!['trajecten'] as List).firstWhere(
+              (t) => (t as Map)['id'] == id,
+            ) as Map)['rootGoalIds']
+            as List;
+    expect(roots('standaard'), ['r1', 'rX']);
+    expect(roots('examen'), ['rX', 'r1']);
+  });
+
+  testWidgets('under a werktraject, a root goal the import adds goes at the '
+      'end of that traject (#356)', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final trajecten = {
+      'id': 'trajecten',
+      'type': 'config',
+      'defaultTrajectId': 'standaard',
+      'trajecten': [
+        {
+          'id': 'standaard',
+          'name': 'Standaard',
+          'rootGoalIds': ['r1', 'r2'],
+        },
+        {
+          'id': 'examen',
+          'name': 'Examencommissie',
+          'rootGoalIds': ['r1'],
+        },
+      ],
+    };
+    final config = InMemoryCosmos([trajecten]);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        goalsServiceProvider.overrideWithValue(
+          GoalsService(container: goals.container),
+        ),
+        translationServiceProvider.overrideWithValue(_NoTranslations()),
+        trajectenServiceProvider.overrideWith(
+          () => _StoredTrajecten(
+            TrajectList.fromDoc(trajecten),
+            container: config.container,
+          ),
+        ),
+      ],
+    );
+    await container.read(werktrajectChoiceProvider.notifier).choose('examen');
+    FakeFilePicker(writeImportFile(_freshSet)).install();
+    await mountPage(tester);
+
+    await tapAndFlushIo(
+      tester,
+      find.text('Import goals'),
+      expected: find.text('Add'),
+    );
+    await tapAndFlushIo(
+      tester,
+      find.text('Add'),
+      expected: find.text('Imported 2 goal(s)'),
+    );
+
+    expect(goals['rX'], isNotNull);
+    List<dynamic> roots(String id) =>
+        ((config['trajecten']!['trajecten'] as List).firstWhere(
+              (t) => (t as Map)['id'] == id,
+            ) as Map)['rootGoalIds']
+            as List;
+    expect(roots('examen'), ['r1', 'rX']);
+    // Only the werktraject gets it.
+    expect(roots('standaard'), ['r1', 'r2']);
   });
 }

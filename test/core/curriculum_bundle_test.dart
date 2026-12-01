@@ -90,7 +90,6 @@ void main() {
 
     expect(await ids(client, 'goals'), {'variabelen', 'toekennen'});
     expect(await ids(client, 'content'), {'toekennen'});
-    expect(await ids(client, 'modules'), {'python-basics'});
     expect(await ids(client, 'instructions'), {'tutor'});
     expect(await ids(client, 'translations'), {
       'goal_toekennen',

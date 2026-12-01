@@ -137,6 +137,18 @@ void main() {
       expect(list.followedWith('weg')!.id, 'standaard');
     });
 
+    test('followedIdOf names the traject a class follows by id, the default '
+        'for none or an unknown one (#356)', () {
+      final list = TrajectList.fromDoc(_doc());
+      expect(list.followedIdOf('examen'), 'examen');
+      expect(list.followedIdOf(' examen '), 'examen');
+      expect(list.followedIdOf(null), 'standaard');
+      expect(list.followedIdOf(''), 'standaard');
+      expect(list.followedIdOf('weg'), 'standaard');
+      // No doc: the default traject the teacher's pages show.
+      expect(TrajectList.none.followedIdOf('examen'), kDefaultTrajectId);
+    });
+
     test('a default that is not in the list is every root goal in order', () {
       final list = TrajectList.fromDoc(_doc(defaultTrajectId: 'weg'));
       expect(list.defaultTraject, isNull);

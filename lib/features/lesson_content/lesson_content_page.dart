@@ -8,11 +8,10 @@ import 'package:ai_tutor_python/services/content/content_service.dart';
 import 'package:ai_tutor_python/services/content/orphaned_content.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
-import 'package:ai_tutor_python/services/module/module.dart';
-import 'package:ai_tutor_python/services/module/module_service.dart';
 import 'package:ai_tutor_python/services/translation/translation.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:ai_tutor_python/services/translation/translations_provider.dart';
+import 'package:ai_tutor_python/services/traject/werktraject.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:ai_tutor_python/widgets/content_language.dart';
 import 'package:ai_tutor_python/widgets/lesson_html_view.dart';
@@ -46,10 +45,12 @@ String? htmlLangAttribute(String source) {
 String _primaryLanguage(String lang) =>
     lang.split(RegExp('[-_]')).first.toLowerCase();
 
-/// Teacher-only "Lesinhoud" view: a tree of module → root goals → subgoals
-/// rendered from the goal tree, paired with a raw-HTML editor + WebView
-/// preview for the selected subgoal's authored content. The tree is
-/// read-only ordering; reorder still happens in `GoalsPage`.
+/// Teacher-only "Lesinhoud" view: a tree of the werktraject's root goals →
+/// subgoals (#356) rendered from the goal tree, paired with a raw-HTML
+/// editor + WebView preview for the selected subgoal's authored content.
+/// The tree is read-only ordering; reorder still happens in `GoalsPage` and
+/// on the Trajecten page. Before #356 the tree was grouped per module; the
+/// werktraject took that place.
 ///
 /// The toolbar picks the language the editor works on (#208): Dutch, the
 /// source, is the `content` doc; any other language is that lesson's
@@ -85,7 +86,6 @@ class _LessonContentPageState extends ConsumerState<LessonContentPage> {
   late final TextEditingController _bodyCtrl;
   late final TextEditingController _titleCtrl;
   late final Stream<List<Goal>> _goalsStream;
-  bool _bootstrapping = true;
 
   String? get _selectedGoalId => _selectedGoal?.id;
 
@@ -105,7 +105,9 @@ class _LessonContentPageState extends ConsumerState<LessonContentPage> {
     // Stable subscription — recreating the stream per build re-triggers
     // ConnectionState.waiting on every setState and flickers the tree.
     _goalsStream = ref.read(goalsServiceProvider).streamAllGoals();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _consumePendingSelection(),
+    );
   }
 
   @override
@@ -115,16 +117,6 @@ class _LessonContentPageState extends ConsumerState<LessonContentPage> {
     _titleCtrl.removeListener(_onTitleChanged);
     _titleCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _bootstrap() async {
-    final modules = ref.read(moduleServiceProvider.notifier);
-    final goals = ref.read(goalsServiceProvider);
-    final defaultId = await modules.ensureDefaultModule();
-    await goals.backfillModuleIds(defaultId);
-    if (!mounted) return;
-    setState(() => _bootstrapping = false);
-    await _consumePendingSelection();
   }
 
   Future<void> _consumePendingSelection() async {
@@ -691,71 +683,56 @@ class _LessonContentPageState extends ConsumerState<LessonContentPage> {
           ),
           Divider(height: 1, thickness: 1, color: AppColors.ink2),
           Expanded(
-            child: _bootstrapping
-                ? const Center(child: CircularProgressIndicator())
-                : Row(
-                    children: [
-                      SizedBox(
-                        width: 320,
-                        child: StreamBuilder<List<Goal>>(
-                          stream: _goalsStream,
-                          builder: (context, snap) {
-                            if (snap.connectionState ==
-                                    ConnectionState.waiting &&
-                                !snap.hasData) {
-                              return const Center(
-                                child: CircularProgressIndicator(),
-                              );
-                            }
-                            if (snap.hasError) {
-                              return Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    ).lesson_loadError(snap.error.toString()),
-                                  ),
-                                ),
-                              );
-                            }
-                            final goals = snap.data ?? const <Goal>[];
-                            return Consumer(
-                              builder: (context, ref, _) {
-                                final modules = ref.watch(
-                                  moduleServiceProvider,
-                                );
-                                final contentList = ref.watch(
-                                  contentServiceProvider,
-                                );
-                                final translations = [
-                                  for (final language in kTranslationLanguages)
-                                    ref.watch(
-                                      languageTranslationsProvider(language),
-                                    ),
-                                ];
-                                return _GoalTree(
-                                  goals: goals,
-                                  modules: modules,
-                                  contentById: {
-                                    for (final c in contentList) c.id: c,
-                                  },
-                                  translations: translations,
-                                  selectedGoalId: _selectedGoalId,
-                                  onSelect: _selectGoal,
-                                  orphans: orphanedContent(goals, contentList),
-                                  onReassignOrphan: (c) =>
-                                      _reassignOrphan(c, goals),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                      VerticalDivider(width: 1, color: AppColors.ink2),
-                      Expanded(child: _buildEditorPane()),
-                    ],
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 320,
+                  child: StreamBuilder<List<Goal>>(
+                    stream: _goalsStream,
+                    builder: (context, snap) {
+                      if (snap.connectionState == ConnectionState.waiting &&
+                          !snap.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snap.hasError) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              AppLocalizations.of(context)
+                                  .lesson_loadError(snap.error.toString()),
+                            ),
+                          ),
+                        );
+                      }
+                      final goals = snap.data ?? const <Goal>[];
+                      return Consumer(
+                        builder: (context, ref, _) {
+                          final werktraject = ref.watch(werktrajectProvider);
+                          final contentList = ref.watch(contentServiceProvider);
+                          final translations = [
+                            for (final language in kTranslationLanguages)
+                              ref.watch(languageTranslationsProvider(language)),
+                          ];
+                          return _GoalTree(
+                            goals: goals,
+                            werktraject: werktraject,
+                            contentById: {for (final c in contentList) c.id: c},
+                            translations: translations,
+                            selectedGoalId: _selectedGoalId,
+                            onSelect: _selectGoal,
+                            orphans: orphanedContent(goals, contentList),
+                            onReassignOrphan: (c) => _reassignOrphan(c, goals),
+                          );
+                        },
+                      );
+                    },
                   ),
+                ),
+                VerticalDivider(width: 1, color: AppColors.ink2),
+                Expanded(child: _buildEditorPane()),
+              ],
+            ),
           ),
         ],
       ),
@@ -991,7 +968,7 @@ class _Toolbar extends StatelessWidget {
 class _GoalTree extends StatelessWidget {
   const _GoalTree({
     required this.goals,
-    required this.modules,
+    required this.werktraject,
     required this.contentById,
     required this.translations,
     required this.selectedGoalId,
@@ -1001,7 +978,9 @@ class _GoalTree extends StatelessWidget {
   });
 
   final List<Goal> goals;
-  final List<Module> modules;
+
+  /// Whose root goals the tree shows, in its order (#356).
+  final Werktraject werktraject;
   final Map<String, Content> contentById;
 
   /// The translations in each of [kTranslationLanguages], for the status of
@@ -1025,24 +1004,7 @@ class _GoalTree extends StatelessWidget {
     for (final list in byParent.values) {
       list.sort((a, b) => a.order.compareTo(b.order));
     }
-    final roots = byParent[null] ?? const <Goal>[];
-
-    final byModule = <String, List<Goal>>{};
-    for (final r in roots) {
-      final mid = r.moduleId.isEmpty ? Module.defaultId : r.moduleId;
-      byModule.putIfAbsent(mid, () => []).add(r);
-    }
-
-    final ordered = [...modules]..sort((a, b) => a.order.compareTo(b.order));
-    if (ordered.isEmpty || !ordered.any((m) => m.id == Module.defaultId)) {
-      ordered.add(
-        Module(
-          id: Module.defaultId,
-          title: AppLocalizations.of(context).lesson_default_moduleTitle,
-          order: 0,
-        ),
-      );
-    }
+    final roots = werktraject.roots(goals);
 
     Widget subgoalRow(Goal child) {
       final cid = child.contentId;
@@ -1061,16 +1023,21 @@ class _GoalTree extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
       children: [
-        for (final m in ordered) ...[
-          _ModuleHeader(title: m.title),
-          for (final root in byModule[m.id] ?? const <Goal>[]) ...[
-            _RootRow(goal: root),
-            for (final child in (byParent[root.id] ?? const <Goal>[]))
-              subgoalRow(child),
-          ],
+        _GroupHeader(
+          key: const Key('lesson-tree-werktraject'),
+          title:
+              werktraject.traject?.name ??
+              AppLocalizations.of(context).werktraject_all,
+        ),
+        for (final root in roots) ...[
+          _RootRow(goal: root),
+          for (final child in (byParent[root.id] ?? const <Goal>[]))
+            subgoalRow(child),
         ],
+        // Lessons no goal points at belong to no traject: shown whatever
+        // the werktraject, so they are not lost from sight.
         if (orphans.isNotEmpty) ...[
-          _ModuleHeader(
+          _GroupHeader(
             title: AppLocalizations.of(context).lesson_orphans_header,
           ),
           for (final c in orphans)
@@ -1137,8 +1104,8 @@ class _OrphanRow extends StatelessWidget {
   }
 }
 
-class _ModuleHeader extends StatelessWidget {
-  const _ModuleHeader({required this.title});
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({super.key, required this.title});
   final String title;
 
   @override

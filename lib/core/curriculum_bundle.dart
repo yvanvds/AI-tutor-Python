@@ -9,7 +9,7 @@
 // local data, so per mode) and, when they differ, rewrites the content in the
 // local storage (#263):
 //
-//   - `goals`, `content`, `modules`, `instructions`, `translations`: what the
+//   - `goals`, `content`, `instructions`, `translations`: what the
 //     bundle holds is written; what is stored but no longer in the bundle is
 //     removed;
 //   - `config`: only the docs `global` and `trajecten` (#355) — the stand-alone
@@ -49,7 +49,6 @@ const int kCurriculumBundleFormat = 1;
 const Set<String> kBundleOwnedContainers = {
   'goals',
   'content',
-  'modules',
   'instructions',
   'translations',
 };

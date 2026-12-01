@@ -34,6 +34,9 @@
 // Issue #218 — the twelfth: the teacher's Classes page, right after
 // Students. It took the slack again, and 40 px entries buy it back.
 //
+// Issue #356 — the thirteenth: the teacher's Tracks page, right after Goals.
+// It took the slack once more, and 38 px entries buy it back.
+//
 // This mounts the real Sidebar over the real providers, overriding only the
 // derived profile and the developer-tools flag, so the assertions are about
 // what a signed-in user actually sees in the navigation rail.
@@ -157,6 +160,26 @@ void main() {
     expect(containerOf(tester).read(sectionProvider), Section.classes);
   });
 
+  testWidgets('a teacher gets the Tracks entry right after Goals, and '
+      'tapping it routes to the trajecten (#356)', (tester) async {
+    await mount(tester, profile: _teacher, devTools: false);
+
+    final entry = find.byTooltip('Tracks');
+    expect(entry, findsOneWidget);
+    expect(
+      tester.getTopLeft(entry).dy,
+      greaterThan(tester.getTopLeft(find.byTooltip('Goals')).dy),
+    );
+    expect(
+      tester.getTopLeft(entry).dy,
+      lessThan(tester.getTopLeft(find.byTooltip('Lesson content')).dy),
+    );
+
+    await tester.tap(entry);
+    await tester.pump();
+    expect(containerOf(tester).read(sectionProvider), Section.trajecten);
+  });
+
   testWidgets('teacher with developer tools sees the instructions entry', (
     tester,
   ) async {
@@ -173,6 +196,7 @@ void main() {
     expect(find.byTooltip('Goals'), findsNothing);
     expect(find.byTooltip('Questions'), findsNothing);
     expect(find.byTooltip('Classes'), findsNothing);
+    expect(find.byTooltip('Tracks'), findsNothing);
   });
 
   testWidgets('bottom strip is Options + sign out for a student; the old '
@@ -257,6 +281,7 @@ void main() {
     expect(find.text('TEACHER'), findsNothing);
     for (final entry in [
       'Goals',
+      'Tracks',
       'Lesson content',
       'Questions',
       'Instructions',
@@ -423,6 +448,7 @@ void main() {
     'Learning path',
     'Grade formula',
     'Goals',
+    'Tracks',
     'Lesson content',
     'Questions',
     'Instructions',
@@ -562,6 +588,22 @@ void main() {
     expect(Section.classes.isTeacherOnly, isTrue);
     expect(Section.classes.isDeveloperOnly, isFalse);
     expect(Section.classes.isStudentOnly, isFalse);
+  });
+
+  test('Section.trajecten is teacher-only, not developer-only (#356)', () {
+    expect(Section.trajecten.isTeacherOnly, isTrue);
+    expect(Section.trajecten.isDeveloperOnly, isFalse);
+    expect(Section.trajecten.isStudentOnly, isFalse);
+  });
+
+  test('the werktraject applies to Goals, Lesson content, Questions and '
+      'Milestones only (#356)', () {
+    expect(Section.values.where((s) => s.followsWerktraject).toSet(), {
+      Section.goals,
+      Section.lessonContent,
+      Section.questions,
+      Section.milestones,
+    });
   });
 
   test('Section.options is reachable by students', () {

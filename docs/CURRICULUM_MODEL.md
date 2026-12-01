@@ -30,7 +30,7 @@ breaks the conductor's ability to reason cleanly.
 ### Why three layers, not two or four
 
 - **Two (Goal → LO, no Subgoal):** collapses unit-of-work granularity. Hundreds of LOs per goal, no natural "I'm done with this chunk" beat. Authored Uitleg content also wants the subgoal granularity — a goal is too coarse for one explanation.
-- **Four (e.g. Goal → Subgoal → Aspect → LO):** anything between Subgoal and LO does work the LOs already do. Modules are a real fourth layer but live *outside* this hierarchy in their own container.
+- **Four (e.g. Goal → Subgoal → Aspect → LO):** anything between Subgoal and LO does work the LOs already do. Trajecten (below) order root goals into learning paths, but live *outside* this hierarchy, in `config`. They replaced the modules of Phase A (#356).
 
 ## Goal (root)
 
@@ -42,10 +42,9 @@ card in Leerpad. Examples from the intended downstream curriculum:
 
 - `id` — string
 - `type` — `"goal"` (shared container with subgoals; `parentId == null` distinguishes a goal from a subgoal)
-- `moduleId` — string, references `modules/{id}` (from Phase A)
 - `title` — student-facing title
 - `description` — prose. What mastering this goal means at a high level.
-- `order` — int, manual ordering within the module (spaced by 1000, same as today)
+- `order` — int, manual ordering (spaced by 1000): the path of a school without trajecten, and "all goals" on the teacher's pages
 - `optional` — bool
 
 ### Deliberately not on a Goal
@@ -79,6 +78,16 @@ traject; a student follows the traject of their class.
   every root goal in `order`: the path as it was before trajecten.
 - A root goal in no traject is still a goal: the teacher sees it under
   "all goals", no student meets it.
+- **The teacher's side (#356).** The Trajecten page makes them, puts root
+  goals in them and orders them; the Klassen page gives a class its
+  traject. The teacher's werktraject — picked in the top bar — narrows
+  Doelen, Lesinhoud, Vragen and Mijlpalen to one traject; a root goal made
+  under it goes at the end of that traject. A milestone belongs to a
+  traject (`trajectId`; none is the default one), as its subgoals lie in it.
+- **Modules are gone (#356).** Phase A gave each goal a `moduleId` and a
+  `modules` container with one `python-basics` doc; one owner per goal does
+  not fit goals that trajecten share. Nothing writes or reads either any
+  more; older goal docs still carry the field.
 
 ## Subgoal
 
@@ -156,7 +165,6 @@ Concrete shape of the documents (Cosmos `goals` container, single-partition `/ty
 Goal {
   id: string
   type: "goal"
-  moduleId: string
   title: string
   description: string
   order: int
@@ -211,7 +219,7 @@ no benefit.
 
 The current `goals` container holds Goal docs and Subgoal docs (both `type = "goal"`, distinguished by `parentId`). To get to this model:
 
-- Goals: drop `knownConcepts` and `suggestions` (suggestions on a root goal is unused today). Add `moduleId` (Phase A also adds this).
+- Goals: drop `knownConcepts` and `suggestions` (suggestions on a root goal is unused today). (Phase A added `moduleId`; #356 dropped it again for the trajecten.)
 - Subgoals: rename `suggestions` → `teachingTips`. Drop `knownConcepts` (currently always empty on subgoals). Add `contentId` (Phase A). Add `allowChains` (default `false`). Add `objectives` (this doc).
 - Existing subgoals come in with `objectives: []`. Authoring LOs is the follow-up exercise. The conductor blocks empty-`objectives` subgoals (see conductor policy section 7.1) — students see a "not ready" message and can pick another subgoal.
 - LOs carry `optional: bool` (default `false`) from the start.

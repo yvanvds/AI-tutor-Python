@@ -6,7 +6,6 @@
       "contentId": "benaderen",
       "description": "Je kan voorspellen waar rekenen met kommagetallen kleine afwijkingen geeft, twee kommagetallen vergelijken met een tolerantie in plaats van met ==, een vergelijking herschrijven tot het zoeken van een nulpunt van een functie, op een grafiek zien waar dat nulpunt ongeveer ligt, en nagaan of een waarde een goede benadering van een oplossing is.",
       "id": "benaderen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_float_equality",
@@ -72,7 +71,6 @@
       "contentId": "beslissingen-if-else",
       "description": "Je kan een if-statement schrijven dat code uitvoert als een voorwaarde waar is, een else-tak toevoegen om tussen twee blokken te kiezen, en voorspellen welke tak uitgevoerd wordt.",
       "id": "beslissingen-if-else",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_branch_from_comparison",
@@ -129,7 +127,6 @@
       "contentId": "bisectie",
       "description": "Je kan een nulpunt insluiten tussen twee waarden waar de functie een verschillend teken heeft, het interval halveren en de juiste helft kiezen, dat herhalen tot het interval kleiner is dan een tolerantie, voorspellen hoeveel stappen daarvoor nodig zijn, en de opeenvolgende stappen zichtbaar maken op de grafiek van de functie.",
       "id": "bisectie",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_sign_change_test",
@@ -196,7 +193,6 @@
       "contentId": null,
       "description": "Je kan vergelijkingen schrijven die True of False opleveren, beslissingen programmeren met if, elif en else, voorwaarden combineren met and, or en not, en met de turtle-module tekeningen maken waarin condities bepalen wat er getekend wordt.",
       "id": "condities",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 2000,
@@ -210,7 +206,6 @@
       "contentId": null,
       "description": "Je kan korte Python-scripts schrijven die getallen en tekst uitvoeren, variabelen gebruiken om waarden op te slaan, eenvoudige berekeningen uitvoeren met de standaardoperatoren, en invoer van de gebruiker verwerken.",
       "id": "eenvoudige-python-scripts",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 1000,
@@ -224,7 +219,6 @@
       "contentId": "eerste-grafiek",
       "description": "Je kan matplotlib importeren, uit een lijst x-waarden en een lijst y-waarden een lijngrafiek of een puntenwolk tekenen, voorspellen welke punten getekend worden, en kiezen tussen een lijn en losse punten.",
       "id": "eerste-grafiek",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_line_plot",
@@ -289,7 +283,6 @@
       "contentId": "elif-samengestelde-voorwaarden",
       "description": "Je kan meerdere gevallen onderscheiden met een if/elif/else-keten en voorwaarden combineren met and, or en not.",
       "id": "elif-samengestelde-voorwaarden",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_elif_branch",
@@ -346,7 +339,6 @@
       "contentId": "functie-als-argument",
       "description": "Je kan een functie doorgeven als argument aan een andere functie, zodat één bisectie-functie elke vergelijking oplost, het verschil voorspellen tussen een functie doorgeven en haar aanroepen, en zo'n algemene functie gebruiken voor een concreet probleem.",
       "id": "functie-als-argument",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_function_parameter",
@@ -404,7 +396,6 @@
       "contentId": "functiegrafiek",
       "description": "Je kan de grafiek van een functie tekenen door met een lus een lijst x-waarden en een lijst functiewaarden op te bouwen, voorspellen hoeveel punten er getekend worden, uitleggen waarom meer punten een vloeiendere kromme geven, en twee functies in één figuur vergelijken.",
       "id": "functiegrafiek",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_xy_lists_from_function",
@@ -469,7 +460,6 @@
       "contentId": null,
       "description": "Je kan eigen functies schrijven en aanroepen: code een naam geven met def, gegevens doorgeven via parameters, een resultaat teruggeven met return, voorspellen welke variabelen binnen en buiten een functie bestaan, formules uit wiskunde, fysica en economie vertalen naar functies en er waardetabellen mee maken, en een groter probleem opsplitsen in functies die elkaar aanroepen.",
       "id": "functies",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 5000,
@@ -483,7 +473,6 @@
       "contentId": "functies-combineren",
       "description": "Je kan een groter probleem opsplitsen in functies die elk één taak hebben, functies schrijven die andere functies aanroepen of met lijsten werken, en een functie testen met goed gekozen aanroepen.",
       "id": "functies-combineren",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_nested_calls",
@@ -546,7 +535,6 @@
       "contentId": "functies-definieren",
       "description": "Je kan met def een functie schrijven die een waarde binnenkrijgt via een parameter en een resultaat teruggeeft met return, ze aanroepen, en het resultaat opslaan, afdrukken of verder gebruiken in een expressie.",
       "id": "functies-definieren",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "recall_function_parts",
@@ -602,7 +590,6 @@
       "contentId": "geneste-lussen",
       "description": "Je kan een lus in een lus schrijven om paren uit een lijst te overlopen, voorspellen hoe vaak de binnenste lus loopt, en een raster als lijst van lijsten doorlopen en aanpassen met rooster[r][k].",
       "id": "geneste-lussen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_nested_loop_output",
@@ -658,7 +645,6 @@
       "contentId": "grafiek-afwerken",
       "description": "Je kan een grafiek een titel en aslabels met eenheden geven, meerdere lijnen in één figuur tekenen met een legende, kleur en raster instellen, en voorspellen wat een script wel en niet in de figuur zet.",
       "id": "grafiek-afwerken",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_title_and_axis_labels",
@@ -723,7 +709,6 @@
       "contentId": null,
       "description": "Je kan met matplotlib gegevens en functies zichtbaar maken: een lijngrafiek of puntenwolk tekenen uit twee lijsten, een grafiek leesbaar maken met titel, aslabels en legende, de grafiek van een functie opbouwen uit een zelfgemaakte waardetabel, de uitkomsten van een telling of simulatie tonen in een staafdiagram of histogram, en met numpy in één keer rekenen op een hele reeks waarden.",
       "id": "grafieken",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 7000,
@@ -737,7 +722,6 @@
       "contentId": "herhalen-for",
       "description": "Je kan een for-lus met range schrijven om een bewerking een vast aantal keer te herhalen, de uitvoer van zo'n lus voorspellen, een resultaat opbouwen in een variabele, en met turtle regelmatige figuren tekenen.",
       "id": "herhalen-for",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "recall_range_bounds",
@@ -793,7 +777,6 @@
       "contentId": "herhalen-while",
       "description": "Je kan een while-lus schrijven die herhaalt zolang een voorwaarde waar is, voorspellen wanneer zo'n lus stopt, oneindige lussen herkennen, en een lus gebruiken om invoer te valideren.",
       "id": "herhalen-while",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_while_output",
@@ -849,7 +832,6 @@
       "contentId": null,
       "description": "Je kan herhalingen implementeren met for en while, programma's systematisch testen en debuggen met verschillende testgevallen, en complexere probleemstellingen vertalen naar werkende Python-code, ook met turtle-tekeningen.",
       "id": "herhaling",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 3000,
@@ -863,7 +845,6 @@
       "contentId": "invoer-input",
       "description": "Je kan met input() een waarde van de gebruiker opvragen met een duidelijke prompt, het resultaat opslaan in een variabele, en de invoer omzetten naar int of float wanneer rekenwerk nodig is.",
       "id": "invoer-input",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_input_call",
@@ -919,7 +900,6 @@
       "contentId": "kans-schatten",
       "description": "Je kan een toevalsexperiment vele keren herhalen, tellen hoe vaak een gebeurtenis voorkomt en zo haar kans schatten, bijhouden hoe vaak elke uitkomst valt, en uitleggen waarom meer herhalingen een betrouwbaardere schatting geven.",
       "id": "kans-schatten",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_estimate_chance",
@@ -983,7 +963,6 @@
       "contentId": "klein-script",
       "description": "Je kan de eerder behandelde bouwstenen — input, variabelen, rekenen, print — combineren tot een klein, werkend Python-script dat een probleem in natuurlijke taal oplost, en kan zo'n script lezen, traceren en debuggen.",
       "id": "klein-script",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_simple_script",
@@ -1030,7 +1009,6 @@
       "contentId": "lijsten-aanpassen",
       "description": "Je kan een lijst laten groeien en krimpen met append, insert, remove en pop, met in controleren of een waarde erin zit, en sum, min, max en sort gebruiken.",
       "id": "lijsten-aanpassen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_list_after_methods",
@@ -1093,7 +1071,6 @@
       "contentId": "lijsten-doorlopen",
       "description": "Je kan met een for-lus elk element van een lijst of string verwerken, kiezen tussen een lus over de elementen en een lus over de indexen, een nieuwe lijst opbouwen door te filteren of om te zetten, en met turtle tekenen op basis van een lijst.",
       "id": "lijsten-doorlopen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_for_over_list",
@@ -1156,7 +1133,6 @@
       "contentId": "lijsten-indexeren",
       "description": "Je kan een lijst aanmaken, elementen opvragen en aanpassen via hun index (ook negatief), een deel eruit halen met slicing, en een string op dezelfde manier indexeren als een reeks tekens.",
       "id": "lijsten-indexeren",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_index_value",
@@ -1212,7 +1188,6 @@
       "contentId": null,
       "description": "Je kan gegevens bewaren in lijsten en tuples: elementen opvragen en aanpassen via hun index of met slicing, lijsten en strings doorlopen met lussen, zelf klassieke lijstalgoritmes schrijven, het verschil tussen veranderbare lijsten en onveranderbare tuples benutten, en met geneste lussen werken op paren en rasters.",
       "id": "lijsten-tuples",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 4000,
@@ -1226,7 +1201,6 @@
       "contentId": "lijstpatronen",
       "description": "Je kan zelf veelgebruikte algoritmes over een lijst schrijven: het grootste of kleinste element zoeken zonder max() of min(), tellen wat aan een voorwaarde voldoet, zoeken of en waar een waarde voorkomt, en twee elementen van plaats wisselen.",
       "id": "lijstpatronen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_find_max_manual",
@@ -1289,7 +1263,6 @@
       "contentId": "lokale-variabelen",
       "description": "Je kan voorspellen welke variabelen binnen en buiten een functie bestaan, wat er met een variabele van buitenaf gebeurt als de functie een variabele met dezelfde naam een waarde geeft, en uitleggen waarom een functie haar gegevens best via parameters krijgt en via return teruggeeft.",
       "id": "lokale-variabelen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_local_not_visible",
@@ -1345,7 +1318,6 @@
       "contentId": "oppervlakte-schatten",
       "description": "Je kan toevallige punten binnen een rechthoek maken, nagaan of een punt binnen een figuur ligt, en uit het aandeel treffers de oppervlakte van die figuur schatten, zoals een cirkel of het gebied onder een grafiek.",
       "id": "oppervlakte-schatten",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_random_point",
@@ -1402,7 +1374,6 @@
       "contentId": "parameters-argumenten",
       "description": "Je kan een functie meerdere parameters geven, ze aanroepen met de juiste argumenten in de juiste volgorde, voorspellen welke waarde elke parameter krijgt, en een berekening die je meermaals nodig hebt veralgemenen tot een functie.",
       "id": "parameters-argumenten",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_argument_binding",
@@ -1465,7 +1436,6 @@
       "contentId": "probleem-als-nulpunt",
       "description": "Je kan een probleem uit de wetenschappen of de economie vertalen naar een vergelijking f(x) = 0, met een waardetabel of een grafiek een interval met een tekenwissel vinden, de vergelijking oplossen met een zoekmethode, en de oplossing controleren door ze in te vullen en op de grafiek te tonen.",
       "id": "probleem-als-nulpunt",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "decompose_equation_problem",
@@ -1531,7 +1501,6 @@
       "contentId": "probleem-naar-programma",
       "description": "Je kan een complexere probleemstelling opdelen in stappen en vertalen naar een werkend Python-programma dat condities, lussen en eventueel turtle combineert, en logische fouten daarin opsporen en verbeteren.",
       "id": "probleem-naar-programma",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "decompose_problem",
@@ -1580,7 +1549,6 @@
       "contentId": "rekenen-getallen",
       "description": "Je kan rekenkundige expressies schrijven en evalueren met de standaardoperatoren (+, -, *, /, //, %, **), de volgorde van bewerkingen toepassen, en het verschil herkennen tussen int en float.",
       "id": "rekenen-getallen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_arithmetic_expression",
@@ -1636,7 +1604,6 @@
       "contentId": "rekenen-numpy",
       "description": "Je kan met np.linspace een reeks gelijk verdeelde x-waarden maken, met een formule in één keer rekenen op een hele array in plaats van met een lus, np.sin, np.cos en np.sqrt gebruiken, voorspellen waar een array zich anders gedraagt dan een lijst, en zo de grafiek van een functie in enkele regels tekenen.",
       "id": "rekenen-numpy",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_linspace",
@@ -1701,7 +1668,6 @@
       "contentId": "return-waarden",
       "description": "Je kan voorspellen wat er misloopt als een functie afdrukt in plaats van teruggeeft en dat herstellen, voorspellen dat een functie stopt bij de eerste return, functies schrijven die True of False teruggeven, en herkennen wanneer een functie iets doet, zoals tekenen, in plaats van iets te berekenen.",
       "id": "return-waarden",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_print_vs_return",
@@ -1764,7 +1730,6 @@
       "contentId": "situatie-simuleren",
       "description": "Je kan een beschreven situatie met toeval vertalen naar een simulatie: bepalen wat één experiment is, dat experiment als functie schrijven, het vaak herhalen om een kans of een gemiddelde te schatten, en de simulatie controleren met een geval waarvan je het antwoord kent.",
       "id": "situatie-simuleren",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "decompose_simulation",
@@ -1828,7 +1793,6 @@
       "contentId": "staafdiagram-histogram",
       "description": "Je kan aantallen per categorie of per uitkomst tonen in een staafdiagram, de verdeling van een lijst waarden tonen in een histogram, voorspellen hoe hoog de staven worden, en de uitkomsten van een simulatie verzamelen en zichtbaar maken.",
       "id": "staafdiagram-histogram",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_bar_chart",
@@ -1885,7 +1849,6 @@
       "contentId": "stap-voor-stap-verbeteren",
       "description": "Je kan een oplossing zoeken door een schatting herhaaldelijk te verbeteren: een vierkantswortel benaderen met de methode van Heron, de helling van een functie numeriek benaderen, een Newton-stap uitvoeren, stoppen wanneer twee opeenvolgende schattingen dicht genoeg bij elkaar liggen, en uitleggen wanneer zo'n methode sneller is dan bisectie en wanneer ze faalt.",
       "id": "stap-voor-stap-verbeteren",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_heron_step",
@@ -1952,7 +1915,6 @@
       "contentId": "tekenen-turtle",
       "description": "Je kan met de turtle-module een tekening programmeren: een turtle aanmaken, hem bewegen en draaien, de pen en kleur instellen, en condities gebruiken om te bepalen wat er getekend wordt.",
       "id": "tekenen-turtle",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "recall_turtle_commands",
@@ -2004,7 +1966,6 @@
       "contentId": "testen-debuggen",
       "description": "Je kan een programma systematisch testen door verschillende testgevallen uit te proberen, zinvolle testgevallen kiezen inclusief randgevallen, foutmeldingen interpreteren, en fouten opsporen en verbeteren.",
       "id": "testen-debuggen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "choose_test_cases",
@@ -2052,7 +2013,6 @@
       "contentId": null,
       "description": "Je kan met de random-module toeval in een programma brengen en daarmee experimenten naspelen: toevallige waarden maken, een kans schatten door een experiment vaak te herhalen, een oppervlakte schatten met toevallige punten, een toevalswandeling programmeren, en een beschreven situatie vertalen naar een simulatie die je controleert met een geval waarvan je het antwoord kent.",
       "id": "toeval-simulatie",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 6000,
@@ -2066,7 +2026,6 @@
       "contentId": "toevalsgetallen",
       "description": "Je kan met de random-module toevallige waarden maken: een geheel getal tussen twee grenzen, een kommagetal tussen 0 en 1 of een willekeurig element uit een lijst, een gebeurtenis met een gegeven kans laten gebeuren, en voorspellen welke uitvoer van zo'n script mogelijk is.",
       "id": "toevalsgetallen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "recall_random_ranges",
@@ -2130,7 +2089,6 @@
       "contentId": "toevalswandeling",
       "description": "Je kan een toevalswandeling programmeren waarbij een positie bij elke stap toevallig verandert, de afgelegde weg in een lijst bewaren, een wandeling laten stoppen bij een grens, en uitleggen wat vele herhaalde wandelingen tonen dat één wandeling niet toont.",
       "id": "toevalswandeling",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_reachable_positions",
@@ -2195,7 +2153,6 @@
       "contentId": "tuples",
       "description": "Je kan tuples aanmaken, indexeren en uitpakken (ook om te wisselen of om een lijst van paren te doorlopen), uitleggen waarom tuples en strings niet aan te passen zijn, en voorspellen wat er gebeurt als twee namen naar dezelfde lijst verwijzen.",
       "id": "tuples",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_immutable_error",
@@ -2251,7 +2208,6 @@
       "contentId": "uitvoer-print",
       "description": "Je kan met print() strings en getallen op het scherm tonen en herkent het verschil tussen wat in de broncode staat en wat als uitvoer verschijnt.",
       "id": "uitvoer-print",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "predict_print_output",
@@ -2307,7 +2263,6 @@
       "contentId": "variabelen",
       "description": "Je kan een waarde toekennen aan een variabele met =, een geldige naam kiezen, de variabele gebruiken in expressies en print, en haar waarde herwijzen.",
       "id": "variabelen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_assignment",
@@ -2363,7 +2318,6 @@
       "contentId": "vergelijkingen-booleans",
       "description": "Je kan vergelijkingsoperatoren (==, !=, <, >, <=, >=) gebruiken om expressies te schrijven die True of False opleveren, dat resultaat opslaan in een variabele, en voorspellen wat een vergelijking oplevert.",
       "id": "vergelijkingen-booleans",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "recall_comparison_operators",
@@ -2421,7 +2375,6 @@
       "contentId": null,
       "description": "Je kan een vergelijking waarvoor geen formule bestaat numeriek oplossen: kommagetallen vergelijken met een tolerantie, een nulpunt insluiten en vinden met bisectie, een functie doorgeven als argument zodat één oplosfunctie voor elke vergelijking werkt, een schatting stap voor stap verbeteren met de methodes van Heron en Newton, de stappen van zo'n zoektocht zichtbaar maken met matplotlib, en een probleem uit de wetenschappen of de economie vertalen naar het zoeken van een nulpunt.",
       "id": "vergelijkingen-oplossen",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 8000,
@@ -2435,7 +2388,6 @@
       "contentId": "wiskundige-functies",
       "description": "Je kan een voorschrift uit de wiskunde, fysica of economie vertalen naar een Python-functie, de math-module gebruiken, met een lus een waardetabel maken, en uit die functiewaarden iets afleiden over de functie, zoals waar ze het kleinst is of van teken wisselt.",
       "id": "wiskundige-functies",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "write_formula_function",

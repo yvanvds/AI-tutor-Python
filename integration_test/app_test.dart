@@ -110,6 +110,7 @@ import 'flows/teacher_badges.dart' as teacher_badges;
 import 'flows/token_usage.dart' as token_usage;
 import 'flows/top_bar_narrow.dart' as top_bar_narrow;
 import 'flows/traject_leerpad.dart' as traject_leerpad;
+import 'flows/traject_teacher.dart' as traject_teacher;
 import 'flows/transfer_credit.dart' as transfer_credit;
 import 'flows/turn_content.dart' as turn_content;
 import 'flows/turtle_run_notice.dart' as turtle_run_notice;
@@ -134,6 +135,7 @@ void main() {
   lesson_flow.main();
   explain_paging.main();
   traject_leerpad.main();
+  traject_teacher.main();
   explain_poll_steady.main();
   chat_collapse.main();
   chat_composer_growth.main();

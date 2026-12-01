@@ -1,5 +1,5 @@
 // In-memory stand-in for `CosmosContainer` / `CosmosClient`, so real
-// services (GoalsService, ContentService, ModuleService, AccountService, ...)
+// services (GoalsService, ContentService, AccountService, ...)
 // can run unmodified against a map of docs. Queries run through
 // `CosmosQuery` (lib/core/cosmos_query.dart), the interpreter the
 // stand-alone storage uses too (#263): a query it does not understand is a

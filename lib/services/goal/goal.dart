@@ -30,10 +30,6 @@ class Goal {
   /// this subgoal. Null when no block has been authored yet.
   final String? contentId;
 
-  /// Parent module id. Empty string means "not yet backfilled" — the
-  /// Lesinhoud view treats those goals as belonging to the default module.
-  final String moduleId;
-
   /// Optional classifier on a subgoal. Currently the only recognized value
   /// is `'concept'` — completing such a goal fires the level-up overlay
   /// (issue #12). New values can be added freely (no enum migration).
@@ -50,7 +46,6 @@ class Goal {
     this.allowChains = false,
     this.objectives = const [],
     this.contentId,
-    this.moduleId = '',
     this.kind,
   });
 
@@ -64,7 +59,6 @@ class Goal {
     'allowChains': allowChains,
     'objectives': objectives.map((o) => o.toMap()).toList(),
     'contentId': contentId,
-    'moduleId': moduleId,
     if (kind != null) 'kind': kind,
   };
 
@@ -91,7 +85,6 @@ class Goal {
               .toList() ??
           const [],
       contentId: map['contentId'] as String?,
-      moduleId: (map['moduleId'] as String?) ?? '',
       kind: map['kind'] as String?,
     );
   }

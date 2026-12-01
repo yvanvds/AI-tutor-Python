@@ -1,5 +1,5 @@
-// `Milestone` (#99): the Cosmos round trip, the composite LO key, and the
-// conservative parse of a partial doc.
+// `Milestone` (#99): the Cosmos round trip, the composite LO key, the
+// conservative parse of a partial doc, and the traject it belongs to (#356).
 
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/services/grading/milestone.dart';
@@ -33,6 +33,19 @@ void main() {
     expect(back.isCore('s1', 'lo-a'), isTrue);
     expect(back.isCore('s1', 'lo-b'), isFalse);
     expect(back.isCore('s2', 'lo-b'), isTrue);
+  });
+
+  test('the traject it belongs to round-trips; none is the default (#356)', () {
+    expect(m.toMap(), isNot(contains('trajectId')));
+    expect(Milestone.fromCosmos(m.toMap()).trajectId, isNull);
+    final examen = Milestone.fromCosmos({...m.toMap(), 'trajectId': 'examen'});
+    expect(examen.trajectId, 'examen');
+    expect(examen.toMap()['trajectId'], 'examen');
+    expect(examen.copyWith(title: 'Juni').trajectId, 'examen');
+    expect(
+      Milestone.fromCosmos({...m.toMap(), 'trajectId': '  '}).trajectId,
+      isNull,
+    );
   });
 
   test('LO ids are only unique within a subgoal, so the key carries both', () {

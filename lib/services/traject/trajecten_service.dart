@@ -155,6 +155,46 @@ class TrajectenService extends Notifier<TrajectList?> {
         ]);
       });
 
+  /// Puts root goal [rootGoalId] at the end of traject [id] (#356): a new
+  /// root goal made while the teacher works on that traject. One that is in
+  /// it already stays where it is. Worked out from the stored list, not from
+  /// the last poll.
+  ///
+  /// Throws [UnknownTrajectException] when [id] is not in the list.
+  Future<void> appendRootGoal(String id, String rootGoalId) =>
+      _update((current) {
+        final traject = current.byId(id);
+        if (traject == null) throw UnknownTrajectException(id);
+        if (traject.contains(rootGoalId)) return current;
+        return _withTrajecten(current, [
+          for (final t in current.trajecten)
+            if (t.id == id)
+              t.copyWith(rootGoalIds: [...t.rootGoalIds, rootGoalId])
+            else
+              t,
+        ]);
+      });
+
+  /// Puts root goal [newId] in the place of [oldId] in every traject that
+  /// holds [oldId] (#356): an import that replaces a root goal by one with
+  /// another id. A traject that holds [newId] already keeps it where it is
+  /// and only loses [oldId]. A school without the doc: nothing is written.
+  Future<void> replaceRootGoal(String oldId, String newId) => _update(
+    (current) => _withTrajecten(current, [
+      for (final t in current.trajecten)
+        if (!t.contains(oldId))
+          t
+        else
+          t.copyWith(
+            rootGoalIds: [
+              for (final r in t.rootGoalIds)
+                if (r == oldId) ...[if (!t.contains(newId)) newId] else r,
+            ],
+          ),
+    ]),
+    ifStored: true,
+  );
+
   /// Removes traject [id]. Removing one that is not there is not an error.
   ///
   /// **Whether a class still follows it is the caller's to check**: the
@@ -191,9 +231,16 @@ class TrajectenService extends Notifier<TrajectList?> {
   /// poll. A school without the doc starts from the default traject with
   /// every root goal in `order` ([TrajectList.orDefault]) — what its
   /// students follow — and the doc is created.
-  Future<void> _update(TrajectList Function(TrajectList current) change) async {
+  ///
+  /// [ifStored]: a school without the doc keeps it that way — nothing is
+  /// written, as every root goal follows in `order` anyway.
+  Future<void> _update(
+    TrajectList Function(TrajectList current) change, {
+    bool ifStored = false,
+  }) async {
     await safeCosmos(() async {
       final stored = await _container.read(_docId, partitionKey: _pk);
+      if (stored == null && ifStored) return;
       final current = stored == null
           ? TrajectList.none.orDefault(await _rootGoalIds())
           : TrajectList.fromDoc(stored);

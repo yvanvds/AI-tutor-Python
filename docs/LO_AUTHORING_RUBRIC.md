@@ -162,7 +162,8 @@ The check applies at two levels:
   introduced in subgoals 1..N of this goal, **plus** anything in earlier
   goals.
 - **Cross-goal:** the goal as a whole may only depend on earlier goals
-  in the module (per the curriculum's order-is-prerequisite rule).
+  in the traject it is in (per the curriculum's order-is-prerequisite
+  rule, which holds per traject since #355).
 
 When leakage is found, the rubric does not silently rewrite. It flags:
 *"LO X depends on Y, which doesn't exist yet. Either author Y first, or

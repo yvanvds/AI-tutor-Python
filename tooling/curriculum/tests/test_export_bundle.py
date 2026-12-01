@@ -51,6 +51,8 @@ class AllowList(unittest.TestCase):
     def test_a_field_not_on_the_list_does_not_leave(self):
         goal = next(d for d in self.bundle["goals"] if d["id"] == "toekennen")
         self.assertNotIn("draftNote", goal)
+        # Older goal docs still carry it; nothing reads it since #356.
+        self.assertNotIn("moduleId", goal)
         for docs in self.bundle.values():
             for doc in docs:
                 self.assertFalse(any(k.startswith("_") for k in doc), "Cosmos' own fields stay behind")
@@ -271,14 +273,14 @@ class Diff(unittest.TestCase):
 
     def test_diff_command_between_two_bundles(self):
         docs = copy.deepcopy(DOCS)
-        docs["modules"][0]["title"] = "Python 2"
+        docs["content"][0]["title"] = "Toekennen 2"
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             eb.write_bundle(eb.read_live(FakeDb()), Path(a))
             eb.write_bundle(eb.read_live(FakeDb(docs)), Path(b))
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 self.assertEqual(eb.main(["diff", "--old", a, "--new", b]), 0)
-            self.assertIn("~ module python-basics: title", buf.getvalue())
+            self.assertIn("~ lesson toekennen (Toekennen 2): title", buf.getvalue())
 
     def test_first_export_shows_everything_as_new(self):
         with tempfile.TemporaryDirectory() as empty:

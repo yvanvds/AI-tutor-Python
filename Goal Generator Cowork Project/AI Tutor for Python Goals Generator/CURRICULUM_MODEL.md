@@ -42,10 +42,9 @@ card in Leerpad. Examples from the intended downstream curriculum:
 
 - `id` — string
 - `type` — `"goal"` (shared container with subgoals; `parentId == null` distinguishes a goal from a subgoal)
-- `moduleId` — string, references `modules/{id}` (from Phase A)
 - `title` — student-facing title
 - `description` — prose. What mastering this goal means at a high level.
-- `order` — int, manual ordering within the module (spaced by 1000, same as today)
+- `order` — int, manual ordering (spaced by 1000): the path of a school without trajecten, and "all goals" on the teacher's pages. Since #355 a traject orders the root goals it holds; `moduleId` is gone since #356 (see `docs/CURRICULUM_MODEL.md`)
 - `optional` — bool
 
 ### Deliberately not on a Goal
@@ -130,7 +129,6 @@ Concrete shape of the documents (Cosmos `goals` container, single-partition `/ty
 Goal {
   id: string
   type: "goal"
-  moduleId: string
   title: string
   description: string
   order: int
@@ -185,7 +183,7 @@ no benefit.
 
 The current `goals` container holds Goal docs and Subgoal docs (both `type = "goal"`, distinguished by `parentId`). To get to this model:
 
-- Goals: drop `knownConcepts` and `suggestions` (suggestions on a root goal is unused today). Add `moduleId` (Phase A also adds this).
+- Goals: drop `knownConcepts` and `suggestions` (suggestions on a root goal is unused today). (Phase A added `moduleId`; #356 dropped it again for the trajecten.)
 - Subgoals: rename `suggestions` → `teachingTips`. Drop `knownConcepts` (currently always empty on subgoals). Add `contentId` (Phase A). Add `allowChains` (default `false`). Add `objectives` (this doc).
 - Existing subgoals come in with `objectives: []`. Authoring LOs is the follow-up exercise. The conductor blocks empty-`objectives` subgoals (see conductor policy section 7.1) — students see a "not ready" message and can pick another subgoal.
 - LOs carry `optional: bool` (default `false`) from the start.

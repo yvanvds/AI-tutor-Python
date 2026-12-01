@@ -17,6 +17,10 @@
 //
 // The stand-alone app follows the default traject of its bundle: it has no
 // classes.
+//
+// The milestones the conductor reads (#356, [studentMilestonesProvider])
+// are those of the student's traject: a milestone of another traject is no
+// deadline of theirs, even on a root goal both trajecten share.
 
 import 'package:ai_tutor_python/core/app_mode.dart';
 import 'package:ai_tutor_python/core/cosmos_client.dart';
@@ -25,11 +29,18 @@ import 'package:ai_tutor_python/services/classes/classes_service.dart';
 import 'package:ai_tutor_python/services/classes/school_class.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
+import 'package:ai_tutor_python/services/grading/milestone.dart';
+import 'package:ai_tutor_python/services/grading/milestone_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'traject.dart';
 import 'trajecten_service.dart';
+
+/// What a student follows: the school's [trajecten] — `null` when they
+/// could not be read and none were read before — and the [traject] of their
+/// class, `null` for every root goal in `order`.
+typedef StudentTrajectReading = ({TrajectList? trajecten, Traject? traject});
 
 /// Reads the traject a student follows, and keeps the last trajecten and
 /// class list it read for when a read fails.
@@ -62,7 +73,14 @@ class StudentTrajectReader {
   ///
   /// The class list is read only when the doc exists and the student has a
   /// class.
-  Future<Traject?> read({required String className}) async {
+  Future<Traject?> read({required String className}) async =>
+      (await readFollowed(className: className)).traject;
+
+  /// [read], with the trajecten it was decided on: what the student's
+  /// milestones are told apart by ([milestonesFollowed]).
+  Future<StudentTrajectReading> readFollowed({
+    required String className,
+  }) async {
     final trajecten = await _orLast(
       () => TrajectenService.readOnce(container: _configOverride),
       last: _lastTrajecten,
@@ -70,9 +88,13 @@ class StudentTrajectReader {
       what: 'config/trajecten',
       instead: 'every root goal in order',
     );
-    if (trajecten == null || !trajecten.isStored) return null;
+    if (trajecten == null || !trajecten.isStored) {
+      return (trajecten: trajecten, traject: null);
+    }
     final name = className.trim();
-    if (name.isEmpty) return trajecten.defaultTraject;
+    if (name.isEmpty) {
+      return (trajecten: trajecten, traject: trajecten.defaultTraject);
+    }
     final classes = await _orLast(
       () => ClassesService.readOnce(container: _configOverride),
       last: _lastClasses,
@@ -80,7 +102,10 @@ class StudentTrajectReader {
       what: 'config/classes',
       instead: 'the default traject',
     );
-    return trajecten.followedWith(classes?.byName(name)?.trajectId);
+    return (
+      trajecten: trajecten,
+      traject: trajecten.followedWith(classes?.byName(name)?.trajectId),
+    );
   }
 
   /// [read] now, kept when it works; on a failure the value [last] read
@@ -110,19 +135,75 @@ class StudentTrajectReader {
 /// account, no class in the stand-alone app.
 typedef ReadStudentTraject = Future<Traject?> Function();
 
+/// The one [StudentTrajectReader] of the app, for as long as it runs: the
+/// trajecten and class list it read last are its fallback.
+final _studentTrajectReaderInstance = Provider<StudentTrajectReader>(
+  (ref) => StudentTrajectReader(),
+);
+
+/// The signed-in student's class; none in the stand-alone app.
+String _studentClassName(Ref ref) => ref.read(appModeProvider) is StandaloneMode
+    ? ''
+    : ref.read(accountServiceProvider)?.className ?? '';
+
 /// The app's [ReadStudentTraject], over one [StudentTrajectReader] for as
 /// long as the app runs. Override it in tests that run the conductor or the
 /// tutor without a database.
 final studentTrajectReaderProvider = Provider<ReadStudentTraject>((ref) {
-  final reader = StudentTrajectReader();
-  return () {
-    final standalone = ref.read(appModeProvider) is StandaloneMode;
-    final className = standalone
-        ? ''
-        : ref.read(accountServiceProvider)?.className ?? '';
-    return reader.read(className: className);
-  };
+  final reader = ref.watch(_studentTrajectReaderInstance);
+  return () => reader.read(className: _studentClassName(ref));
 });
+
+/// [studentTrajectReaderProvider] with the trajecten it was decided on
+/// ([StudentTrajectReader.readFollowed]), over the same reader.
+final studentTrajectReadingProvider =
+    Provider<Future<StudentTrajectReading> Function()>((ref) {
+      final reader = ref.watch(_studentTrajectReaderInstance);
+      return () => reader.readFollowed(className: _studentClassName(ref));
+    });
+
+/// The milestones among [all] that belong to [traject] (#356): those that
+/// name it, and for the default traject those that name none or a traject
+/// that is not in [trajecten] (`TrajectList.followedIdOf`). Without
+/// trajecten — none stored, not known, or a `null` traject (every root goal
+/// in `order`) — every milestone, as before trajecten.
+List<Milestone> milestonesFollowed(
+  Iterable<Milestone> all, {
+  required TrajectList? trajecten,
+  required Traject? traject,
+}) {
+  if (trajecten == null || !trajecten.isStored || traject == null) {
+    return all.toList();
+  }
+  return [
+    for (final m in all)
+      if (trajecten.followedIdOf(m.trajectId) == traject.id) m,
+  ];
+}
+
+/// The milestones of the traject the signed-in student follows (#356): what
+/// the conductor reads for the recheck slot's core LOs and order (#275). A
+/// milestone of another traject is not the student's deadline, also not on
+/// a subgoal both trajecten share. Read fresh at every call, as the
+/// traject. A traject that cannot be read is logged and read as every
+/// milestone, as before trajecten; a failed read of the milestones
+/// themselves is the caller's (the conductor then works without them).
+final studentMilestonesProvider = Provider<Future<List<Milestone>> Function()>(
+  (ref) => () async {
+    final all = await ref.read(milestoneServiceProvider).getAllOnce();
+    StudentTrajectReading? reading;
+    try {
+      reading = await ref.read(studentTrajectReadingProvider)();
+    } on Object catch (e) {
+      debugPrint('studentMilestones: traject not read ($e); every milestone');
+    }
+    return milestonesFollowed(
+      all,
+      trajecten: reading?.trajecten,
+      traject: reading?.traject,
+    );
+  },
+);
 
 /// The root goals of the traject the signed-in student follows, in its
 /// order (#355): what the conductor walks to the next subgoal and looks

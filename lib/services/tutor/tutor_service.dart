@@ -29,7 +29,6 @@ import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
-import 'package:ai_tutor_python/services/grading/milestone_service.dart';
 import 'package:ai_tutor_python/services/instructions/instructions_service.dart';
 import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/progress/progress_service.dart';
@@ -590,8 +589,9 @@ class TutorService extends Notifier<TutorState> {
       upsertLoBelief: (b) => ref.read(loBeliefsServiceProvider).upsert(b),
       appendTurnHistory: (record) =>
           ref.read(turnHistoryServiceProvider).append(record),
-      // The recheck slot's core LOs and order (#275).
-      getMilestones: () => ref.read(milestoneServiceProvider).getAllOnce(),
+      // The recheck slot's core LOs and order (#275): the milestones of the
+      // student's traject only (#356).
+      getMilestones: () => ref.read(studentMilestonesProvider)(),
     );
   }
 

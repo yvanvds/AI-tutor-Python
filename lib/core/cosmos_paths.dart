@@ -10,7 +10,6 @@ const String _goalsContainer = 'goals';
 const String _instructionsContainer = 'instructions';
 const String _configContainer = 'config';
 const String _contentContainer = 'content';
-const String _modulesContainer = 'modules';
 const String _loBeliefsContainer = 'lo_beliefs';
 const String _turnHistoryContainer = 'turn_history';
 const String _playgroundFilesContainer = 'playground_files';
@@ -87,9 +86,11 @@ const Map<String, StudentAccess> kStudentAccess = {
   _goalsContainer: StudentAccess.read,
   // The tutor reads it. Writes: Instructions.
   _instructionsContainer: StudentAccess.read,
-  // `global` (`GlobalConfigService`) and `classes` (`ClassesService
-  // .readOnce`, the timetable). Writes: the school's model in Options
-  // (`_GlobalModelCard`, behind `isTeacherProvider`) and Classes.
+  // `global` (`GlobalConfigService`), `classes` (`ClassesService
+  // .readOnce`, the timetable) and `trajecten` (`StudentTrajectReader`, the
+  // student's traject, #355). Writes: the school's model in Options
+  // (`_GlobalModelCard`, behind `isTeacherProvider`), Classes and Trajecten
+  // (#356).
   _configContainer: StudentAccess.read,
   // Explain, the tutor and the reference read the lessons. Writes: Lesson
   // content.
@@ -97,26 +98,24 @@ const Map<String, StudentAccess> kStudentAccess = {
   // The translations of lessons and goal texts. Writes: Goals and Lesson
   // content.
   _translationsContainer: StudentAccess.read,
-  // The conductor reads them (`getMilestones`). Writes: Milestones.
+  // The conductor reads those of the student's traject (`getMilestones`,
+  // `studentMilestonesProvider`, #356). Writes: Milestones.
   _milestonesContainer: StudentAccess.read,
   // My reports reads the student's own (`watchForUser`). Writes: Reports
   // (publish, republish).
   _reportsContainer: StudentAccess.read,
-  // Only the teacher's Lesson content page reads and writes it.
-  _modulesContainer: StudentAccess.none,
   // Only the teacher's Milestones and Reports pages.
   _gradeProposalsContainer: StudentAccess.none,
 };
 
 /// Constant partition-key values for the `/type` containers (`goals`,
-/// `instructions`, `config`, `content`, `modules`, `milestones`, `podium`).
+/// `instructions`, `config`, `content`, `milestones`, `podium`).
 /// Each doc in those containers carries a `type` field with this exact value.
 class CosmosPartitions {
   static const String goal = 'goal';
   static const String instruction = 'instruction';
   static const String config = 'config';
   static const String content = 'content';
-  static const String module = 'module';
   static const String milestone = 'milestone';
 
   /// The class podium (#221): the one partition of the `podium` container
@@ -152,8 +151,9 @@ class CosmosPaths {
   static CosmosContainer instructions() =>
       _client.container(_instructionsContainer);
 
-  /// `/type` partition (`"config"`). Two docs, `global` (the school
-  /// settings) and `classes` (the classes and their lessons, #218). Students
+  /// `/type` partition (`"config"`). Three docs, `global` (the school
+  /// settings), `classes` (the classes and their lessons, #218) and
+  /// `trajecten` (the trajecten, #355). Students
   /// only read it: the class podium, which they write, has its own container
   /// since #338 ([podium]). An older deployment still has the podium's docs
   /// here, in the partition `"podium"`, until the teacher removes them after
@@ -163,10 +163,6 @@ class CosmosPaths {
   /// `/type` partition (always `"content"`). One doc per authored
   /// explanation block; referenced from `Goal.contentId`.
   static CosmosContainer content() => _client.container(_contentContainer);
-
-  /// `/type` partition (always `"module"`). Top-level grouping for goals;
-  /// v1 has a single bootstrapped doc.
-  static CosmosContainer modules() => _client.container(_modulesContainer);
 
   /// `/uid` partition. One doc per `(uid, subgoalId, loId)` Beta belief.
   /// Source of truth for student mastery state per STUDENT_MODEL.
