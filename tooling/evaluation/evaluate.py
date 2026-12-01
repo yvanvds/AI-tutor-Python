@@ -686,9 +686,15 @@ def _rules_note(args) -> str:
 # ---- backup ------------------------------------------------------------------
 
 
-def _backup(students: list[dict], milestone_id: str | None, out_dir: Path, label: str) -> Path:
+def _backup(
+    students: list[dict], milestone_id: str | None, out_dir: Path, label: str, progress: bool = False,
+) -> Path:
+    """The students' docs before a write. With [progress] their `progress`
+    docs too, which `replay-beliefs --uitgesloten` lowers (#352)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     dump = {"takenAt": _stamp(), "accounts": students, "grade_proposals": [], "lo_beliefs": []}
+    if progress:
+        dump["progress"] = []
     for a in students:
         uid = a["uid"]
         if milestone_id:
@@ -698,6 +704,8 @@ def _backup(students: list[dict], milestone_id: str | None, out_dir: Path, label
         else:
             dump["grade_proposals"] += cosmos.query("grade_proposals", "SELECT * FROM c WHERE c.uid=@u", {"@u": uid}, pk=uid, cross=False)
             dump["lo_beliefs"] += list(cosmos.beliefs(uid).values())
+        if progress:
+            dump["progress"] += list(cosmos.progress(uid).values())
     path = out_dir / f"backup_{label}_{dump['takenAt']}.json"
     path.write_text(json.dumps(dump, ensure_ascii=False), encoding="utf-8")
     return path
@@ -1215,6 +1223,65 @@ def lowered_changes(stored: dict, new: dict) -> set[str]:
     return changes
 
 
+# A bar within this of its target is left as it is.
+BAR_TOLERANCE = 1e-9
+
+
+def mastered_share(goal: dict, beliefs: dict[tuple[str, str], dict]) -> float:
+    """The bar the app writes for [goal], a subgoal: the share of its core
+    (non-optional) LOs that read as mastered (`app_ever_mastered`), as the
+    conductor caches it (#161). 1.0 without core LOs, as in the app."""
+    core = [lo["id"] for lo in goal.get("objectives", []) if not lo.get("optional")]
+    if not core:
+        return 1.0
+    mastered = sum(1 for lo in core if (d := beliefs.get((goal["id"], lo))) is not None and app_ever_mastered(d))
+    return mastered / len(core)
+
+
+def lowered_bars(
+    goals: dict, bars: dict[str, dict], beliefs: dict[tuple[str, str], dict], subgoals: set[str],
+) -> list[tuple[dict, dict]]:
+    """The `progress` docs to lower for one student after `--uitgesloten`
+    took a stamp away on each of [subgoals] (#352), as (stored, new).
+    [bars] are the student's `progress` docs by goalId, [beliefs] the
+    `lo_beliefs` docs as they are after the write.
+
+    The app writes the bar of a subgoal only while the student works in it,
+    and on a subgoal already finished only higher (`_raiseSubgoalCache`,
+    #280): a stamp taken away here never reaches it. So the bar of each of
+    [subgoals] goes to `mastered_share`, and the bar of its root to the
+    average of the root's subgoals (a missing one counts 0), as
+    `_recomputeRoot` computes it. Only lower, never higher: a bar already
+    below stays. `advancedAt` stays, so the student keeps working where
+    they are and an LO without its stamp comes back as a recheck (#275);
+    `updatedAt` and `lastSessionAt` stay too, since the student did
+    nothing. A subgoal or root without a doc gets none."""
+    planned: list[tuple[dict, dict]] = []
+    level = {gid: float(doc.get("progress") or 0.0) for gid, doc in bars.items()}
+    roots = set()
+    for gid in sorted(subgoals):
+        goal, doc = goals.get(gid), bars.get(gid)
+        if goal is None or doc is None:
+            continue
+        share = mastered_share(goal, beliefs)
+        if level[gid] <= share + BAR_TOLERANCE:
+            continue
+        planned.append((doc, {**doc, "progress": share}))
+        level[gid] = share
+        if goal.get("parentId"):
+            roots.add(goal["parentId"])
+    for rid in sorted(roots):
+        doc = bars.get(rid)
+        children = [g["id"] for g in goals.values() if g.get("parentId") == rid]
+        if doc is None or not children:
+            continue
+        average = sum(level.get(c, 0.0) for c in children) / len(children)
+        if level[rid] <= average + BAR_TOLERANCE:
+            continue
+        planned.append((doc, {**doc, "progress": average}))
+    return planned
+
+
 def _class_at_work(students: list[dict], klas: str) -> list[str]:
     """Why a write to `lo_beliefs` now would race the class: its lesson time
     by the timetable (#219, the 10-minute margin included), or a student
@@ -1252,14 +1319,17 @@ def cmd_replay_beliefs(args) -> None:
     makes them so.
 
     `--uitgesloten` (#342) lowers instead what the oefeningen marked as not
-    counting gave (`_plan_lowering`), and only that.
+    counting gave (`_plan_lowering`), and only that, and the bar in
+    `progress` of each subgoal where it takes a stamp away (#352).
 
     A dry run unless `--apply`. With it: refuses in the lesson time of the
     class or while a student works (`--force` to go on), backs up every
     `lo_beliefs` and `grade_proposals` doc of the students it writes for to
-    `BACKUP_DIR`, then upserts each changed doc with `If-Match` on the etag
-    it was planned from — a doc the app wrote in between is skipped and
-    named. Run it again for those."""
+    `BACKUP_DIR` (with `--uitgesloten` their `progress` docs too), then
+    upserts each changed doc with `If-Match` on the etag it was planned
+    from — a doc the app wrote in between is skipped and named. Run it
+    again for those. The bars of a subgoal with such a doc, and of its root,
+    wait for that run too: they were planned on the stamp coming away."""
     goals = cosmos.goals()
     in_class = cosmos.accounts(args.klas)
     if not in_class:
@@ -1269,32 +1339,63 @@ def cmd_replay_beliefs(args) -> None:
         picked = [_pick_student(in_class, name, args.klas) for name in args.leerling]
         students = [a for a in in_class if any(p["uid"] == a["uid"] for p in picked)]
 
-    planned = (_plan_lowering if args.uitgesloten else _plan_restoring)(args, students, goals)
+    if args.uitgesloten:
+        planned, bars = _plan_lowering(args, students, goals)
+    else:
+        planned, bars = _plan_restoring(args, students, goals), []
     if not args.apply:
         keep = f" (met{_rules_flag(args)})" if args.regels else ""
         print(f"\nDroge run: er is niets geschreven. Schrijven: dezelfde opdracht{keep} met --apply erbij, buiten de lesuren.")
         return
-    if not planned:
+    if not planned and not bars:
         print("\nNiets te schrijven.")
         return
     busy = _class_at_work(students, args.klas)
     if busy and not args.force:
         sys.exit("De klas werkt; niets geschreven. Wacht, of --force:\n  " + "\n  ".join(busy))
-    writers = {a["uid"] for a, _, _ in planned}
+    writers = {a["uid"] for a, _, _ in planned + bars}
     label = f"{_slug(args.klas)}_replay-beliefs" + ("-uitgesloten" if args.uitgesloten else "")
-    path = _backup([a for a in students if a["uid"] in writers], None, BACKUP_DIR, label)
+    path = _backup([a for a in students if a["uid"] in writers], None, BACKUP_DIR, label, progress=args.uitgesloten)
     print(f"\nback-up: {path}")
 
     written = conflicts = 0
+    blocked: set[tuple[str, str]] = set()
     for a, stored, new in planned:
         try:
             cosmos.upsert("lo_beliefs", new, a["uid"], etag=stored.get("_etag"))
             written += 1
         except cosmos.Conflict:
             conflicts += 1
+            blocked.add((a["uid"], stored["subgoalId"]))
             print(f"  {_full_name(a)}: {stored['subgoalId']}/{stored['loId']} veranderde intussen — niet geschreven")
     print(f"geschreven {written}, conflicten {conflicts}" + (" (draai het opnieuw voor die)" if conflicts else ""))
+    if bars:
+        _write_bars(bars, blocked, goals)
     print(f"Controleer met: evaluate.py validate --klas {args.klas}{_rules_flag(args)}")
+
+
+def _write_bars(bars: list[tuple[dict, dict, dict]], blocked: set[tuple[str, str]], goals: dict) -> None:
+    """Writes the lowered `progress` docs of `--uitgesloten` (#352) with
+    `If-Match`. A subgoal with an `lo_beliefs` doc that was not written
+    ([blocked], by uid and subgoalId) keeps its bar, and so does its root:
+    the bar was planned on that stamp coming away, and the next run plans
+    it again."""
+    waiting = {(uid, goals.get(sg, {}).get("parentId")) for uid, sg in blocked} | blocked
+    written = conflicts = skipped = 0
+    for a, stored, new in bars:
+        if (a["uid"], stored.get("goalId")) in waiting:
+            skipped += 1
+            continue
+        try:
+            cosmos.upsert("progress", new, a["uid"], etag=stored.get("_etag"))
+            written += 1
+        except cosmos.Conflict:
+            conflicts += 1
+            print(f"  {_full_name(a)}: balk van {stored.get('goalId')} veranderde intussen — niet geschreven")
+    print(
+        f"balken geschreven {written}, conflicten {conflicts}"
+        + (f", wachten op een volgende run {skipped}" if skipped else "")
+    )
 
 
 def _plan_restoring(args, students: list[dict], goals: dict) -> list[tuple[dict, dict, dict]]:
@@ -1397,15 +1498,20 @@ def _warn_old_build(names: list[str]) -> None:
         )
 
 
-def _plan_lowering(args, students: list[dict], goals: dict) -> list[tuple[dict, dict, dict]]:
+def _plan_lowering(
+    args, students: list[dict], goals: dict,
+) -> tuple[list[tuple[dict, dict, dict]], list[tuple[dict, dict, dict]]]:
     """The rewrite of `replay-beliefs --uitgesloten` (#342), printed as its
     dry run. Per student two replays with the same rules (`--regels`) and
     the same doc stamps (`doc_stamps`, #327): with the oefeningen marked as
     not counting, as the app read them, and without (`rules.is_excluded`).
     Only a doc whose LO the two replay differently (`marking_differs`) is
     rewritten, by `lowered_belief`; every other doc stays untouched, so no
-    stamp the replay does not find for another reason is touched. Returns
-    (student, stored doc, new doc) for each doc to write."""
+    stamp the replay does not find for another reason is touched. Where it
+    takes a stamp away, the bar of that subgoal and its root in `progress`
+    comes down with it (`lowered_bars`, #352). Returns (student, stored doc,
+    new doc) for each `lo_beliefs` doc to write, and the same for each
+    `progress` doc."""
     print(
         f"{'leerling':26}{'docs':>6}{'gemarkeerd':>12}{'anders':>8}{'te schrijven':>14}{'stempel weg':>13}"
         f"{'stempel later':>15}{'niveau lager':>14}{'α/β anders':>12}{'kalibratie':>12}{'tellingen lager':>17}"
@@ -1413,6 +1519,7 @@ def _plan_lowering(args, students: list[dict], goals: dict) -> list[tuple[dict, 
     )
     variant = _variant(args)
     planned: list[tuple[dict, dict, dict]] = []
+    bars_planned: list[tuple[dict, dict, dict]] = []
     totals = dict.fromkeys(
         ("stamp removed", "stamp later", "stamp kept", "stamp gained", "level lowered", "alpha/beta", "calibration",
          "counts lowered"), 0,
@@ -1426,6 +1533,8 @@ def _plan_lowering(args, students: list[dict], goals: dict) -> list[tuple[dict, 
         n_marked = sum(1 for t in turns if rules.is_excluded(t) and not rules.is_audit(t))
         differ = mine = 0
         counts = dict.fromkeys(totals, 0)
+        after = dict(stored)
+        stamp_gone: set[str] = set()
         for key in sorted(stored):
             state = marked.get(key)
             if state is None or not marking_differs(state, without.get(key)):
@@ -1437,9 +1546,15 @@ def _plan_lowering(args, students: list[dict], goals: dict) -> list[tuple[dict, 
                 continue
             mine += 1
             planned.append((a, stored[key], new))
+            after[key] = new
+            if "stamp removed" in changes:
+                stamp_gone.add(key[0])
             for c in changes:
                 counts[c] += 1
                 totals[c] += 1
+        if stamp_gone:
+            bars = lowered_bars(goals, cosmos.progress(a["uid"]), after, stamp_gone)
+            bars_planned += [(a, old, new) for old, new in bars]
         build = _last_build(turns)
         if build == "oud":
             old_build.append(_full_name(a))
@@ -1454,6 +1569,13 @@ def _plan_lowering(args, students: list[dict], goals: dict) -> list[tuple[dict, 
         f" {totals['stamp removed']}, stempel later {totals['stamp later']}, hoogste niveau lager"
         f" {totals['level lowered']}, α/β anders {totals['alpha/beta']}, positief op kalibratie"
         f" {totals['calibration']}, tellingen lager {totals['counts lowered']}."
+    )
+    bar_subgoals = sum(1 for _, old, _ in bars_planned if goals.get(old.get("goalId"), {}).get("parentId"))
+    print(
+        f"balk lager (progress, #352): {bar_subgoals} subdoel(en) en {len(bars_planned) - bar_subgoals}"
+        f" hoofddoel(en) bij {len({a['uid'] for a, _, _ in bars_planned})} leerling(en). Een subdoel waarin een"
+        " stempel weggaat, zakt naar het aandeel aangetoonde kerndoelen, zijn hoofddoel naar het gemiddelde van"
+        " zijn subdoelen; alleen lager. advancedAt blijft: de leerling werkt verder waar hij zit."
     )
     if totals["stamp kept"]:
         print(
@@ -1482,7 +1604,7 @@ def _plan_lowering(args, students: list[dict], goals: dict) -> list[tuple[dict, 
     )
     print(_rules_note(args))
     _warn_old_build(old_build)
-    return planned
+    return planned, bars_planned
 
 
 # ---- markeer (#342) ----------------------------------------------------------

@@ -245,3 +245,11 @@ def turn_contents(uid: str, since: str, until: str) -> dict[str, dict]:
 def beliefs(uid: str) -> dict[tuple[str, str], dict]:
     rows = query("lo_beliefs", "SELECT * FROM c WHERE c.uid = @u", {"@u": uid}, pk=uid, cross=False)
     return {(b["subgoalId"], b["loId"]): b for b in rows}
+
+
+def progress(uid: str) -> dict[str, dict]:
+    """The `progress` docs of one student, by `goalId`: the bar per subgoal
+    the app keeps (the share of core LOs mastered, #161) and per root goal
+    (the average of its subgoals)."""
+    rows = query("progress", "SELECT * FROM c WHERE c.uid = @u", {"@u": uid}, pk=uid, cross=False)
+    return {p["goalId"]: p for p in rows}

@@ -41,6 +41,7 @@ def _fake_cosmos() -> types.ModuleType:
     m.accounts = lambda klas: [a for a in ACCOUNTS if a["className"] == klas]
     m.turns = lambda uid: sorted(TURNS.get(uid, []), key=lambda t: t["turnAt"])
     m.beliefs = lambda uid: {}
+    m.progress = lambda uid: {}
     m.classes = lambda: CLASSES_DOC
     m.read = lambda coll, doc_id, pk: None
     m.query = lambda *a, **k: []
@@ -3516,6 +3517,121 @@ class ReplayBeliefsExcluded342Test(_MilaTest):
             self.run_cli("replay-beliefs", "--klas", KLAS_MARKEER, "--uitgesloten", "--apply")
         self.assertIn(f"{KLAS_MARKEER} heeft nu les volgens het lesrooster", str(stop.exception.code))
         self.assertEqual((self.cosmos.upserts, self.backups()), ([], []))
+
+
+# #352: Mila's bars as the app keeps them. Both subgoals finished on 11-23
+# with every core LO mastered, so 1.0, and the root the average.
+_MILA_AT = "2026-11-23T09:20:30.000Z"
+_MILA_BARS = {
+    gid: {"id": f"u-mila_{gid}", "uid": "u-mila", "goalId": gid, "progress": 1.0, "updatedAt": _MILA_AT,
+          "lastSessionAt": _MILA_AT, "_etag": f"p-{gid}", **({} if gid == "g-root" else {"advancedAt": _MILA_AT})}
+    for gid in ("sg-a", "sg-b", "g-root")
+}
+
+
+class ReplayBeliefsBars352Test(_MilaTest):
+    """`replay-beliefs --uitgesloten` lowers the bar in `progress` of a
+    subgoal where it takes a stamp away, and of its root (#352): the app
+    never lowers the bar of a finished subgoal itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.bars = {k: dict(v) for k, v in _MILA_BARS.items()}
+        self.cosmos.progress = lambda uid: {k: dict(v) for k, v in self.bars.items()} if uid == "u-mila" else {}
+
+    def bars_written(self) -> dict[str, tuple[dict, str]]:
+        return {doc["goalId"]: (doc, etag) for coll, doc, _, etag in self.cosmos.upserts if coll == "progress"}
+
+    def apply(self) -> str:
+        return self.run_cli("replay-beliefs", "--klas", KLAS_MARKEER, "--uitgesloten", "--apply")
+
+    def test_a_dry_run_counts_the_bars_and_writes_nothing(self):
+        stdout = self.run_cli("replay-beliefs", "--klas", KLAS_MARKEER, "--uitgesloten")
+        self.assertIn("balk lager (progress, #352): 1 subdoel(en) en 1 hoofddoel(en) bij 1 leerling(en).", stdout)
+        self.assertEqual((self.cosmos.upserts, self.backups()), ([], []))
+
+    def test_apply_lowers_the_bar_to_the_share_and_the_root_to_the_average(self):
+        stdout = self.apply()
+
+        # The beliefs first, then the bars, all after the back-up, which
+        # holds the bars too.
+        self.assertEqual([c for c, *_ in self.cosmos.upserts], ["lo_beliefs"] * 3 + ["progress"] * 2)
+        backup = json.loads(self.backups()[0].read_text(encoding="utf-8"))
+        self.assertEqual(sorted(p["goalId"] for p in backup["progress"]), ["g-root", "sg-a", "sg-b"])
+        written = self.bars_written()
+        # sg-b: no stamp went, so its bar is not touched.
+        self.assertEqual(sorted(written), ["g-root", "sg-a"])
+        # sg-a: recall_a1 lost its stamp, write_a2 and fix_a3 keep one: 2
+        # of 3. Only the number changes: advancedAt stays (the student keeps
+        # working where she is), and so do the clocks.
+        sg_a, etag = written["sg-a"]
+        self.assertAlmostEqual(sg_a["progress"], 2 / 3)
+        self.assertEqual(etag, "p-sg-a")
+        self.assertEqual({k for k in sg_a if sg_a[k] != _MILA_BARS["sg-a"][k]}, {"progress"})
+        self.assertEqual(sg_a["advancedAt"], _MILA_AT)
+        # The root: the average of sg-a and sg-b, as the app computes it.
+        root, etag = written["g-root"]
+        self.assertAlmostEqual(root["progress"], (2 / 3 + 1.0) / 2)
+        self.assertEqual((etag, set(root) - {"progress"} <= set(_MILA_BARS["g-root"])), ("p-g-root", True))
+        self.assertIn("balken geschreven 2, conflicten 0\n", stdout)
+
+    def test_a_bar_already_lower_stays_and_so_does_its_root(self):
+        self.bars["sg-a"]["progress"] = 0.5
+        self.apply()
+        self.assertEqual(self.bars_written(), {})
+        self.assertEqual(len(self.written()), 3)
+
+    def test_a_belief_that_was_not_written_holds_back_its_bar_and_root(self):
+        upsert = self.cosmos.upsert
+
+        def conflicting(coll, doc, pk, etag=None):
+            if coll == "lo_beliefs" and doc["loId"] == "recall_a1":
+                raise _Conflict()
+            return upsert(coll, doc, pk, etag)
+
+        self.cosmos.upsert = conflicting
+        stdout = self.apply()
+        self.assertEqual(self.bars_written(), {})
+        self.assertIn("balken geschreven 0, conflicten 0, wachten op een volgende run 2", stdout)
+
+    def test_a_second_run_lowers_no_bar(self):
+        self.apply()
+        self.stored.update({(d["subgoalId"], d["loId"]): d for d in self.written().values()})
+        self.bars.update({gid: doc for gid, (doc, _) in self.bars_written().items()})
+        self.cosmos.upserts.clear()
+        again = self.run_cli("replay-beliefs", "--klas", KLAS_MARKEER, "--uitgesloten")
+        self.assertIn("balk lager (progress, #352): 0 subdoel(en) en 0 hoofddoel(en) bij 0 leerling(en).", again)
+
+
+class LoweredBars352Test(unittest.TestCase):
+    """`lowered_bars` (#352) on its own: only the subgoals given, only
+    lower, the root as the app averages it."""
+
+    BARS = {gid: {"goalId": gid, "progress": 1.0} for gid in ("sg-a", "sg-b", "g-root")}
+
+    @staticmethod
+    def mastered(*keys: tuple[str, str]) -> dict:
+        return {k: {"subgoalId": k[0], "loId": k[1], "firstMasteredAt": "2026-11-23T09:00:00.000Z"} for k in keys}
+
+    def test_a_subgoal_not_given_stays_even_above_its_stamps(self):
+        # sg-b's 1.0 is from before #161, not from a stamp taken away.
+        planned = evaluate.lowered_bars(GOALS, self.BARS, self.mastered(_RECALL), {"sg-a"})
+        self.assertEqual([(new["goalId"], new["progress"]) for _, new in planned], [("sg-a", 1 / 3), ("g-root", 2 / 3)])
+
+    def test_a_missing_subgoal_counts_zero_in_the_root(self):
+        bars = {gid: doc for gid, doc in self.BARS.items() if gid != "sg-b"}
+        planned = evaluate.lowered_bars(GOALS, bars, self.mastered(_RECALL, _WRITE), {"sg-a"})
+        self.assertEqual([new["progress"] for _, new in planned], [2 / 3, 1 / 3])
+
+    def test_optional_los_do_not_count_and_without_core_los_the_bar_is_full(self):
+        goals = {**GOALS, "sg-a": {**GOALS["sg-a"], "objectives": [
+            {**lo, "optional": lo["id"] == "fix_a3"} for lo in GOALS["sg-a"]["objectives"]]}}
+        self.assertEqual(evaluate.mastered_share(goals["sg-a"], self.mastered(_RECALL)), 1 / 2)
+        self.assertEqual(evaluate.mastered_share({"id": "x", "objectives": []}, {}), 1.0)
+
+    def test_nothing_is_raised_and_a_goal_without_a_doc_gets_none(self):
+        bars = {"sg-a": {"goalId": "sg-a", "progress": 0.2}}
+        self.assertEqual(evaluate.lowered_bars(GOALS, bars, self.mastered(_RECALL), {"sg-a", "sg-b"}), [])
 
 
 class MarkedDraftTest(_MilaTest):

@@ -30,7 +30,8 @@ heeft. De app blijft het onderwijs sturen; het punt komt van hier.
   `replay-beliefs` leest alleen, behalve met `--apply`: dan eerst een
   back-up, niet in de lestijd, met `If-Match`, en alleen de velden van
   `lo_beliefs` die de herspeling herstelt (`BELIEF_FIELDS`, #242, #281,
-  #328), of met `--uitgesloten` verlaagt (#342). `markeer` leest alleen,
+  #328), of met `--uitgesloten` verlaagt (#342), met de balk per subdoel
+  in `progress` erbij (#352). `markeer` leest alleen,
   behalve met `--apply`: dan eerst een back-up, en `If-Match`; alleen het
   veld `excluded` op `turn_history` verandert.
 - **Geen leerlingdata in de repo.** Concepten en back-ups staan buiten de
@@ -79,7 +80,7 @@ tellingen, en pas na een "go" `apply`.
 
 | | |
 |---|---|
-| `cosmos.py` | REST-client: query met continuation, read, upsert met etag, create zonder overschrijven, delete met etag (ook gebruikt door `tooling/translations`, `tooling/question_bank` en `tooling/xp`); de inhoud van de oefeningen van een leerling (`turn_contents`, #228) |
+| `cosmos.py` | REST-client: query met continuation, read, upsert met etag, create zonder overschrijven, delete met etag (ook gebruikt door `tooling/translations`, `tooling/question_bank` en `tooling/xp`); de inhoud van de oefeningen van een leerling (`turn_contents`, #228); de balk per doel (`progress`, #352) |
 | `rules.py` | de regel: replay van `turn_history`, stempel, hoogste niveau, M en P; toezicht uit de lestijd van de klas (`by_timetable`); oefeningen die niet meetellen (`is_excluded`, #342); de signalen die mee op het voorstel gaan; het punt met doelen meegeteld (`score_counting`) |
 | `diagnostics.py` | tijdlijn, afwezigheid, bijna-lijst met herkomst en laatste vragen, profiel, fossielen, weggegooide signalen, oefeningen die niet telden voor hun leerdoel, oefeningen met geblokkeerd plakken van buiten de app (#334; een record zonder de velden is onbekend, nooit 0), het verloop van een dag (`trace`, #228) |
 | `evaluate.py` | de acht commando's; rendert concept, sidecar en `trace` |
@@ -963,14 +964,41 @@ herschrijving van 09-11). Alle andere velden blijven zoals de app ze
 schreef, ook `lastProbedAt` en `regressedAt`. Een tweede run heeft niets
 te schrijven: elke regel komt uit waar de herspeling zonder uitkomt.
 
+**De balk per subdoel (#352).** Het leerlingoverzicht van de leerkracht en
+het Leerpad van de leerling lezen niet `lo_beliefs`, maar `progress`: de
+balk die de app per subdoel bijhoudt (het aandeel aangetoonde kerndoelen,
+#161) en per hoofddoel (het gemiddelde van zijn subdoelen). De app schrijft
+die alleen terwijl de leerling in het subdoel oefent, en bij een subdoel
+dat al af is alleen hoger (#280). Een stempel die hier weggaat, haalt ze
+dus nooit uit de balk. Daarom verlaagt `--uitgesloten` ook de balk van elk
+subdoel waarin het een stempel weghaalt (`evaluate.lowered_bars`):
+
+- het subdoel naar het aandeel kerndoelen dat de app na de schrijving als
+  aangetoond leest (`evaluate.mastered_share`); facultatieve leerdoelen
+  tellen niet;
+- zijn hoofddoel naar het gemiddelde van al zijn subdoelen, een subdoel
+  zonder balk telt 0, zoals de app het rekent;
+- alleen lager: een balk die al lager staat, blijft. Een subdoel waarin
+  geen stempel weggaat, blijft onaangeroerd, ook als zijn balk boven de
+  stempels staat (een balk van vóór #161, toen een afgewerkt subdoel altijd
+  1,0 bewaarde);
+- `advancedAt` blijft: de leerling werkt verder waar hij zit, en wat zijn
+  stempel verloor, komt terug als controlevraag. `updatedAt` en
+  `lastSessionAt` blijven ook: de leerling deed niets. `progress_history`
+  verandert niet.
+
 De droge run toont per leerling de documenten, de gemarkeerde oefeningen,
 de leerdoelen waarop de twee herspelingen verschillen (*anders*), en wat
 zou veranderen: stempel weg, stempel later, niveau lager, α/β anders,
-kalibratie, tellingen lager. De andere regels blijven gelden: met
-`--apply` eerst een back-up van alle `lo_beliefs` en `grade_proposals`
-van de leerlingen waarvoor het schrijft, `If-Match`, en niet in de lestijd
-of terwijl een leerling werkt (`--force` schrijft toch). Daarna toont
-`validate` geen afwijking meer op die documenten.
+kalibratie, tellingen lager; daaronder hoeveel balken zakken. De andere
+regels blijven gelden: met `--apply` eerst een back-up van alle
+`lo_beliefs`, `grade_proposals` en `progress` van de leerlingen waarvoor
+het schrijft, `If-Match`, en niet in de lestijd of terwijl een leerling
+werkt (`--force` schrijft toch). Eerst de overtuigingen, dan de balken. Kon
+een document in `lo_beliefs` niet geschreven worden (de app schreef
+intussen), dan wachten de balk van dat subdoel en die van zijn hoofddoel
+op een volgende run. Daarna toont `validate` geen afwijking meer op die
+documenten.
 
 Zonder `--uitgesloten` herspeelt `replay-beliefs` ook zonder de gemarkeerde
 oefeningen, maar het neemt niets weg: het schrijft alleen α en β van die
