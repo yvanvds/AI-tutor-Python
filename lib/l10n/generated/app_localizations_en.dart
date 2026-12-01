@@ -2839,6 +2839,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get session_writeCode_template => '# Write your code here';
 
   @override
+  String get session_questionFiles_label => 'Files';
+
+  @override
+  String session_questionFiles_tooltip_show(String name) {
+    return 'Show $name';
+  }
+
+  @override
+  String session_questionFiles_tooltip_hide(String name) {
+    return 'Hide $name';
+  }
+
+  @override
   String get difficulty_easy => 'easy';
 
   @override

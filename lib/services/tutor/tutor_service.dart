@@ -30,6 +30,7 @@ import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
 import 'package:ai_tutor_python/services/instructions/instructions_service.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/progression/level_up_controller.dart';
@@ -71,6 +72,7 @@ import 'package:ai_tutor_python/services/tutor/responses/grader_payload.dart';
 import 'package:ai_tutor_python/services/tutor/responses/graded_answer_builder.dart';
 import 'package:ai_tutor_python/services/tutor/responses/mcq_feedback.dart';
 import 'package:ai_tutor_python/services/tutor/responses/multiple_choice.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:ai_tutor_python/services/tutor/responses/response_handlers.dart';
 import 'package:ai_tutor_python/services/tutor/responses/socratic_question.dart';
 import 'package:ai_tutor_python/services/tutor/responses/write_code.dart';
@@ -893,6 +895,24 @@ class TutorService extends Notifier<TutorState> {
   void _clearShownQuestion() {
     ref.read(shownQuestionIdProvider.notifier).state = null;
     ref.read(shownQuestionDifficultyProvider.notifier).state = null;
+    // Its data files leave the screen, and the next run gets a new folder
+    // (#357).
+    ref.read(exerciseWorkspaceProvider.notifier).state =
+        ExerciseWorkspace.next();
+  }
+
+  /// What the runs of the exercise in front of the student left in its
+  /// folder (#357), for the grader. Never throws: without them the code is
+  /// graded as before.
+  Future<List<QuestionFile>> _filesLeftBehind() async {
+    try {
+      return await ref
+          .read(runFoldersProvider)
+          .filesLeftBehind(ref.read(exerciseWorkspaceProvider));
+    } catch (e) {
+      debugPrint('Run folder: no files for the grader: $e');
+      return const [];
+    }
   }
 
   /// Notes what the student hands in with a grading call, or that they
@@ -983,6 +1003,7 @@ class TutorService extends Notifier<TutorState> {
         return _RequestInput(
           QuestionFormatter.submitCode(
             code,
+            writtenFiles: await _filesLeftBehind(),
             targetLOs: _inFlightPlan?.targetLOs ?? const [],
             targetSubgoalId: targetSubgoalId,
             goalScopeLOs: scope,
@@ -2174,6 +2195,7 @@ class TutorService extends Notifier<TutorState> {
     _questionAskedAt = _turnClockNow();
     _questionShown = response;
     _mcqKey = response is MultipleChoice ? response.correct : null;
+    _setExerciseWorkspace(response);
     if (fromBank != null) {
       _askBankQuestion(fromBank);
     } else {
@@ -2186,6 +2208,29 @@ class TutorService extends Notifier<TutorState> {
     ref.read(shownQuestionDifficultyProvider.notifier).state = plan == null
         ? null
         : ExerciseDifficulty.ofPlan(plan);
+  }
+
+  /// Gives [response], the question that just came in, a folder of its own
+  /// for its runs, with its data files (#357) — which also show next to the
+  /// exercise. A file the model sent that did not pass the checks is left
+  /// out; that goes in the debug log, the question stays.
+  void _setExerciseWorkspace(ChatResponse response) {
+    var files = const <QuestionFile>[];
+    if (response case WithQuestionFiles(
+      files: final given,
+      :final droppedFiles,
+    )) {
+      files = given;
+      if (droppedFiles.isNotEmpty) {
+        _debug.recordEvent('tutor.question_files_dropped', {
+          'type': response.type,
+          'dropped': droppedFiles,
+        });
+      }
+    }
+    ref.read(exerciseWorkspaceProvider.notifier).state = ExerciseWorkspace.next(
+      files: files,
+    );
   }
 
   /// Puts the ID of [response], the question that just came in, in the

@@ -832,6 +832,10 @@
 
   "session_writeCode_template": "# Schrijf hier je code",
 
+  "session_questionFiles_label": "Bestanden",
+  "session_questionFiles_tooltip_show": "Toon {name}",
+  "session_questionFiles_tooltip_hide": "Verberg {name}",
+
   "difficulty_easy": "makkelijk",
   "difficulty_medium": "gemiddeld",
   "difficulty_hard": "moeilijk",

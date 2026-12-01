@@ -2,6 +2,7 @@ import 'package:ai_tutor_python/features/dashboard/editor.dart';
 import 'package:ai_tutor_python/features/session/modes/quiz_view.dart';
 import 'package:ai_tutor_python/features/session/widgets/objective_banner.dart';
 import 'package:ai_tutor_python/features/session/widgets/output_panel.dart';
+import 'package:ai_tutor_python/features/session/widgets/question_files_panel.dart';
 import 'package:ai_tutor_python/features/session/widgets/run_controls.dart';
 import 'package:ai_tutor_python/services/tutor/active_mcq.dart';
 import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
@@ -16,9 +17,15 @@ class PracticeView extends ConsumerStatefulWidget {
     super.key,
     this.showObjective = true,
     this.showQuiz = true,
+    this.showQuestionFiles = true,
   });
 
   final bool showObjective;
+
+  /// Whether the data files of the exercise (#357) show above the editor.
+  /// The Playground, which hosts this view too, runs in a folder of its own
+  /// and has none.
+  final bool showQuestionFiles;
 
   /// Whether a pending MCQ (`activeMcqProvider != null`) replaces the editor
   /// with [QuizView]. Playground hosts this view too and must keep showing
@@ -74,7 +81,11 @@ class _PracticeViewState extends ConsumerState<PracticeView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.showObjective) const ObjectiveBanner(),
-          if (!mcqActive) ...[const RunControls(), const _ThinDivider()],
+          if (!mcqActive) ...[
+            const RunControls(),
+            const _ThinDivider(),
+            if (widget.showQuestionFiles) const QuestionFilesPanel(),
+          ],
           Expanded(
             child: mcqActive
                 ? const QuizView()

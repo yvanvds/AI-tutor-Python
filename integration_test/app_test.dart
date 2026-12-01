@@ -84,6 +84,7 @@ import 'flows/provenance_gap.dart' as provenance_gap;
 import 'flows/puntenformule_tab.dart' as puntenformule_tab;
 import 'flows/question_bank.dart' as question_bank;
 import 'flows/question_bank_serving.dart' as question_bank_serving;
+import 'flows/question_files.dart' as question_files;
 import 'flows/question_id.dart' as question_id;
 import 'flows/question_type_rotation.dart' as question_type_rotation;
 import 'flows/quiz_chat.dart' as quiz_chat;
@@ -174,6 +175,7 @@ void main() {
   question_bank.main();
   question_bank_serving.main();
   question_id.main();
+  question_files.main();
   question_type_rotation.main();
   mcq_answer_key.main();
   mcq_option_tiles.main();

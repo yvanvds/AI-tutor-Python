@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/config/app_locale.dart';
 import 'package:ai_tutor_python/services/output/output_controller.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:py_runner/py_runner.dart';
@@ -39,9 +40,18 @@ bool codeImportsTurtle(String code) {
 }
 
 class OutputService {
-  OutputService({required this._pyRunner, required this._localizations});
+  OutputService({
+    required this._pyRunner,
+    required this._localizations,
+    this._folders,
+  });
 
   final PyRunner _pyRunner;
+
+  /// Where a run happens (#357). The app always passes its folders
+  /// ([outputServiceProvider]); a test that does not look at the folder
+  /// leaves them out, and its runs get none.
+  final RunFolders? _folders;
 
   /// Resolved per call rather than held, so a language switch mid-session
   /// reaches the next meta line. See `appLocalizationsProvider`.
@@ -64,7 +74,13 @@ class OutputService {
   final StringBuffer _stdoutBuf = StringBuffer();
   final StringBuffer _stderrBuf = StringBuffer();
 
-  Future<void> run(String code) async {
+  /// Runs [code] in the folder of [workspace] (#357): the question's own
+  /// folder, with its data files, for an exercise; the Playground's for the
+  /// Playground. Never in the app's own folder.
+  Future<void> run(
+    String code, {
+    RunWorkspace workspace = const ExerciseWorkspace(),
+  }) async {
     for (final sub in _runSubs) {
       await sub.cancel();
     }
@@ -85,13 +101,15 @@ class OutputService {
       );
     }
 
+    final cwd = await _folderFor(workspace);
+
     final RunHandle handle;
     try {
       await _pyRunner.start();
       // `run` throws synchronously when the host died between `start`
       // resolving and the exec being sent (#7); without the guard that
       // StateError escaped the Run button's tap handler.
-      handle = _pyRunner.run(code);
+      handle = _pyRunner.run(code, cwd: cwd);
     } catch (e) {
       _pushLine('[Python host error] $e', isError: true);
       isRunning.value = false;
@@ -138,6 +156,19 @@ class OutputService {
         isRunning.value = false;
       }
     }());
+  }
+
+  /// The path of [workspace]'s folder, or `null` when there are no folders
+  /// or it cannot be made: the code then still runs, as before #357.
+  Future<String?> _folderFor(RunWorkspace workspace) async {
+    final folders = _folders;
+    if (folders == null) return null;
+    try {
+      return (await folders.folderFor(workspace)).path;
+    } catch (e) {
+      debugPrint('Run folder: none for this run: $e');
+      return null;
+    }
   }
 
   Future<void> stop() async {
@@ -226,6 +257,7 @@ final outputServiceProvider = Provider<OutputService>((ref) {
   final service = OutputService(
     pyRunner: ref.watch(pyRunnerProvider),
     localizations: () => ref.read(appLocalizationsProvider),
+    folders: ref.watch(runFoldersProvider),
   );
   ref.onDispose(() async {
     await service.stop();

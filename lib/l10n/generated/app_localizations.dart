@@ -4690,6 +4690,24 @@ abstract class AppLocalizations {
   /// **'# Write your code here'**
   String get session_writeCode_template;
 
+  /// Label in front of the data files of the exercise, above the editor (#357). The student's code opens them by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get session_questionFiles_label;
+
+  /// Tooltip on a closed data-file chip above the editor (#357): a click shows what is in the file
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name}'**
+  String session_questionFiles_tooltip_show(String name);
+
+  /// Tooltip on the open data-file chip above the editor (#357): a click hides the file again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name}'**
+  String session_questionFiles_tooltip_hide(String name);
+
   /// No description provided for @difficulty_easy.
   ///
   /// In en, this message translates to:

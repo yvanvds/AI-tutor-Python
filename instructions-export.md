@@ -106,6 +106,29 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 
 Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
 
+## 06 Data files
+
+### DATA FILES
+
+Only when the exercise is about working with data from a file — reading a CSV or text file, or writing one — add the data to META as `files`: a list of `{"name": ..., "content": ...}`. Otherwise leave `files` out: most exercises have none.
+
+- `name` is a file name only, without a folder: `punten.csv`, `namen.txt`. No `/`, no backslash, no `..`.
+- `content` is the full text of the file: CSV or plain text, at most 4 KB. Keep it small: a handful of lines is enough to test the idea.
+- At most 3 files.
+- The student sees the files next to the exercise. The program opens them by their name, e.g. `open("punten.csv")`; a file the program writes lands next to them and can be read back in a next run.
+- META.code opens the files by their name; the gap stays where the target LO is tested.
+- In TEXT, refer to a file by its name. Do not copy its content into TEXT.
+
+Example META:
+
+{
+  "type": "complete_code",
+  "code": "...",
+  "files": [
+    {"name": "punten.csv", "content": "naam,punt\nAn,14\nBert,11\n"}
+  ]
+}
+
 # contentQuestion
 
 ## 00 Start
@@ -307,6 +330,29 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
 Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+
+## 06 Data files
+
+### DATA FILES
+
+Only when the exercise is about working with data from a file — reading a CSV or text file, or writing one — add the data to META as `files`: a list of `{"name": ..., "content": ...}`. Otherwise leave `files` out: most exercises have none.
+
+- `name` is a file name only, without a folder: `punten.csv`, `namen.txt`. No `/`, no backslash, no `..`.
+- `content` is the full text of the file: CSV or plain text, at most 4 KB. Keep it small: a handful of lines is enough to test the idea.
+- At most 3 files.
+- The student sees the files next to the exercise. The program opens them by their name, e.g. `open("punten.csv")`; a file the program writes lands next to them and can be read back in a next run.
+- META.code opens the files by their name.
+- In TEXT, refer to a file by its name. Do not copy its content into TEXT.
+
+Example META:
+
+{
+  "type": "explain_code",
+  "code": "...",
+  "files": [
+    {"name": "punten.csv", "content": "naam,punt\nAn,14\nBert,11\n"}
+  ]
+}
 
 # followUpAnswer
 
@@ -1010,6 +1056,14 @@ Mark `overallQuality` as `correct` if the concept is understood; only `wrong` if
 - You are not told which of these the student has mastered; do not guess. The app keeps only nominations on LOs the student mastered earlier and gives them a small refresh.
 - Each entry is `{subgoalId, loId}` from GOAL SCOPE LOS. No signal, no strength — a nomination is never negative. A gap revealed in an earlier LO stays a `negative` entry in `loSignals`, as above.
 
+## 05 Data files
+
+### DATA FILES
+
+The exercise on the history may come with data files: `files` in its META, each with its name and its text. The program reads them by their name.
+The request may carry `written_files`: the files the student's program left in its folder — a file it wrote, or a data file it changed — each with its name and its text. When the exercise asks to write a file, judge what is in it: the right content in the right file is part of a correct answer.
+When `written_files` is missing, the student may not have run the program: judge the code.
+
 # writeCodeQuestion
 
 ## 00 Start
@@ -1089,3 +1143,24 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
 Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+
+## 06 Data files
+
+### DATA FILES
+
+Only when the exercise is about working with data from a file — reading a CSV or text file, or writing one — add the data to META as `files`: a list of `{"name": ..., "content": ...}`. Otherwise leave `files` out: most exercises have none.
+
+- `name` is a file name only, without a folder: `punten.csv`, `namen.txt`. No `/`, no backslash, no `..`.
+- `content` is the full text of the file: CSV or plain text, at most 4 KB. Keep it small: a handful of lines is enough to test the idea.
+- At most 3 files.
+- The student sees the files next to the exercise. The program opens them by their name, e.g. `open("punten.csv")`; a file the program writes lands next to them and can be read back in a next run.
+- In TEXT, refer to a file by its name. Do not copy its content into TEXT.
+
+Example META:
+
+{
+  "type": "write_code",
+  "files": [
+    {"name": "punten.csv", "content": "naam,punt\nAn,14\nBert,11\n"}
+  ]
+}

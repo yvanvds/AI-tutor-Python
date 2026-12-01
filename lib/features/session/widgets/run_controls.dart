@@ -4,6 +4,7 @@ import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/chat/chat_service.dart';
 import 'package:ai_tutor_python/services/code/code_service.dart';
 import 'package:ai_tutor_python/services/output/output_service.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:ai_tutor_python/services/tutor/shown_question.dart';
 import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
 import 'package:ai_tutor_python/theme/app_theme.dart';
@@ -129,11 +130,19 @@ class _QuestionId extends ConsumerWidget {
 /// Runs the code in the editor of [mode]: the Run button, and Ctrl+Enter in
 /// the editor (#300). Like the button, which is Stop during a run, it does
 /// nothing while a run is going.
+///
+/// The Playground runs in its own folder, everything else in the folder of
+/// the question in front of the student, with its data files (#357).
 Future<void> runEditorCode(WidgetRef ref, SessionMode mode) async {
   final output = ref.read(outputServiceProvider);
   if (output.isRunning.value) return;
   final code = ref.read(codeServiceProvider(mode)).getText();
-  await output.run(code);
+  await output.run(
+    code,
+    workspace: mode == SessionMode.playground
+        ? const PlaygroundWorkspace()
+        : ref.read(exerciseWorkspaceProvider),
+  );
 }
 
 class _RunButton extends StatelessWidget {

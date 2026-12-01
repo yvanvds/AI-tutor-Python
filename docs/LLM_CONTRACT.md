@@ -143,6 +143,9 @@ Inputs:
   on the grading call of a pick: the answer key as option text. See "The
   answer key".
 - `difficulty` — what difficulty the question was set at.
+- `writtenFiles` (`written_files`, #357) — `submit_code` only, and only
+  when there are any: the files the student's runs left in the folder of
+  the exercise. See "Data files with a code exercise".
 
 Note: `goalScopeLOs` does not include LOs from earlier root goals.
 Forgetting from earlier roots is handled by belief decay (part 2), not
@@ -289,6 +292,63 @@ them is set per request type (`PreviousInputs`):
 
 A question put in front of the student without a generation call has to
 open the exercise itself, with that question as its first entry.
+
+### Data files with a code exercise (#357)
+
+A code question can bring a few small data files: a CSV of marks, a text
+with names. The student's program reads them with a plain
+`open("punten.csv")`, and a program can write a file and read it back.
+
+**Generation.** The META of `write_code`, `complete_code` and
+`explain_code` may carry `files`:
+
+```json
+{
+  "type": "write_code",
+  "files": [
+    {"name": "punten.csv", "content": "naam,punt\nAn,14\nBert,11\n"}
+  ]
+}
+```
+
+- `name` is a file name only, no path: no `/`, `\` or `..`, and none of
+  `<>:"|?*`; at most 64 characters, not ending in a dot or a space.
+- `content` is the text of the file (CSV or plain text), at most 4 KB of
+  UTF-8.
+- At most 3 files, no two with the same name (case does not count).
+- A file that breaks a rule is left out and logged
+  (`tutor.question_files_dropped` in the debug log); the question itself
+  stays. `QuestionFile.parseList` checks it, where the META is read.
+- Most questions have no files, and then the field is left out: the
+  question instructions say to add files only when the exercise is about
+  working with data from a file (section "06 Data files" of each of the
+  three question docs, its text in `instructions-export.md`).
+
+**The run.** The app writes the files in a folder of the question's own,
+under the app's temp folder (`<temp>/ai_tutor_python/exercises/…`), and
+every run of that exercise happens there: the folder goes to the host as
+the `cwd` of the `exec` frame. What the code writes there stays until the
+next question, which gets a new folder. A run of an exercise without files
+gets a folder too: no run happens in the app's installation folder any
+more. The Playground runs in a folder of its own that stays
+(`<app data>/playground_workdir/<student>`), not the folder of its `.py`
+files.
+
+**On screen.** The files show above the editor as chips; a click on one
+opens what is in it, so the student sees the data without writing code.
+
+**Grading.** The question on the exercise's history — the grader's, the
+hint's, a follow-up's — is its META as JSON, so it carries its `files`.
+The `submit_code` call adds `written_files`: the files the runs left in
+the folder that the question did not bring as they are — a file the code
+wrote, or a data file it changed — in the same shape and within the same
+bounds (3 files, 4 KB, text; the rest left out and logged), with `\r\n`
+line ends as `\n`. A task that asks to write a file is graded on what is
+in it. Left out when there are none, as for a program that was never run.
+
+**Question bank.** `files` is part of the bank payload (#185), and of the
+content hash: the same program over other data is another question. A
+question without files hashes as before #357, so its bank id stays.
 
 ### Content question (#132)
 

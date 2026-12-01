@@ -10,7 +10,9 @@ import 'package:ai_tutor_python/services/tutor/responses/answer.dart';
 import 'package:ai_tutor_python/services/tutor/responses/chat_response.dart';
 import 'package:ai_tutor_python/services/tutor/responses/complete_code.dart';
 import 'package:ai_tutor_python/services/tutor/responses/multiple_choice.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:ai_tutor_python/services/tutor/responses/socratic_question.dart';
+import 'package:ai_tutor_python/services/tutor/responses/write_code.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _at = DateTime.utc(2026, 9, 24, 8, 30);
@@ -405,6 +407,74 @@ void main() {
       expect(BankQuestion.idQueryOf('#'), isNull);
       expect(BankQuestion.idQueryOf('s1_'), isNull);
       expect(BankQuestion.idQueryOf('#3FA91C'), '3fa91c');
+    });
+  });
+
+  group('data files (#357)', () {
+    const prompt = 'Lees punten.csv en druk het gemiddelde af.';
+    const csv = 'naam,punt\nAn,14\n';
+    WriteCode withFiles(List<QuestionFile> files) =>
+        WriteCode(type: 'write_code', prompt: prompt, files: files);
+
+    test('a question with files is stored with its files, and served with '
+        'them', () {
+      final q = _bank(
+        withFiles(const [QuestionFile(name: 'punten.csv', content: csv)]),
+      )!;
+      expect(q.payload['files'], [
+        {'name': 'punten.csv', 'content': csv},
+      ]);
+      expect(q.files.single.name, 'punten.csv');
+      final again = BankQuestion.tryFromCosmos(q.toMap())!;
+      final served = again.toChatResponse() as WriteCode;
+      expect(served.files, q.files);
+      expect(BankQuestion.contentHashOf(served), q.id.split('_').last);
+    });
+
+    test('the content hash changes when a file changes', () {
+      final base = _bank(
+        withFiles(const [QuestionFile(name: 'punten.csv', content: csv)]),
+      )!;
+      final otherData = _bank(
+        withFiles(const [
+          QuestionFile(name: 'punten.csv', content: 'naam,punt'),
+        ]),
+      )!;
+      final otherName = _bank(
+        withFiles(const [QuestionFile(name: 'scores.csv', content: csv)]),
+      )!;
+      final none = _bank(withFiles(const []))!;
+      expect(otherData.id, isNot(base.id));
+      expect(otherName.id, isNot(base.id));
+      expect(none.id, isNot(base.id));
+    });
+
+    test('the same files in another order are the same question', () {
+      const a = QuestionFile(name: 'a.csv', content: '1');
+      const b = QuestionFile(name: 'b.csv', content: '2');
+      expect(
+        _bank(withFiles(const [b, a]))!.id,
+        _bank(withFiles(const [a, b]))!.id,
+      );
+    });
+
+    test('a question without files hashes as before #357, so the bank ids '
+        'stay', () {
+      // Computed with the hash of #185 before files existed.
+      expect(
+        BankQuestion.contentHashOf(withFiles(const [])),
+        '154fc707195ffafb561003988235973a',
+      );
+      expect(
+        BankQuestion.contentHashOf(
+          CompleteCode(
+            type: 'complete_code',
+            prompt: 'Vul aan.',
+            code: 'print(___)',
+          ),
+        ),
+        '4deb7d05e273ed000465ac7c60664b15',
+      );
     });
   });
 }

@@ -18,6 +18,7 @@
 //     generation with the TEXT under `prompt` (`ChatResponse.toJson`), plus,
 //     for a multiple-choice question, `correct`: the intended answer as the
 //     text of an option, not as a letter, since the options are shuffled;
+//     a code question's data files (#357) go with it as `files`;
 //   - where it came from: `model`, `createdAt`, `createdByUid` (the student
 //     who got it first; never shown);
 //   - how it did: `askedCount` (times put in front of a student),
@@ -54,6 +55,7 @@ import 'package:ai_tutor_python/services/tutor/responses/chat_response.dart';
 import 'package:ai_tutor_python/services/tutor/responses/complete_code.dart';
 import 'package:ai_tutor_python/services/tutor/responses/explain_code.dart';
 import 'package:ai_tutor_python/services/tutor/responses/multiple_choice.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:ai_tutor_python/services/tutor/responses/socratic_question.dart';
 import 'package:ai_tutor_python/services/tutor/responses/write_code.dart';
 import 'package:collection/collection.dart';
@@ -213,6 +215,10 @@ class BankQuestion {
   String get code => (payload['code'] as String?) ?? '';
   bool get isMultipleChoice => payloadType == 'multiple_choice';
 
+  /// The data files a code question comes with (#357); none for most.
+  List<QuestionFile> get files =>
+      QuestionFile.parseList(payload['files']).files;
+
   /// The options in the order they were generated — not the order any
   /// student saw them in.
   List<String> get options => [
@@ -299,18 +305,26 @@ class BankQuestion {
   /// multiple choice) is its prompt — `print(___)` is the code of many a
   /// different exercise — so there the prompt joins the hash, whitespace
   /// collapsed.
+  ///
+  /// A code question's data [files] (#357) join it too, sorted by name: the
+  /// same program over other data is another question. Without files the
+  /// hash is what it was before #357, so the bank's ids stay.
   static String contentHash({
     required String payloadType,
     required String code,
     required List<String> options,
     required String prompt,
+    List<QuestionFile> files = const [],
   }) {
     final sorted = options.map((o) => o.trim()).toList()..sort();
+    final sortedFiles = [...files]..sort((a, b) => a.name.compareTo(b.name));
     final canonical = jsonEncode({
       'type': payloadType,
       'code': code.trim(),
       'options': sorted,
       if (sorted.isEmpty) 'prompt': prompt.replaceAll(RegExp(r'\s+'), ' '),
+      if (sortedFiles.isNotEmpty)
+        'files': [for (final f in sortedFiles) f.toJson()],
     });
     return sha256.convert(utf8.encode(canonical)).toString().substring(0, 32);
   }
@@ -336,6 +350,7 @@ class BankQuestion {
         if (o is Map && o['option'] is String) o['option'] as String,
     ],
     prompt: (payload['prompt'] as String?) ?? '',
+    files: QuestionFile.parseList(payload['files']).files,
   );
 
   // ---- The short ID (#216) -------------------------------------------------

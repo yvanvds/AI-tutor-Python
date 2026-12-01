@@ -7,14 +7,28 @@
 */
 
 import 'package:ai_tutor_python/services/tutor/responses/chat_response.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 
-class CompleteCode implements ChatResponse {
+class CompleteCode implements ChatResponse, WithQuestionFiles {
   @override
   final String type;
   final String prompt;
   final String code;
 
-  CompleteCode({required this.type, required this.prompt, required this.code});
+  /// The data files the code works with (#357); usually none.
+  @override
+  final List<QuestionFile> files;
+
+  @override
+  final List<String> droppedFiles;
+
+  CompleteCode({
+    required this.type,
+    required this.prompt,
+    required this.code,
+    this.files = const [],
+    this.droppedFiles = const [],
+  });
 
   /// The gap a student is asked to fill in (#78).
   ///
@@ -40,10 +54,13 @@ class CompleteCode implements ChatResponse {
   bool get hasBlank => blankMarker.hasMatch(code);
 
   factory CompleteCode.fromMap(Map<String, dynamic> map) {
+    final files = QuestionFile.parseList(map['files']);
     return CompleteCode(
       type: map['type'] ?? '',
       prompt: map['prompt'] ?? '',
       code: map['code'] ?? '',
+      files: files.files,
+      droppedFiles: files.dropped,
     );
   }
 
@@ -52,5 +69,6 @@ class CompleteCode implements ChatResponse {
     'type': type,
     'prompt': prompt,
     'code': code,
+    'files': ?questionFilesJson(files),
   };
 }

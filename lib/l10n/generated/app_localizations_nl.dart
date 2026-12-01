@@ -2866,6 +2866,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get session_writeCode_template => '# Schrijf hier je code';
 
   @override
+  String get session_questionFiles_label => 'Bestanden';
+
+  @override
+  String session_questionFiles_tooltip_show(String name) {
+    return 'Toon $name';
+  }
+
+  @override
+  String session_questionFiles_tooltip_hide(String name) {
+    return 'Verberg $name';
+  }
+
+  @override
   String get difficulty_easy => 'makkelijk';
 
   @override

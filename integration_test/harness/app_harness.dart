@@ -66,6 +66,7 @@ import 'package:ai_tutor_python/services/github/github_issue_service.dart';
 import 'package:ai_tutor_python/services/grading/grade_proposal_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
 import 'package:ai_tutor_python/services/output/output_service.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:ai_tutor_python/services/playground/playground_file_store.dart';
 import 'package:ai_tutor_python/services/progress/progress_archive_io.dart';
 import 'package:ai_tutor_python/services/sound/sound_service.dart';
@@ -813,6 +814,11 @@ class AppHarness {
           () async => documentsDir,
         ),
         goalsExportDirectoryProvider.overrideWithValue(() async => exportDir),
+        // The exercises' run folders (#357) under the harness's app data,
+        // which [dispose] deletes; the Playground's is in there already.
+        runTempDirProvider.overrideWithValue(
+          () async => Directory(p.join(appDataDir.path, 'temp')),
+        ),
         if (pyRunner != null) pyRunnerProvider.overrideWithValue(pyRunner!),
         if (archiveFile != null)
           progressArchiveIoProvider.overrideWithValue(
