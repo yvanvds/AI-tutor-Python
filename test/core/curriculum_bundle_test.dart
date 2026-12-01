@@ -100,6 +100,11 @@ void main() {
         .container('config')
         .read('global', partitionKey: 'config');
     expect(global!['Model'], 'gpt-test');
+    // The trajecten (#355): the stand-alone app follows the default one.
+    final trajecten = await client
+        .container('config')
+        .read('trajecten', partitionKey: 'config');
+    expect(trajecten!['defaultTrajectId'], 'standaard');
     final questions = await all(client, 'questions');
     expect(questions.map((q) => q['id']).toSet(), {
       'toekennen_aaaa',
@@ -181,13 +186,36 @@ void main() {
         .read('variabelen', partitionKey: 'goal');
     expect(root!['title'], 'Variabelen (nieuw)');
     expect(await ids(client, 'questions'), {'toekennen_aaaa', 'toekennen_own'});
-    expect(await ids(client, 'config'), {'global', 'classes'});
+    expect(await ids(client, 'config'), {'global', 'trajecten', 'classes'});
     expect(await ids(client, 'accounts'), {'local'});
     expect((await all(client, 'lo_beliefs')).single['mu'], 0.8);
     expect(await ids(client, 'progress'), {'p1'});
     expect(jsonDecode(curriculumVersionFile(data).readAsStringSync()), {
       'contentVersion': 'newer',
     });
+  });
+
+  test('a newer bundle without trajecten takes the stored ones away: the '
+      'stand-alone app follows every root goal again (#355)', () async {
+    await install(open());
+    final client = open();
+    expect(await ids(client, 'config'), {'global', 'trajecten'});
+
+    final config = readJson('config.json');
+    (config['docs'] as List).removeWhere(
+      (d) => (d as Map)['id'] == 'trajecten',
+    );
+    writeJson('config.json', config);
+    final manifest = readJson('manifest.json');
+    manifest['contentVersion'] = 'without-trajecten';
+    (manifest['containers'] as Map)['config'] = {
+      'file': 'config.json',
+      'count': 1,
+    };
+    writeJson('manifest.json', manifest);
+
+    expect(await install(client), CurriculumInstall.installed);
+    expect(await ids(client, 'config'), {'global'});
   });
 
   test(
@@ -436,18 +464,24 @@ void main() {
         'questions',
       });
       final config = shippedJson('config.json')['docs'] as List;
+      // Built from a list per doc in the exporter: of `global` the model
+      // and the question bank's mix, never the school's key or its other
+      // settings; of `trajecten` (#355) the trajecten and the default one.
+      const fields = {
+        'global': {
+          'id',
+          'type',
+          'Model',
+          'QuestionBankMinimum',
+          'QuestionBankShare',
+        },
+        'trajecten': {'id', 'type', 'trajecten', 'defaultTrajectId'},
+      };
+      expect(config.map((d) => (d as Map)['id']), contains('global'));
       for (final doc in config.cast<Map<String, dynamic>>()) {
-        expect(doc['id'], 'global');
-        // Built from a list in the exporter: the model and the question
-        // bank's mix, never the school's key or its other settings.
+        expect(fields.keys, contains(doc['id']));
         expect(
-          {
-            'id',
-            'type',
-            'Model',
-            'QuestionBankMinimum',
-            'QuestionBankShare',
-          }.containsAll(doc.keys),
+          fields[doc['id']]!.containsAll(doc.keys),
           isTrue,
           reason: '${doc.keys}',
         );

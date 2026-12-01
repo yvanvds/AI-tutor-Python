@@ -6,6 +6,7 @@ import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
 import 'package:ai_tutor_python/services/goal/subtree_backup.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -48,7 +49,15 @@ class GoalsService {
 
   Future<Goal?> getGoalOnce(String id) => safeCosmos(() => _fetchGoal(id));
 
-  Future<List<Goal>> getRootGoalsOnce() => safeCosmos(_fetchRoots);
+  /// The root goals of [traject] in its order (#355), or — without one —
+  /// every root goal in `order` ([trajectRoots]). The conductor and the
+  /// instruction generator ask it with the student's traject
+  /// (`student_traject.dart`).
+  Future<List<Goal>> getRootGoalsOnce({Traject? traject}) async {
+    // Every root goal comes back in `order` already.
+    final roots = await safeCosmos(_fetchRoots);
+    return traject == null ? roots : traject.rootsIn(roots);
+  }
 
   Future<List<Goal>> getAllGoalsOnce() => safeCosmos(_fetchAll);
 

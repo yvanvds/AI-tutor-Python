@@ -16,6 +16,7 @@ import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/student_state/lo_belief.dart';
 import 'package:ai_tutor_python/services/student_state/student_calibration.dart';
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:ai_tutor_python/services/tutor/belief_math.dart';
 import 'package:ai_tutor_python/services/tutor/conductor.dart';
 import 'package:ai_tutor_python/services/tutor/lo_display.dart';
@@ -25,7 +26,13 @@ import 'package:ai_tutor_python/services/tutor/responses/grader_payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Fakes {
+  /// Every root goal. The conductor gets those of [traject] in its order,
+  /// as `GoalsService.getRootGoalsOnce` hands them out (#355).
   final List<Goal> roots = [];
+
+  /// The student's traject (#355); `null` is every root goal.
+  Traject? traject;
+
   final Map<String, List<Goal>> children = {};
   final Map<String, Progress> progressById = {};
   final Map<String, LoBelief> beliefs = {};
@@ -86,7 +93,8 @@ ConductorDeps _buildDeps(_Fakes f) {
         clearPreferredChild: true,
       );
     },
-    getRootGoals: () async => f.roots,
+    getRootGoals: () async =>
+        f.traject == null ? f.roots : f.traject!.rootsIn(f.roots),
     getChildren: (id) async => f.children[id] ?? const [],
     upsertProgress: (p, {quality, recordHistory = true}) async {
       f.progressById[p.goalID] = p;
@@ -8416,4 +8424,187 @@ void main() {
       });
     },
   );
+  // ---- #355 trajecten ------------------------------------------------------
+  group("#355 trajecten: the walk and the recheck stay inside the student's "
+      'traject', () {
+    const loA = LearningObjective(
+      id: 'lo-a',
+      statement: 'a',
+      kind: LoKind.apply,
+    );
+    const loB = LearningObjective(
+      id: 'lo-b',
+      statement: 'b',
+      kind: LoKind.apply,
+    );
+    const loC = LearningObjective(
+      id: 'lo-c',
+      statement: 'c',
+      kind: LoKind.apply,
+    );
+    // By `order` A, B, C. The traject "examen" puts C first and leaves B
+    // out, as a path for another class would.
+    final rootA = Goal(id: 'ra', title: 'A', order: 1000);
+    final rootB = Goal(id: 'rb', title: 'B', order: 2000);
+    final rootC = Goal(id: 'rc', title: 'C', order: 3000);
+    final subA = Goal(
+      id: 'sa',
+      title: 'A1',
+      parentId: 'ra',
+      order: 1000,
+      objectives: const [loA],
+    );
+    final subB = Goal(
+      id: 'sb',
+      title: 'B1',
+      parentId: 'rb',
+      order: 1000,
+      objectives: const [loB],
+    );
+    final subC = Goal(
+      id: 'sc',
+      title: 'C1',
+      parentId: 'rc',
+      order: 1000,
+      objectives: const [loC],
+    );
+    const examen = Traject(
+      id: 'examen',
+      name: 'Examencommissie',
+      rootGoalIds: ['rc', 'ra'],
+    );
+    final now = DateTime.now().toUtc();
+    DateTime daysAgo(int d) => now.subtract(Duration(days: d));
+
+    _Fakes fakes({Traject? traject = examen}) {
+      final f = _Fakes();
+      f.roots.addAll([rootA, rootB, rootC]);
+      f.children['ra'] = [subA];
+      f.children['rb'] = [subB];
+      f.children['rc'] = [subC];
+      f.traject = traject;
+      return f;
+    }
+
+    /// Moved past [id] twenty days ago: finished, whichever traject it was
+    /// in then.
+    Progress finished(String id) =>
+        Progress(goalID: id, progress: 1.0, advancedAt: daysAgo(20));
+
+    test('the next-subgoal walk takes the first open root goal of the '
+        'traject, not the first by order', () async {
+      final f = fakes();
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(f.selection.activeRootGoal?.id, 'rc');
+      expect(f.selection.activeChildGoal?.id, 'sc');
+
+      // Without a traject: the path by order, as before.
+      final all = fakes(traject: null);
+      await Conductor(deps: _buildDeps(all)).setTarget();
+      expect(all.selection.activeChildGoal?.id, 'sa');
+    });
+
+    test('the walk never lands on a root goal outside the traject', () async {
+      final f = fakes();
+      f.progressById['sc'] = finished('sc');
+      f.progressById['sa'] = finished('sa');
+      // B is open, but not in this traject: nothing is left.
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(f.selection.activeChildGoal, isNull);
+    });
+
+    test('a shared root goal finished in another traject counts as '
+        'finished', () async {
+      final f = fakes();
+      // Finished while the student followed the default traject: the stamp
+      // on its subgoal, and no root doc.
+      f.progressById['sc'] = finished('sc');
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(f.selection.activeRootGoal?.id, 'ra');
+      expect(f.selection.activeChildGoal?.id, 'sa');
+    });
+
+    test('an active root goal outside the traject, after a change of class: '
+        'the walk picks the first open root goal of the traject', () async {
+      final f = fakes();
+      f.progressById['sb'] = Progress(goalID: 'sb', progress: 0.5);
+      f.selection = GoalSelectionState(
+        selectedRoot: rootB,
+        selectedChild: subB,
+      );
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(f.selection.activeRootGoal?.id, 'rc');
+      expect(f.selection.activeChildGoal?.id, 'sc');
+    });
+
+    group('the recheck of earlier root goals (#275)', () {
+      /// A due open core LO: asked directly ten days ago, one of three
+      /// right.
+      LoBelief due(String subgoalId, String loId) => LoBelief(
+        subgoalId: subgoalId,
+        loId: loId,
+        alpha: 3,
+        beta: 3,
+        lastUpdatedAt: daysAgo(10),
+        lastQuestionType: 'completeCodeQuestion',
+        lastProbedAt: daysAgo(10),
+        ownQuestions: 3,
+        ownQuestionsRight: 1,
+        ownQuestionsRightNonMcq: 1,
+      );
+
+      /// On "A1" of A — after C in the traject, first by order — with C
+      /// and B finished and an open milestone over both their LOs.
+      Future<({Conductor c, _Fakes f})> onA(List<LoBelief> beliefs) async {
+        final f = fakes();
+        f.progressById['sc'] = finished('sc');
+        f.progressById['sb'] = finished('sb');
+        f.milestones.add(
+          Milestone(
+            id: 'm',
+            title: 'm',
+            periodStart: daysAgo(60),
+            dueAt: now.add(const Duration(days: 10)),
+            expectedDifficulty: QuestionDifficulty.medium,
+            subgoalIds: const ['sb', 'sc'],
+            coreLoKeys: const {'sb/lo-b', 'sc/lo-c'},
+          ),
+        );
+        f.calibration = StudentCalibration(
+          difficulty: QuestionDifficulty.medium,
+          recentAnswers: [
+            for (var i = 0; i < PolicyConstants.calibrationWindow; i++)
+              CalibrationAnswer(
+                quality: AnswerQuality.correct,
+                difficulty: QuestionDifficulty.medium,
+                at: daysAgo(1),
+              ),
+          ],
+        );
+        for (final b in beliefs) {
+          f.beliefs[f._key(b.subgoalId, b.loId)] = b;
+        }
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        expect(f.selection.activeChildGoal?.id, 'sa');
+        return (c: c, f: f);
+      }
+
+      test('an open LO of a root goal before the active one in the traject '
+          'comes back — later by order, earlier in the traject', () async {
+        final s = await onA([due('sc', 'lo-c'), due('sb', 'lo-b')]);
+        final plan = _expectQuestion(await s.c.planNext());
+        expect(plan.isRecheck, isTrue);
+        expect(plan.recheck!.subgoal.id, 'sc');
+        expect(plan.recheck!.root?.id, 'rc');
+      });
+
+      test('never one of a root goal outside the traject', () async {
+        final s = await onA([due('sb', 'lo-b')]);
+        final plan = _expectQuestion(await s.c.planNext());
+        expect(plan.isRecheck, isFalse);
+        expect(plan.targetLOs.single.id, 'lo-a');
+      });
+    });
+  });
 }

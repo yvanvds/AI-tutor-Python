@@ -45,6 +45,7 @@ import 'package:ai_tutor_python/services/student_state/turn_content.dart';
 import 'package:ai_tutor_python/services/student_state/turn_content_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_history_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
 import 'package:ai_tutor_python/services/supervision/no_progress.dart';
 import 'package:ai_tutor_python/services/supervision/provenance_gap.dart';
 import 'package:ai_tutor_python/services/supervision/supervision_source.dart';
@@ -530,6 +531,12 @@ class TutorService extends Notifier<TutorState> {
         );
   }
 
+  /// The root goals of the traject the student follows, in its order
+  /// (#355, [studentRootGoalsProvider]): read fresh at every call, and
+  /// never failing on the traject — only on the goals themselves.
+  Future<List<Goal>> _trajectRootGoals() =>
+      ref.read(studentRootGoalsProvider)();
+
   ConductorDeps _buildConductorDeps() {
     return ConductorDeps(
       getGoalSelection: () => ref.read(goalSelectionProvider),
@@ -541,7 +548,9 @@ class TutorService extends Notifier<TutorState> {
         ref.read(goalSelectionProvider.notifier).setPreferredRoot(null);
         ref.read(goalSelectionProvider.notifier).setPreferredChild(null);
       },
-      getRootGoals: () => ref.read(goalsServiceProvider).getRootGoalsOnce(),
+      // The root goals of the student's traject, in its order (#355): the
+      // next-subgoal walk and the recheck of earlier roots stay inside it.
+      getRootGoals: _trajectRootGoals,
       getChildren: (id) => ref.read(goalsServiceProvider).getChildrenOnce(id),
       upsertProgress: (p, {quality, recordHistory = true}) => ref
           .read(progressServiceProvider)
@@ -743,7 +752,7 @@ class TutorService extends Notifier<TutorState> {
         cachedInstructions: ref.read(instructionsServiceProvider),
         fetchInstructions: () =>
             ref.read(instructionsServiceProvider.notifier).getAll(),
-        fetchRootGoals: () => ref.read(goalsServiceProvider).getRootGoalsOnce(),
+        fetchRootGoals: _trajectRootGoals,
         // The language the student picked in Options (#117). Read per turn,
         // so switching language changes the very next question.
         languageCode: ref.read(appLocaleProvider).languageCode,

@@ -52,7 +52,33 @@ card in Leerpad. Examples from the intended downstream curriculum:
 
 - **No LOs.** LOs live on subgoals. A goal is essentially a folder with prose.
 - **No `knownConcepts` field.** Currently used as scope-fencing for the LLM ("don't ask about things from later goals"). The LO model gives a more precise alternative: scope is "all LOs in subgoals up to and including the current one." One fewer field to maintain, more precise output.
-- **No difficulty hints, no concept tags, no prerequisites.** Order *is* the prerequisite chain. Difficulty is per-student.
+- **No difficulty hints, no concept tags, no prerequisites.** Order *is* the prerequisite chain — per traject (see below). Difficulty is per-student.
+
+## Traject (#355)
+
+A learning path: a name and an ordered list of root goals. One school
+database can hold several — the path most classes follow, and, say, one
+for students who take the exam board's course. A class follows one
+traject; a student follows the traject of their class.
+
+- Stored in one doc, `trajecten`, in the `config` container:
+  `trajecten: [{id, name, rootGoalIds}]` and `defaultTrajectId`. A class in
+  `config/classes` names its traject with `trajectId`.
+- **The root goals of a traject come in the traject's order.** That order,
+  not the goals' own `order`, is what the Leerpad shows, what the conductor
+  walks to find the next subgoal and what the recheck of earlier root goals
+  looks back over. "Order is the prerequisite chain" holds per traject.
+- **The subgoals of a root goal keep their own `order`**, in every traject.
+- **Trajecten share root goals.** Everything that hangs on a subgoal — the
+  LOs, lessons, translations, the question bank, the per-student beliefs
+  and progress — stays shared. A shared goal a student finished in one
+  traject is finished in the other.
+- **The default traject** is the one of a class without `trajectId` (or
+  with one that is not in the list), of a student without a class, and of
+  the stand-alone app. Without the doc there is one default traject with
+  every root goal in `order`: the path as it was before trajecten.
+- A root goal in no traject is still a goal: the teacher sees it under
+  "all goals", no student meets it.
 
 ## Subgoal
 
@@ -117,7 +143,7 @@ In the v1 editor we leave `weight` out of the UI and let everything default to 1
 
 - **No question-type binding.** An `apply` LO can be tested by `writeCode` or `completeCode`. A `predict` LO can be tested by `mcQuestion`, `explainCode`, or `socraticQuestion`. The mapping is policy.
 - **No difficulty.** Same LO can be probed easy or hard depending on the student.
-- **No prerequisites.** Order within the subgoal is the order. Cross-subgoal prereqs are implied by curriculum order.
+- **No prerequisites.** Order within the subgoal is the order. Cross-subgoal prereqs are implied by curriculum order (the student's traject, then each goal's subgoals by `order`).
 - **No tags or concepts.** The LO's `id` and `statement` *are* the tag. We don't need a parallel taxonomy.
 - **No belief data.** Belief is per-(student, LO), lives in the student model. The LO is pure curriculum data: authored once, edited rarely, never modified by runtime.
 - **No "last asked" / "times probed" stats.** Runtime state per student lives in the student model, not on the LO.

@@ -90,7 +90,17 @@ DOCS: dict[str, list[dict]] = {
         {"id": "global", "type": "config", "Model": "gpt-test", "ApiKey": "made-up-not-a-key",
          "MinimumVersion": "2.14.0", "QuestionBankMinimum": 3, "QuestionBankShare": 0.5,
          "TurnContentKeepUntil": "07-01", **_COSMOS_META},
-        {"id": "classes", "type": "config", "classes": [{"name": "6XY", "lessons": []}], **_COSMOS_META},
+        {"id": "classes", "type": "config", "classes": [{"name": "6XY", "lessons": [], "trajectId": "examen"}],
+         **_COSMOS_META},
+        # The trajecten (#355): a field of the doc and one of a traject that
+        # do not leave.
+        {"id": "trajecten", "type": "config", "defaultTrajectId": "standaard",
+         "trajecten": [
+             {"id": "standaard", "name": "Standaard", "rootGoalIds": ["variabelen"]},
+             {"id": "examen", "name": "Examencommissie", "rootGoalIds": ["variabelen"],
+              "teacherNote": "alleen voor de klas 6XY"},
+         ],
+         "updatedAt": "2026-11-30T08:00:00.000Z", **_COSMOS_META},
     ],
     "questions": [
         _q("toekennen_aaaa", "toekennen"),

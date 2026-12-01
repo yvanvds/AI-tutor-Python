@@ -221,6 +221,56 @@ void main() {
     );
   });
 
+  test('setTrajectId writes the traject of one class and leaves the rest of '
+      'the doc, global and the other classes alone (#355)', () async {
+    setUpWith([
+      _global,
+      {
+        ..._classesDoc([
+          {
+            'name': '6EWI',
+            'lessons': [_tuesday.toMap()],
+            'colour': 'green',
+          },
+          {'name': '6WEWI', 'lessons': []},
+        ]),
+        'note': 'kept',
+      },
+    ]);
+
+    await service().setTrajectId('6EWI', 'examen');
+
+    final stored = config['classes']!;
+    expect(stored['note'], 'kept');
+    expect(stored['classes'], [
+      {
+        'colour': 'green',
+        'name': '6EWI',
+        'lessons': [_tuesday.toMap()],
+        'trajectId': 'examen',
+      },
+      {'name': '6WEWI', 'lessons': []},
+    ]);
+    expect(config['global'], _global);
+    expect(
+      container.read(classesServiceProvider)!.byName('6EWI')!.trajectId,
+      'examen',
+    );
+
+    // Back to the default traject: the field goes.
+    await service().setTrajectId('6EWI', null);
+    expect(
+      ((config['classes']!['classes'] as List).first as Map).containsKey(
+        'trajectId',
+      ),
+      isFalse,
+    );
+    await expectLater(
+      service().setTrajectId('7A', 'examen'),
+      throwsA(isA<UnknownClassException>()),
+    );
+  });
+
   group('renameClass', () {
     late List<(String, String)> moved;
 

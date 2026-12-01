@@ -26,6 +26,7 @@ import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:ai_tutor_python/services/module/module_service.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
 import 'package:ai_tutor_python/widgets/lesson_document.dart';
 import 'package:ai_tutor_python/widgets/lesson_html_view.dart';
 import 'package:flutter/material.dart';
@@ -127,6 +128,8 @@ void main() {
 
   List<Override> overrides() => [
     goalSelectionProvider.overrideWith(() => _PresetSelection(root, child)),
+    // Every root goal by `order` (#355).
+    studentTrajectProvider.overrideWith((ref) async => null),
     goalsServiceProvider.overrideWithValue(
       GoalsService(container: goals.container),
     ),

@@ -51,6 +51,10 @@ class CosmosDocId {
   /// in the `config` container.
   static const String classes = 'classes';
 
+  /// The school's trajecten (#355): which root goals each learning path
+  /// holds, in its order. In the `config` container, next to [classes].
+  static const String trajecten = 'trajecten';
+
   /// Doc id of [place] (1, 2 or 3) on the class podium of [className] for
   /// [subgoalId] (#221), in the `podium` container (#338):
   /// `podium_6EWI_<subgoal>_1`. The class name is trimmed, and a
