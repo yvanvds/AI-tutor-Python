@@ -63,6 +63,7 @@ import 'flows/legacy_ratchet.dart' as legacy_ratchet;
 import 'flows/level_up_gate.dart' as level_up_gate;
 import 'flows/lesson_flow.dart' as lesson_flow;
 import 'flows/lesson_language.dart' as lesson_language;
+import 'flows/lesson_run_folder.dart' as lesson_run_folder;
 import 'flows/lesson_translation.dart' as lesson_translation;
 import 'flows/mastery_guard.dart' as mastery_guard;
 import 'flows/mcq_answer_key.dart' as mcq_answer_key;
@@ -134,6 +135,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   lesson_flow.main();
+  lesson_run_folder.main();
   explain_paging.main();
   traject_leerpad.main();
   traject_teacher.main();

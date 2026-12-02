@@ -143,7 +143,13 @@ Rules for `run` blocks:
 
 - The snippet must be self-contained and finish on its own — no
   `input()` (it receives an empty line), no infinite loops (the app
-  stops a block after ten seconds), no file or network access.
+  stops a block after ten seconds), no network access.
+- A block may write a file and read it back: the blocks run in page
+  order, in one folder that all lessons share (never the app's), so a
+  later block can read what an earlier one wrote. Read only files the
+  lesson's own blocks wrote, and write them with `"w"` before any `"a"`,
+  so the output is the same every time the page opens: the folder keeps
+  what earlier pages wrote. A lesson cannot bring data files yet.
 - Don't add a separate output block after it; the app renders one.
 - Keep a plain `<pre><code>` (no `run`) when the point is the code
   itself, when the output would be random or time-dependent, or when

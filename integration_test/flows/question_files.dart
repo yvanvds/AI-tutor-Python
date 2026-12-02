@@ -55,6 +55,7 @@ import '../../test/helpers/fake_py_runner.dart';
 import '../harness/app_harness.dart';
 import '../harness/scripted_llm.dart';
 import '../harness/seed.dart';
+import '../harness/test_python.dart';
 
 const String _csv = 'naam,punt\nAn,14\nBert,11\nCas,17\n';
 
@@ -91,54 +92,6 @@ String _exerciseReply() => llmEnvelope(
     ],
   }),
 );
-
-/// The Python for test 2, or why there is none. Explicit only — never
-/// whatever `python` happens to be on the PATH: `PY_RUNNER_TEST_PYTHON` (as
-/// the py_runner package's own tests take it), else the dev bundle of the
-/// checkout the app runs from, as `flutter run` finds it (#75); with the
-/// checkout's `host.py` (stdlib only).
-({PyHostPaths? paths, String? why}) _python() {
-  var dir = Directory(p.dirname(Platform.resolvedExecutable));
-  String? root;
-  for (var i = 0; i < 8; i++) {
-    final host = p.join(dir.path, 'packages', 'py_runner', 'python', 'host.py');
-    if (File(host).existsSync()) {
-      root = dir.path;
-      break;
-    }
-    dir = dir.parent;
-  }
-  if (root == null) return (paths: null, why: 'no checkout above the app');
-  final host = p.join(root, 'packages', 'py_runner', 'python', 'host.py');
-  final override = Platform.environment['PY_RUNNER_TEST_PYTHON'];
-  if (override != null && override.isNotEmpty) {
-    return (
-      paths: PyHostPaths(pythonExecutable: override, hostScript: host),
-      why: null,
-    );
-  }
-  final bundle = p.join(root, 'build', 'python_bundle', 'python', 'python.exe');
-  if (File(bundle).existsSync()) {
-    return (
-      paths: PyHostPaths(pythonExecutable: bundle, hostScript: host),
-      why: null,
-    );
-  }
-  return (
-    paths: null,
-    why:
-        'no Python: set PY_RUNNER_TEST_PYTHON or build the dev bundle '
-        '(tooling/python/build_bundle.ps1)',
-  );
-}
-
-class _FixedPython extends PyHostLocator {
-  const _FixedPython(this.paths);
-  final PyHostPaths paths;
-
-  @override
-  Future<PyHostPaths> resolve() async => paths;
-}
 
 Finder _inOutput(String text) => find.descendant(
   of: find.byType(OutputPanel),
@@ -345,7 +298,7 @@ void main() {
     await harness.dispose(tester);
   });
 
-  final python = _python();
+  final python = testPython();
   if (python.paths == null) {
     debugPrint(
       'question_files: the run with a real Python is skipped — '
@@ -356,7 +309,7 @@ void main() {
   testWidgets('with a real Python: the student reads punten.csv and prints '
       'the average, writes resultaat.txt in a second run and reads it back '
       'in a third', (tester) async {
-    final pyRunner = PyRunner(locator: _FixedPython(python.paths!));
+    final pyRunner = PyRunner(locator: FixedPython(python.paths!));
     addTearDown(pyRunner.shutdown);
     final harness = await _openExercise(
       tester,

@@ -18,6 +18,12 @@
 //     program writes would show up among them, and the sync (#31) would
 //     look at it.
 //
+// A lesson's live examples (`<pre class="run">`, #13) get one too (#358):
+// a fixed folder under the app's temp folder
+// (`<temp>/ai_tutor_python/lesson`), shared by every example, so one
+// example can read what another wrote before it, and a file an example
+// writes never lands in the installation folder.
+//
 // The folder goes to the host as the `cwd` of the `exec` frame
 // (`PyRunner.run`), and the worker `os.chdir`s into it.
 
@@ -62,6 +68,12 @@ final class PlaygroundWorkspace extends RunWorkspace {
   const PlaygroundWorkspace();
 }
 
+/// A lesson's live examples (#358): always the same folder, for every
+/// example of every lesson page.
+final class LessonWorkspace extends RunWorkspace {
+  const LessonWorkspace();
+}
+
 /// Makes the folder a run happens in, and reads back what the runs of an
 /// exercise left there.
 abstract interface class RunFolders {
@@ -78,8 +90,8 @@ abstract interface class RunFolders {
   Future<List<QuestionFile>> filesLeftBehind(ExerciseWorkspace workspace);
 }
 
-/// [RunFolders] on disk: the app's temp folder for exercises, the
-/// Playground's folder for the Playground.
+/// [RunFolders] on disk: the app's temp folder for exercises and lesson
+/// examples, the Playground's folder for the Playground.
 class DiskRunFolders implements RunFolders {
   /// [clock] and [processId] are this process's time and id; a test hands
   /// in its own to check the clean-up of stale folders ([sweepStale]).
@@ -101,6 +113,11 @@ class DiskRunFolders implements RunFolders {
 
   /// The folder under the temp folder that holds the exercise folders.
   static const List<String> exercisesPath = ['ai_tutor_python', 'exercises'];
+
+  /// The folder under the temp folder the lesson examples run in (#358).
+  /// Next to [exercisesPath], not in it: the clean-up of stale exercise
+  /// folders never looks at it.
+  static const List<String> lessonPath = ['ai_tutor_python', 'lesson'];
 
   /// How old the exercise folder of another process must be before it is
   /// cleared away: one left behind by an app that did not close cleanly.
@@ -131,6 +148,12 @@ class DiskRunFolders implements RunFolders {
         return dir;
       case ExerciseWorkspace():
         return _exerciseFolder(workspace);
+      case LessonWorkspace():
+        final dir = Directory(
+          p.joinAll([(await _tempDir()).path, ...lessonPath]),
+        );
+        if (!await dir.exists()) await dir.create(recursive: true);
+        return dir;
     }
   }
 

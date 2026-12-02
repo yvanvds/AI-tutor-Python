@@ -35,7 +35,7 @@ All frames are JSON objects with a `type` field. Field order is irrelevant; unkn
 
 | `type` | Fields | Purpose |
 |---|---|---|
-| `exec` | `id: string`, `code: string`, `cwd?: string` | Start a run. The worker `os.chdir`s into `cwd`; without it the run stays in the host's directory. A run of the editor always passes one (#357): a folder per question under the app's temp folder, or the Playground's own (`lib/services/output/run_folders.dart`); a lesson example does not yet (#358). |
+| `exec` | `id: string`, `code: string`, `cwd?: string` | Start a run. The worker `os.chdir`s into `cwd`; without it the run stays in the host's directory. A run of the editor always passes one (#357): a folder per question under the app's temp folder, or the Playground's own (`lib/services/output/run_folders.dart`); a lesson example runs in the lessons' fixed folder under the app's temp folder, `<temp>/ai_tutor_python/lesson` (#358). |
 | `cancel` | `id: string` | Request cancellation of run `id`. Idempotent; no-op if `id` isn't active. |
 | `input_response` | `id: string`, `request_id: int`, `value: string` | Fulfill an `input_request`. (v1 host accepts the frame but step 10 is the first step that emits `input_request`.) |
 

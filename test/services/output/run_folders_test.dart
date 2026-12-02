@@ -137,6 +137,50 @@ void main() {
     });
   });
 
+  // #358: a lesson's live examples ran in the app's own folder too.
+  group('a lesson example', () {
+    test('runs in one fixed folder under the app\'s temp folder, made when it '
+        'is not there, that keeps what an example wrote', () async {
+      final dir = await folders.folderFor(const LessonWorkspace());
+      expect(dir.path, p.joinAll([temp.path, ...DiskRunFolders.lessonPath]));
+      expect(dir.existsSync(), isTrue);
+      File(p.join(dir.path, 'notitie.txt')).writeAsStringSync('x');
+
+      expect((await folders.folderFor(const LessonWorkspace())).path, dir.path);
+      expect(File(p.join(dir.path, 'notitie.txt')).existsSync(), isTrue);
+
+      dir.deleteSync(recursive: true);
+      expect(
+        (await folders.folderFor(const LessonWorkspace())).existsSync(),
+        isTrue,
+      );
+    });
+
+    test('is not an exercise\'s folder nor the Playground\'s, and neither an '
+        'exercise coming and going nor the clean-up of stale exercise '
+        'folders touches it', () async {
+      final lesson = await folders.folderFor(const LessonWorkspace());
+      File(p.join(lesson.path, 'notitie.txt')).writeAsStringSync('x');
+      final exercises = p.joinAll([temp.path, ...DiskRunFolders.exercisesPath]);
+      expect(p.isWithin(exercises, lesson.path), isFalse);
+      final playground = await folders.folderFor(const PlaygroundWorkspace());
+      expect(p.equals(playground.path, lesson.path), isFalse);
+
+      // Another process, to which the lesson folder is a day old.
+      final later = DiskRunFolders(
+        tempDir: () async => temp,
+        playgroundDir: () async => appData,
+        clock: () => DateTime.now().add(const Duration(days: 1)),
+        processId: 4243,
+      );
+      final first = await later.folderFor(ExerciseWorkspace.next());
+      await later.sweeping;
+      await later.folderFor(ExerciseWorkspace.next());
+      await gone(first);
+      expect(File(p.join(lesson.path, 'notitie.txt')).existsSync(), isTrue);
+    });
+  });
+
   group('filesLeftBehind', () {
     test('is what the runs wrote or changed, not a data file as it was '
         'given', () async {
