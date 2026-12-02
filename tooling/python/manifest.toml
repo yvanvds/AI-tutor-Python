@@ -6,12 +6,13 @@
 # ship a new installer. There is no second list to keep in sync.
 
 [python]
-# python-build-standalone release. Resolved 2026-05-02 from
-# https://github.com/astral-sh/python-build-standalone/releases/tag/20260414
-version     = "3.14.4"
-release_tag = "20260414"
-asset       = "cpython-3.14.4+20260414-x86_64-pc-windows-msvc-install_only.tar.gz"
-sha256      = "9647bb46d3c236e34c1c11bbb7113444d9711811f0d11c39956168807a955b1a"
+# Exact python.org CPython release (64-bit). build_bundle.ps1 extracts it with
+# the Python install manager: `py install --target=<bundle> <version>-64`.
+# python.org signs the runtime (python.exe, python3*.dll, the stdlib .pyd,
+# Tcl/Tk) with the Python Software Foundation certificate, which Smart App
+# Control requires (#353). The install manager checks the signed python.org
+# index and the download's sha256 itself, so no hash is pinned here.
+version = "3.14.4"
 
 [packages]
 # Pinned to a minor series. Pre-installed at build time;

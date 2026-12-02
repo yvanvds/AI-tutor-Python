@@ -89,7 +89,11 @@ class PlaygroundView extends ConsumerWidget {
             ),
           ),
           const Expanded(
-            child: PracticeView(showObjective: false, showQuiz: false),
+            child: PracticeView(
+              showObjective: false,
+              showQuiz: false,
+              showQuestionFiles: false,
+            ),
           ),
         ],
       ),

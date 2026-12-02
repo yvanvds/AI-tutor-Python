@@ -604,6 +604,101 @@ void main() {
     expect(find.byKey(const Key('questions-retry')), findsOneWidget);
   });
 
+  testWidgets('a code question with data files shows them under its code, '
+      'as the student sees them above the editor: a chip per file, a click '
+      'opens its text (#359); a question without files shows none', (
+    tester,
+  ) async {
+    final withFiles = _question(
+      id: 's1_files',
+      questionType: 'completeCodeQuestion',
+      payload: {
+        'type': 'complete_code',
+        'prompt': 'Druk het gemiddelde af.',
+        'code': 'regels = open("punten.csv").read()\nprint(___)',
+        'files': [
+          {'name': 'punten.csv', 'content': 'naam,punt\nAn,14\nBert,11'},
+          {'name': 'namen.txt', 'content': 'An\nBert'},
+        ],
+      },
+      asked: 1,
+      answered: 1,
+      correct: 1,
+    );
+    await mount(tester, questions: [withFiles, _easy]);
+    await open(tester, 's1');
+
+    final files = find.byKey(const Key('questions-files-s1_files'));
+    Finder inFiles(Finder f) => find.descendant(of: files, matching: f);
+    expect(files, findsOneWidget);
+    expect(inFiles(find.text('Files')), findsOneWidget);
+    expect(inFiles(find.text('punten.csv')), findsOneWidget);
+    expect(inFiles(find.text('namen.txt')), findsOneWidget);
+    expect(find.byKey(const Key('question-file-content')), findsNothing);
+    // Under the code, in the question's own card.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('questions-card-s1_files')),
+        matching: files,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(files).dy,
+      greaterThan(
+        tester
+            .getBottomLeft(
+              find.textContaining('print(___)', findRichText: true).first,
+            )
+            .dy,
+      ),
+    );
+    expect(find.byKey(const Key('questions-files-s1_easy')), findsNothing);
+
+    await tester.tap(inFiles(find.text('punten.csv')));
+    await tester.pumpAndSettle();
+    expect(find.text('naam,punt\nAn,14\nBert,11'), findsOneWidget);
+
+    await tester.tap(inFiles(find.text('namen.txt')));
+    await tester.pumpAndSettle();
+    expect(find.text('naam,punt\nAn,14\nBert,11'), findsNothing);
+    expect(find.text('An\nBert'), findsOneWidget);
+
+    await tester.tap(inFiles(find.text('namen.txt')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('question-file-content')), findsNothing);
+  });
+
+  testWidgets('in Dutch the data files of a question say Bestanden (#359)', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      locale: const Locale('nl'),
+      questions: [
+        _question(
+          id: 's1_files',
+          questionType: 'writeCodeQuestion',
+          payload: {
+            'type': 'write_code',
+            'prompt': 'Druk het gemiddelde af.',
+            'files': [
+              {'name': 'punten.csv', 'content': 'naam,punt\nAn,14'},
+            ],
+          },
+        ),
+      ],
+    );
+    await open(tester, 's1');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('questions-files-s1_files')),
+        matching: find.text('Bestanden'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('an empty bank says questions appear once a student answers a '
       'new one correctly', (tester) async {
     await mount(tester, questions: const []);

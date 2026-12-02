@@ -17,7 +17,14 @@ by both ends of the pipe. Process spawning, the `PyRunner` class, and the
 The interpreter shipped by the installer (`tooling/python/build_bundle.ps1`,
 pinned in `tooling/python/manifest.toml`) carries `numpy`, `pandas`,
 `matplotlib` and `requests`, plus the stdlib `tkinter` / `turtle` backed by the
-Tcl/Tk that python-build-standalone ships. Students never `pip install`.
+Tcl/Tk that python.org's Python ships. Students never `pip install`.
+
+The interpreter is python.org's CPython, unpacked with the Python install
+manager (`py install --target`, #353). The Python Software Foundation signs
+`python.exe`, `python3*.dll`, the stdlib `.pyd` and Tcl/Tk, which Smart App
+Control on a new Windows 11 laptop requires; `build_bundle.ps1` fails if
+`python.exe`, `python3*.dll` or `_tkinter.pyd` lack a valid signature. The
+launchers the app never starts (`Scripts\*.exe`, pip's own) are left out.
 
 What "supported" means on the student machine:
 

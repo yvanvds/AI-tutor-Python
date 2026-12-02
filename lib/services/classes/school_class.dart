@@ -20,6 +20,9 @@
 // whatever asks "is this moment in a lesson of class X" — supervision from
 // the timetable (#219), the lesson badges (#220): [ClassList.lessonsOf] and
 // [ClassList.isDuringLesson], or [LessonSlot.contains] for one lesson.
+//
+// Since #355 a class also names the traject it follows (`trajectId`, see
+// `lib/services/traject/traject.dart`); without one it follows the default.
 
 import 'package:flutter/foundation.dart';
 
@@ -145,6 +148,7 @@ class SchoolClass {
   const SchoolClass({
     required this.name,
     this.lessons = const [],
+    this.trajectId,
     this.extra = const {},
   });
 
@@ -153,6 +157,10 @@ class SchoolClass {
 
   /// The weekly lessons, in week order.
   final List<LessonSlot> lessons;
+
+  /// The traject the class follows (#355), an id in `config/trajecten`.
+  /// `null` is the default traject, as is an id that is not in that list.
+  final String? trajectId;
 
   /// Fields on the stored entry this build does not know. Written back as
   /// they were, so a later build's field survives an edit made with this
@@ -169,12 +177,16 @@ class SchoolClass {
       if (rawLessons is List)
         for (final raw in rawLessons) ?LessonSlot.fromMap(raw),
     ]..sort(LessonSlot.compare);
+    final trajectId = map['trajectId'];
     return SchoolClass(
       name: name.trim(),
       lessons: List<LessonSlot>.unmodifiable(lessons),
+      trajectId: trajectId is String && trajectId.trim().isNotEmpty
+          ? trajectId.trim()
+          : null,
       extra: {
         for (final entry in map.entries)
-          if (entry.key != 'name' && entry.key != 'lessons')
+          if (!const {'name', 'lessons', 'trajectId'}.contains(entry.key))
             '${entry.key}': entry.value,
       },
     );
@@ -184,6 +196,7 @@ class SchoolClass {
     ...extra,
     'name': name,
     'lessons': [for (final lesson in lessons) lesson.toMap()],
+    if (trajectId != null) 'trajectId': trajectId,
   };
 
   /// Whether [at] falls in one of this class's lessons; see
@@ -191,16 +204,23 @@ class SchoolClass {
   bool isDuringLesson(DateTime at, {Duration margin = Duration.zero}) =>
       lessons.any((lesson) => lesson.contains(at, margin: margin));
 
-  SchoolClass copyWith({String? name, List<LessonSlot>? lessons}) =>
-      SchoolClass(
-        name: name ?? this.name,
-        lessons: lessons == null
-            ? this.lessons
-            : List<LessonSlot>.unmodifiable(
-                <LessonSlot>[...lessons]..sort(LessonSlot.compare),
-              ),
-        extra: extra,
-      );
+  /// [trajectId] sets the traject; [clearTrajectId] puts the class back on
+  /// the default traject.
+  SchoolClass copyWith({
+    String? name,
+    List<LessonSlot>? lessons,
+    String? trajectId,
+    bool clearTrajectId = false,
+  }) => SchoolClass(
+    name: name ?? this.name,
+    lessons: lessons == null
+        ? this.lessons
+        : List<LessonSlot>.unmodifiable(
+            <LessonSlot>[...lessons]..sort(LessonSlot.compare),
+          ),
+    trajectId: clearTrajectId ? null : (trajectId ?? this.trajectId),
+    extra: extra,
+  );
 
   /// By value, so a poll that brings back the same list changes nothing on
   /// screen (see `ClassesService.updateShouldNotify`). [extra] compares one
@@ -210,10 +230,11 @@ class SchoolClass {
       other is SchoolClass &&
       other.name == name &&
       listEquals(other.lessons, lessons) &&
+      other.trajectId == trajectId &&
       mapEquals(other.extra, extra);
 
   @override
-  int get hashCode => Object.hash(name, Object.hashAll(lessons));
+  int get hashCode => Object.hash(name, Object.hashAll(lessons), trajectId);
 }
 
 /// Every class the school has: the `classes` doc in the `config` container.

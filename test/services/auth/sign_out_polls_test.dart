@@ -18,13 +18,13 @@ import 'package:ai_tutor_python/features/shell/shell_state.dart';
 import 'package:ai_tutor_python/services/account/account_service.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
 import 'package:ai_tutor_python/services/classes/classes_service.dart';
+import 'package:ai_tutor_python/services/traject/trajecten_service.dart';
 import 'package:ai_tutor_python/services/config/app_locale.dart';
 import 'package:ai_tutor_python/services/content/content_service.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/instructions/instructions_service.dart';
-import 'package:ai_tutor_python/services/module/module_service.dart';
 import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:ai_tutor_python/services/translation/translations_provider.dart';
@@ -72,11 +72,11 @@ final Map<String, _Poller> _pollers = {
     ],
     store: InMemoryCosmos.new,
   ),
-  'the modules (modules)': (
-    provider: moduleServiceProvider,
+  'the trajecten (config/trajecten)': (
+    provider: trajectenServiceProvider,
     overrides: (store) => [
-      moduleServiceProvider.overrideWith(
-        () => ModuleService(container: store.container),
+      trajectenServiceProvider.overrideWith(
+        () => TrajectenService(container: store.container),
       ),
     ],
     store: InMemoryCosmos.new,

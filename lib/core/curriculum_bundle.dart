@@ -9,10 +9,12 @@
 // local data, so per mode) and, when they differ, rewrites the content in the
 // local storage (#263):
 //
-//   - `goals`, `content`, `modules`, `instructions`, `translations`: what the
+//   - `goals`, `content`, `instructions`, `translations`: what the
 //     bundle holds is written; what is stored but no longer in the bundle is
 //     removed;
-//   - `config`: only the doc `global`;
+//   - `config`: only the docs `global` and `trajecten` (#355) — the stand-alone
+//     app follows the bundle's default traject; a bundle without trajecten
+//     removes a stored one, and every root goal is the path in `order`;
 //   - `questions`: the bundle's questions are stored with `fromBundle: true`,
 //     and only those are replaced or removed; the questions the tutor made on
 //     this pc stay;
@@ -47,13 +49,13 @@ const int kCurriculumBundleFormat = 1;
 const Set<String> kBundleOwnedContainers = {
   'goals',
   'content',
-  'modules',
   'instructions',
   'translations',
 };
 
-/// The `config` docs the bundle owns.
-const Set<String> kBundleConfigIds = {'global'};
+/// The `config` docs the bundle owns: the settings and the trajecten
+/// (#355). Never `classes`: the stand-alone app has none.
+const Set<String> kBundleConfigIds = {'global', 'trajecten'};
 
 /// Marks a question that came from the bundle.
 const String kFromBundleField = 'fromBundle';

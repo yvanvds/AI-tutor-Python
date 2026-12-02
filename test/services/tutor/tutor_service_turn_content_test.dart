@@ -2,7 +2,9 @@
 // turn record: the question as the student saw it (the follow-up question
 // for a follow-up), the answer, the feedback, the grader's own signals
 // before the scope check and every one that did not count with why, where
-// the student was and how the session began, and the hints asked. And it
+// the student was and how the session began, and the hints asked — and for
+// a code question with data files, those files and what its runs left
+// behind (#359). And it
 // is best-effort like the question bank: without its container, or when it
 // does not answer, the student's exercise goes on as if it were not there.
 //
@@ -11,6 +13,7 @@
 // the conductor is mocked and the turn history records what it is handed.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:ai_tutor_python/core/answer_quality.dart';
 import 'package:ai_tutor_python/core/chat_request_type.dart';
@@ -29,6 +32,7 @@ import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
 import 'package:ai_tutor_python/services/instructions/instruction.dart';
 import 'package:ai_tutor_python/services/instructions/instructions_service.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:ai_tutor_python/services/question_bank/bank_question.dart';
 import 'package:ai_tutor_python/services/question_bank/question_bank_service.dart';
 import 'package:ai_tutor_python/services/sound/sound_service.dart';
@@ -47,7 +51,9 @@ import 'package:ai_tutor_python/services/tutor/responses/grader_payload.dart';
 import 'package:ai_tutor_python/services/tutor/responses/hint.dart';
 import 'package:ai_tutor_python/services/tutor/responses/mcq_feedback.dart';
 import 'package:ai_tutor_python/services/tutor/responses/multiple_choice.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:ai_tutor_python/services/tutor/responses/socratic_feedback.dart';
+import 'package:ai_tutor_python/services/tutor/responses/write_code.dart';
 import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,6 +155,22 @@ class _RecordingHistory extends TurnHistoryService {
 
   @override
   Future<void> append(PersistedTurnRecord record) async => records.add(record);
+}
+
+/// The run folders, as far as grading reads them: the exercise's runs left
+/// [files] behind (#357) — or, by default, nothing.
+class _LeftBehind implements RunFolders {
+  _LeftBehind(this.files);
+  final List<QuestionFile> files;
+
+  @override
+  Future<Directory> folderFor(RunWorkspace workspace) =>
+      throw UnimplementedError('no runs here');
+
+  @override
+  Future<List<QuestionFile>> filesLeftBehind(
+    ExerciseWorkspace workspace,
+  ) async => files;
 }
 
 /// A `turn_content` container that never answers.
@@ -291,6 +313,7 @@ void main() {
   Future<TurnContentService> boot({
     CosmosContainer? container,
     GlobalConfig config = const GlobalConfig(model: 'gpt-5-mini', apiKey: ''),
+    List<QuestionFile> leftBehind = const [],
   }) async {
     final contents = TurnContentService(
       container: container ?? store.container,
@@ -325,6 +348,7 @@ void main() {
         ),
         turnContentServiceProvider.overrideWithValue(contents),
         globalConfigServiceProvider.overrideWith(() => _Config(config)),
+        runFoldersProvider.overrideWithValue(_LeftBehind(leftBehind)),
       ],
     );
     // Alive, as the app keeps it (the update gate watches it).
@@ -498,6 +522,61 @@ void main() {
     expect(doc['answer'], {'code': 'print(1 + 1)'});
     expect(doc['feedback'], 'Juist.');
     expect(doc['hintCount'], 2);
+  });
+
+  test('a code question with data files (#359): the files go with the '
+      'question, and what the runs left behind — what went to the grader '
+      'with the code — with the answer', () async {
+    const punten = QuestionFile(
+      name: 'punten.csv',
+      content: 'naam,punt\nAn,14',
+    );
+    const resultaat = QuestionFile(
+      name: 'resultaat.txt',
+      content: 'gemiddelde 14.0',
+    );
+    final contents = await boot(leftBehind: const [resultaat]);
+    planNext(_plan(ChatRequestType.writeCodeQuestion));
+    connector.scripts.add(
+      _reply(
+        WriteCode(
+          type: 'write_code',
+          prompt: 'Druk het gemiddelde af.',
+          files: const [punten],
+        ),
+      ),
+    );
+    await tutor().requestExercise();
+
+    connector.scripts
+      ..add(
+        _reply(
+          CodeFeedback(
+            type: 'code_feedback',
+            quality: AnswerQuality.correct,
+            prompt: 'Juist.',
+            suggestion: '',
+          ),
+        ),
+      )
+      ..add(_reply(_mcq()));
+    await tutor().submitCode('print(open("punten.csv").read())');
+    await contents.idle;
+
+    final doc = store[history.records.single.id]!;
+    expect(doc['question'], {
+      'text': 'Druk het gemiddelde af.',
+      'questionId': history.records.single.questionId,
+      'files': [
+        {'name': 'punten.csv', 'content': 'naam,punt\nAn,14'},
+      ],
+    });
+    expect(doc['answer'], {
+      'code': 'print(open("punten.csv").read())',
+      'writtenFiles': [
+        {'name': 'resultaat.txt', 'content': 'gemiddelde 14.0'},
+      ],
+    });
   });
 
   test('how the session began: "Continue" in the learning path, "Work on '

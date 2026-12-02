@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 
 class QuestionFormatter {
   static String _encodeRequest(
@@ -210,15 +211,21 @@ class QuestionFormatter {
     ),
   );
 
+  /// [writtenFiles] are the files the student's runs left in the folder of
+  /// the exercise (#357, LLM_CONTRACT "Data files with a code exercise"):
+  /// what the code wrote, so the grader of a task that writes a file sees
+  /// what is in it. Omitted when there are none. The question's own data
+  /// files are on the exercise's history, with the question.
   static String submitCode(
     String code, {
+    List<QuestionFile> writtenFiles = const [],
     List<LearningObjective> targetLOs = const [],
     String? targetSubgoalId,
     List<({String subgoalId, LearningObjective lo})> goalScopeLOs = const [],
   }) => _encodeRequest(
     "submit_code",
     additionalFields: _gradingFields(
-      {"code": code},
+      {"code": code, "written_files": ?questionFilesJson(writtenFiles)},
       targetLOs: targetLOs,
       targetSubgoalId: targetSubgoalId,
       goalScopeLOs: goalScopeLOs,

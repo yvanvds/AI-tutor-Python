@@ -28,7 +28,8 @@ operate without them.
 - `OVERVIEW.md` — auto-generated map of all goals and subgoals in
   curriculum order. The skill reads this to enforce the prerequisite
   rule: a lesson may only assume knowledge from earlier subgoals (in the
-  current goal) and earlier goals (in the module).
+  current goal) and earlier goals (in curriculum order: the order of
+  the traject the goal is in, `order` on the default path).
 - `CURRICULUM_MODEL.md` — the data model. Context only; the skill does
   not modify any JSON, only emits HTML.
 - `LO_AUTHORING_RUBRIC.md` — context on what LOs look like and how
@@ -142,7 +143,13 @@ Rules for `run` blocks:
 
 - The snippet must be self-contained and finish on its own — no
   `input()` (it receives an empty line), no infinite loops (the app
-  stops a block after ten seconds), no file or network access.
+  stops a block after ten seconds), no network access.
+- A block may write a file and read it back: the blocks run in page
+  order, in one folder that all lessons share (never the app's), so a
+  later block can read what an earlier one wrote. Read only files the
+  lesson's own blocks wrote, and write them with `"w"` before any `"a"`,
+  so the output is the same every time the page opens: the folder keeps
+  what earlier pages wrote. A lesson cannot bring data files yet.
 - Don't add a separate output block after it; the app renders one.
 - Keep a plain `<pre><code>` (no `run`) when the point is the code
   itself, when the output would be random or time-dependent, or when
@@ -239,7 +246,7 @@ the self-critique pass.
 The lesson may use:
 
 - Anything introduced in earlier subgoals of the **same** goal.
-- Anything introduced in earlier goals of the **same** module.
+- Anything introduced in earlier goals of the traject the goal is in.
 - Anything outside the curriculum that the curriculum has explicitly
   noted is assumed (look for "treated as known from outside" notes in
   the goal `description`).
@@ -383,5 +390,7 @@ print example is unclear"*, *"add a callout about the comma bug"*):
 - **Does not generate runtime exercises, quizzes, or hints.** Those
   are produced live by the conductor against the LOs.
 - **Does not author images, diagrams, or media.** Text and code only.
-- **Does not manage modules or cross-goal structure.** Module-level
-  shape is `goal-authoring`'s concern.
+- **Does not manage trajecten or cross-goal structure.** Which root
+  goals a traject holds, and in which order, is the teacher's (the
+  Trajecten page, #356); a new goal goes live with
+  `tooling/curriculum/push_goal.py push --traject <id>`.

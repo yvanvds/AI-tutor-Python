@@ -144,6 +144,28 @@ void main() {
       expect(SchoolClass.fromMap('6EWI'), isNull);
     });
 
+    test('names the traject it follows (#355); none is the default', () {
+      final c = SchoolClass.fromMap({
+        'name': '6XY',
+        'lessons': [],
+        'trajectId': ' examen ',
+      })!;
+      expect(c.trajectId, 'examen');
+      expect(c.extra, isEmpty);
+      expect(c.toMap(), {'name': '6XY', 'lessons': [], 'trajectId': 'examen'});
+
+      final none = SchoolClass.fromMap({'name': '6XY', 'trajectId': ''})!;
+      expect(none.trajectId, isNull);
+      expect(none.toMap().containsKey('trajectId'), isFalse);
+      expect(SchoolClass.fromMap({'name': '6XY'})!.trajectId, isNull);
+
+      expect(c.copyWith(name: '6YZ').trajectId, 'examen');
+      expect(c.copyWith(clearTrajectId: true).trajectId, isNull);
+      expect(none.copyWith(trajectId: 'examen').trajectId, 'examen');
+      expect(c == none.copyWith(trajectId: 'examen'), isTrue);
+      expect(c == none, isFalse);
+    });
+
     test('copyWith keeps the lessons in week order', () {
       const c = SchoolClass(name: '6EWI');
       final next = c.copyWith(

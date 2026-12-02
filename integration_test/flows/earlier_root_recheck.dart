@@ -29,6 +29,8 @@
 //   3. `lo-print` carries a stamp from before 1.1 on one right own
 //      question. One check question; a wrong answer leaves the stamp, and
 //      no question follows.
+//   4. (#356) The open core LO of 1., but in a milestone of another
+//      traject than the student's: it does not come back.
 //
 // Real app, real navigation, real practice view and editor, real
 // TutorService → conductor → question request → grader payload → belief
@@ -369,6 +371,101 @@ void main() {
     old = harness.cosmos['lo_beliefs'].docs['${kStudentUid}_e0_lo-old']!;
     expect(old['returnWrongAt'], old['lastUpdatedAt']);
     expect(old['ownQuestions'], 5);
+    expect(harness.llm!.remaining, 0);
+
+    await harness.dispose(tester);
+  });
+
+  // #356: the same open core LO, but in a milestone of another traject. Both
+  // trajecten hold "Earlier" and "Basics"; the student's class 6XY follows
+  // "Examencommissie", the milestone belongs to the default traject. It is
+  // not the student's deadline: no check question on "Old topic", the first
+  // exercise is the student's own subgoal.
+  testWidgets('a core LO of a milestone of another traject does not come '
+      'back (#356)', (tester) async {
+    final harness = AppHarness(
+      llm: ScriptedLlm([
+        completeCodeReply(text: 'Vul de stad in.', code: kVariablesExercise),
+      ]),
+      extraDocs: {
+        'accounts': [
+          {...accountWithGoodWindow(), 'className': '6XY'},
+        ],
+        'config': [
+          {
+            'id': 'trajecten',
+            'type': 'config',
+            'defaultTrajectId': 'standaard',
+            'trajecten': [
+              {
+                'id': 'standaard',
+                'name': 'Standaard',
+                'rootGoalIds': ['r0', 'r1'],
+              },
+              {
+                'id': 'examen',
+                'name': 'Examencommissie',
+                'rootGoalIds': ['r0', 'r1'],
+              },
+            ],
+          },
+          {
+            'id': 'classes',
+            'type': 'config',
+            'classes': [
+              {'name': '6XY', 'lessons': [], 'trajectId': 'examen'},
+            ],
+          },
+        ],
+        'goals': [
+          goalDoc(id: 'r0', title: 'Earlier', order: 0),
+          goalDoc(
+            id: 'e0',
+            title: 'Old topic',
+            parentId: 'r0',
+            order: 1000,
+            objectives: [objective('lo-old', 'Give a name a value')],
+          ),
+        ],
+        'progress': [
+          advancedPast('e0', tenDaysAgo),
+          advancedPast('s1', tenDaysAgo),
+        ],
+        'milestones': [
+          {
+            'id': 'm-standaard',
+            'type': 'milestone',
+            'title': 'Standaard',
+            'periodStart': now
+                .subtract(const Duration(days: 60))
+                .toIso8601String(),
+            'dueAt': now.add(const Duration(days: 10)).toIso8601String(),
+            'expectedDifficulty': 'medium',
+            'subgoalIds': ['e0'],
+            'coreLoKeys': ['e0/lo-old'],
+            'trajectId': 'standaard',
+          },
+        ],
+        'lo_beliefs': [
+          beliefDoc(
+            'e0',
+            'lo-old',
+            alpha: 3,
+            beta: 3,
+            own: 3,
+            right: 1,
+            probedAt: tenDaysAgo,
+          ),
+        ],
+        'instructions': [scopeInstruction()],
+      },
+    );
+    await openPractice(tester, harness, firstExercise: kVariablesExercise);
+
+    expect(pills(tester), isNot(contains(contains('check question'))));
+    final asked = jsonAt(harness, 0);
+    expect((asked['target_los'] as List).cast<Map>().single['id'], 'lo-var');
+    expect(harness.llm!.sentInstructions[0], contains('Subgoal: Variables.'));
     expect(harness.llm!.remaining, 0);
 
     await harness.dispose(tester);

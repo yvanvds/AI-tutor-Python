@@ -59,7 +59,11 @@ zoals de leerling ze zag, het antwoord, de feedback en de signalen van de
 grader — wat telde en wat werd weggegooid, met de reden (buiten de scope,
 gevraagd leerdoel buiten de scope, onbekend leerdoel, later subdoel,
 negatief of neutraal van opzij). Een oefening van vóór #228 heeft geen
-inhoud; dat staat erbij. Werd er op een oefening geplakt van buiten de app
+inhoud; dat staat erbij. Kwam een codevraag met databestanden (#357), dan
+staan die onder de vraag ("bestand punten.csv:" en de inhoud), en de
+bestanden die de runs achterlieten en met de code naar de grader gingen
+onder het antwoord ("weggeschreven …", #359); een oefening van vóór #359
+heeft ze niet. Werd er op een oefening geplakt van buiten de app
 (#334), dan staat er "plakken geblokkeerd: N keer, M tekens"; de geplakte
 tekst zelf bewaart de app niet. Is een oefening gemarkeerd als niet
 meetellend (#342, `markeer`), dan staat er "telt niet" met de reden: de
@@ -660,9 +664,10 @@ per build; de vlag bestaat alleen op `validate` en `replay-beliefs`.
 Het hoogste niveau vergelijkt `validate` dan met het hoogste van de
 herspeling met 1.1 en die per build: een build van vóór #276 hief het op
 elk rechtstreeks signaal, 1.1 alleen op het doel van de vraag, en
-`replay-beliefs` verlaagt het nooit. Op 6EWI en 6WEWI (2026-11-08) gaf
-een herschrijving in het geheugen zo geen enkele afwijking in μ, en in het
-hoogste niveau dezelfde twee als per build.
+`replay-beliefs` verlaagt het nooit (`--uitgesloten` alleen tot dat
+hoogste van de twee zonder de gemarkeerde oefeningen, #351). Op 6EWI en
+6WEWI (2026-11-08) gaf een herschrijving in het geheugen zo geen enkele
+afwijking in μ, en in het hoogste niveau dezelfde twee als per build.
 
 **Op één klok** (sinds #328, `evaluate.mean_deviation`). `validate`
 vergelijkt μ van het document en van de herspeling, elk vervallen tot de
@@ -922,36 +927,49 @@ python tooling/evaluation/evaluate.py replay-beliefs --klas 6EWI --uitgesloten -
 python tooling/evaluation/evaluate.py validate --klas 6EWI
 ```
 
-Het herspeelt elke leerling twee keer met dezelfde regels (`--regels`) en
-dezelfde stempels van de documenten (#327): één keer met de gemarkeerde
-oefeningen, zoals de app ze las, en één keer zonder. Alleen een leerdoel
-waarop die twee verschillen (`evaluate.marking_differs`: α en β op één
-klok, de stempel, het hoogste niveau, het positief op kalibratie of de
-tellingen), wordt herschreven (`evaluate.lowered_belief`):
+Het herspeelt elke leerling met de gemarkeerde oefeningen, zoals de app ze
+las, en zonder. Met `--regels` gebeurt dat twee keer, met de regels van
+`--regels` en met die per build (#351): zo leest `validate` het hoogste
+niveau (`_kept_level`), en een build van vóór #276 hief het op elk
+rechtstreeks signaal, ook op een ander leerdoel van het actieve subdoel,
+waar 1.1 het alleen op het doel van de vraag heft. Een niveau of stempel
+die een oude build gaf, ziet de herspeling met 1.1 dus niet. Zonder
+`--regels` zijn de twee regelsets dezelfde, en zijn het twee herspelingen.
+Alleen een leerdoel waarop met en zonder verschillen, bij een van de twee
+regelsets (`evaluate.marking_differs`: α en β op één klok, de stempel, het
+hoogste niveau, het positief op kalibratie of de tellingen), wordt
+herschreven (`evaluate.lowered_belief`):
 
-- α en β: die van de herspeling zonder, op de klok van het document
-  (#328);
-- `firstMasteredAt`, waar de gemarkeerde oefeningen de herspeling haar
-  stempel gaven (zonder hen valt hij later of niet): weg, of later (die
-  van de herspeling zonder), als de stempel op het document niet vroeger
-  valt dan de eerste gemarkeerde oefening op dat leerdoel. Een stempel van
-  daarvoor blijft. Het is de stempel die de app leest (`app_stamp`): op een
-  oud document zonder het veld de lezing ervan;
+- α en β: die van de herspeling zonder, met de regels van `--regels`, op
+  de klok van het document (#328);
+- `firstMasteredAt`, waar de gemarkeerde oefeningen een herspeling haar
+  stempel gaven (zonder hen valt hij later of niet), en de stempel op het
+  document niet vroeger valt dan de eerste gemarkeerde oefening op dat
+  leerdoel. Geeft een van de herspelingen zonder hen een stempel op of vóór
+  die van het document, dan blijft hij: wat zonder gemarkeerd antwoord
+  verdiend werd, blijft (#168). Geven ze alleen een latere, dan komt hij op
+  de vroegste daarvan; geven ze er geen, dan gaat hij weg. Een stempel van
+  vóór de eerste gemarkeerde oefening blijft. Het is de stempel die de app
+  leest (`app_stamp`): op een oud document zonder het veld de lezing ervan;
 - `lastPositiveAtCalibratedAt` (voorwaarde 3 van de stempel), waar een
-  gemarkeerde oefening het laatste positief op kalibratie was en het op het
-  document niet vroeger valt dan de eerste gemarkeerde: dat van de
-  herspeling zonder, of weg. Anders leest de app een document zonder
-  stempel dat nog boven de lat staat als aangetoond (`everMasteredBelief`)
-  en zet ze de stempel bij haar volgende schrijving terug;
-- `highestPositiveDifficulty`: lager, als het niveau op het document dat
-  van de herspeling met de gemarkeerde oefeningen is, en dat zonder lager
-  ligt (of er niet is);
+  gemarkeerde oefening het laatste positief op kalibratie was in de
+  herspeling met `--regels`, en het op het document niet vroeger valt dan
+  de eerste gemarkeerde: dat van de herspeling zonder, of weg. Anders leest
+  de app een document zonder stempel dat nog boven de lat staat als
+  aangetoond (`everMasteredBelief`) en zet ze de stempel bij haar volgende
+  schrijving terug;
+- `highestPositiveDifficulty`: omlaag naar het niveau dat `validate`
+  zonder de gemarkeerde oefeningen houdt, het hoogste van de twee
+  herspelingen zonder (`_kept_level`), als het document hoger staat. Nooit
+  omhoog, en alleen tot waar de herspelingen met hen komen: een niveau dat
+  geen van beide met de gemarkeerde oefeningen haalt, komt niet van hen en
+  blijft;
 - `ownQuestions`, `ownQuestionsRight` en `ownQuestionsRightNonMcq`, waar de
   gemarkeerde oefeningen eraan bijdroegen: tot de telling van de herspeling
-  zonder, als het document er meer heeft. Het document telt zoals de
-  herspeling met hen (de app telt elke eigen vraag zoals de herspeling, en
-  de herschrijving van 09-11 vulde de tellingen uit het hele logboek,
-  #281), dus dat is wat ze bijdroegen, en nooit onder 0. Niet "het
+  zonder (`--regels`), als het document er meer heeft. Het document telt
+  zoals de herspeling met hen (de app telt elke eigen vraag zoals de
+  herspeling, en de herschrijving van 09-11 vulde de tellingen uit het hele
+  logboek, #281), dus dat is wat ze bijdroegen, en nooit onder 0. Niet "het
   document min wat ze bijdroegen": dat zou een tweede run, of een latere
   markering op hetzelfde leerdoel, er nog eens aftrekken. Een telling die
   het document niet heeft, blijft weg.
@@ -961,8 +979,25 @@ als een gemarkeerde oefening erop schreef (een neutrale vervolgvraag
 verzet alleen de klok). Zo raakt de herschrijving geen stempel die de
 herspeling om een andere reden niet terugvindt (een oude build, de
 herschrijving van 09-11). Alle andere velden blijven zoals de app ze
-schreef, ook `lastProbedAt` en `regressedAt`. Een tweede run heeft niets
-te schrijven: elke regel komt uit waar de herspeling zonder uitkomt.
+schreef, ook `lastProbedAt` en `regressedAt`.
+
+**De stempels van de bewaking (#327, #351).** De bewaking van beheerst
+leest de stempel op het document. De herspeling *met* de gemarkeerde
+oefeningen is de app zoals ze ze las, dus ze leest de stempels die de app
+toen las (`evaluate.marked_stamps`): die op de documenten, en waar een
+document de stempel die deze herspeling zelf geeft niet meer heeft (een
+vorige run haalde hem weg of zette hem later, of de leerkracht deed dat),
+die stempel. De herspeling *zonder* leest de stempels zoals deze
+herschrijving ze op de documenten laat, zoals `validate` ze daarna leest:
+eerst die van de documenten, en waar de herschrijving een stempel weghaalt
+of verzet, opnieuw met wat ze laat (`evaluate.lowering_plan`), tot dat
+niet meer verandert. Een stempel die de gemarkeerde oefeningen gaven,
+bewaakt de herspeling zonder hen dus niet. Zo leest `validate` de nieuwe α
+en β als zijn herspeling, en heeft een tweede run niets te schrijven: elke
+regel komt uit waar de herspelingen zonder uitkomen, op dezelfde stempels.
+Na `LOWERING_ROUNDS` (4) herspelingen stopt het: een leerdoel waarvan de
+stempel dan nog verschuift, wordt niet herschreven en de droge run noemt
+het (*let op*); de andere leerdoelen worden wel herschreven.
 
 **De balk per subdoel (#352).** Het leerlingoverzicht van de leerkracht en
 het Leerpad van de leerling lezen niet `lo_beliefs`, maar `progress`: de
@@ -988,7 +1023,7 @@ subdoel waarin het een stempel weghaalt (`evaluate.lowered_bars`):
   verandert niet.
 
 De droge run toont per leerling de documenten, de gemarkeerde oefeningen,
-de leerdoelen waarop de twee herspelingen verschillen (*anders*), en wat
+de leerdoelen waarop met en zonder verschillen (*anders*), en wat
 zou veranderen: stempel weg, stempel later, niveau lager, α/β anders,
 kalibratie, tellingen lager; daaronder hoeveel balken zakken. De andere
 regels blijven gelden: met `--apply` eerst een back-up van alle

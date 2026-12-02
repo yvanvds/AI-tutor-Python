@@ -163,6 +163,26 @@ class ClassesService extends Notifier<ClassList?> {
         ]);
       });
 
+  /// Sets the traject class [name] follows (#355) to [trajectId]; `null`
+  /// or empty puts it back on the default traject. Whether [trajectId] is
+  /// in `config/trajecten` is the caller's to know: an id that is not there
+  /// reads as the default traject anyway (`TrajectList.followedWith`).
+  ///
+  /// Throws [UnknownClassException] when [name] is not in the list.
+  Future<void> setTrajectId(String name, String? trajectId) =>
+      _update((current) {
+        final key = name.trim();
+        if (!current.contains(key)) throw UnknownClassException(key);
+        final id = trajectId?.trim() ?? '';
+        return ClassList.sorted([
+          for (final c in current.classes)
+            if (c.name == key)
+              c.copyWith(trajectId: id, clearTrajectId: id.isEmpty)
+            else
+              c,
+        ]);
+      });
+
   static void _checkName(ClassList list, String name, {String? except}) {
     if (name.isEmpty) throw ClassNameException(name, taken: false);
     if (list.clashWith(name, except: except) != null) {

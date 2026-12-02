@@ -21,6 +21,8 @@ import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:ai_tutor_python/widgets/lesson_html_view.dart';
@@ -128,9 +130,19 @@ void main() {
     ]);
   });
 
-  List<Override> overrides(Goal child, {Goal? rootGoal}) => [
+  List<Override> overrides(
+    Goal child, {
+    Goal? rootGoal,
+    Traject? traject,
+    Object? trajectError,
+  }) => [
     // The polled lists are read for someone signed in (#345).
     signedInProvider.overrideWithValue(true),
+    // The student's traject (#355); none is every root goal by `order`.
+    studentTrajectProvider.overrideWith((ref) async {
+      if (trajectError != null) throw trajectError;
+      return traject;
+    }),
     goalSelectionProvider.overrideWith(
       () => _PresetSelection(rootGoal ?? root, child),
     ),
@@ -158,8 +170,18 @@ void main() {
     home: Scaffold(body: home),
   );
 
-  Widget app(Goal child, {Goal? rootGoal}) => ProviderScope(
-    overrides: overrides(child, rootGoal: rootGoal),
+  Widget app(
+    Goal child, {
+    Goal? rootGoal,
+    Traject? traject,
+    Object? trajectError,
+  }) => ProviderScope(
+    overrides: overrides(
+      child,
+      rootGoal: rootGoal,
+      traject: traject,
+      trajectError: trajectError,
+    ),
     child: materialApp(const ExplainView()),
   );
 
@@ -167,12 +189,21 @@ void main() {
     WidgetTester tester, {
     Goal? child,
     Goal? rootGoal,
+    Traject? traject,
+    Object? trajectError,
     double width = 1400,
   }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(app(child ?? active, rootGoal: rootGoal));
+    await tester.pumpWidget(
+      app(
+        child ?? active,
+        rootGoal: rootGoal,
+        traject: traject,
+        trajectError: trajectError,
+      ),
+    );
     // Content poll, sibling poll, stylesheet asset load, channel
     // registration, page load.
     for (var i = 0; i < 6; i++) {
@@ -796,6 +827,53 @@ void main() {
       expectPage('lesson-slicing', 'STRINGS', '1 / 2');
       await previous(tester);
       expectPage('lesson-install', 'SETUP', '1 / 1');
+      await previous(tester);
+      expectPage('lesson-four', 'BASICS', '4 / 4');
+
+      await unmount(tester);
+    });
+
+    testWidgets('in a traject (#355) Previous pages back through its goals, '
+        'in its order, and never into a goal outside it', (tester) async {
+      // "Advanced" before "Strings"; "Basics" and "Setup" not in it.
+      await mount(
+        tester,
+        child: methods,
+        rootGoal: strings,
+        traject: const Traject(
+          id: 'examen',
+          name: 'Examencommissie',
+          rootGoalIds: ['r3', 'r2'],
+        ),
+      );
+      expectPage('lesson-methods', 'STRINGS', '2 / 2');
+
+      await previous(tester);
+      expectPage('lesson-slicing', 'STRINGS', '1 / 2');
+      await previous(tester);
+      expectPage('lesson-classes', 'ADVANCED', '1 / 1');
+      expect(enabled(tester, 'Previous'), isFalse);
+      expect(find.text('BASICS'), findsNothing);
+
+      await next(tester);
+      expectPage('lesson-slicing', 'STRINGS', '1 / 2');
+
+      await unmount(tester);
+    });
+
+    testWidgets('a traject that cannot be read (#355): the pages of every '
+        'goal by order, as before trajecten — not none', (tester) async {
+      await mount(
+        tester,
+        child: methods,
+        rootGoal: strings,
+        trajectError: StateError('config not read'),
+      );
+      expectPage('lesson-methods', 'STRINGS', '2 / 2');
+
+      await previous(tester);
+      expectPage('lesson-slicing', 'STRINGS', '1 / 2');
+      expect(enabled(tester, 'Previous'), isTrue);
       await previous(tester);
       expectPage('lesson-four', 'BASICS', '4 / 4');
 

@@ -492,7 +492,6 @@ Map<String, dynamic> _goalDoc(_Goal g) => {
       },
   ],
   'contentId': _lessons.containsKey(g.id) ? g.id : null,
-  'moduleId': 'python-basics',
 };
 
 // ---- Lessons ----------------------------------------------------------------
@@ -1382,7 +1381,7 @@ List<Map<String, dynamic>> _translations() => [
 ];
 
 /// Every Cosmos doc of the demo, by container, on top of the harness seed:
-/// it replaces the seed's goals, lesson and module (same ids) and adds the
+/// it replaces the seed's goals and lesson (same ids) and adds the
 /// rest. [lang] picks the language of what was *written* in a language —
 /// the reports, the bank, the file names; the goals and lessons are Dutch
 /// with their English translation, as in the real app.
@@ -1392,15 +1391,6 @@ Map<String, List<Map<String, dynamic>>> demoDocs(
 }) {
   final history = _history(now);
   return {
-    'modules': [
-      {
-        'id': 'python-basics',
-        'type': 'module',
-        'title': 'Python',
-        'order': 0,
-        'updatedAt': '2026-09-01T08:00:00.000Z',
-      },
-    ],
     'goals': [for (final g in _goals) _goalDoc(g)],
     'content': [
       for (final entry in _lessons.entries)

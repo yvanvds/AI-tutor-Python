@@ -9,6 +9,8 @@ import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/progress/teacher_signals.dart';
 import 'package:ai_tutor_python/services/student_state/mastery_stamps.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Student "Leerpad" — a vertical list of root goal cards, with the
 /// currently-active root and every completed one showing their children.
 /// Replaces the older `StudentProgressList` view for the student-facing path.
+///
+/// The cards are the root goals of the student's traject, in its order
+/// (#355, `studentTrajectProvider`, read once per visit): the traject of
+/// their class, else the default one — every root goal by `order` while the
+/// school has no trajecten.
 ///
 /// The bars and the "x van y aangetoond" under each subgoal count the
 /// mastery stamps (`masteryStampsProvider`, #243), read once per visit; the
@@ -34,6 +41,17 @@ class LeerpadPage extends ConsumerWidget {
     final goalsService = ref.read(goalsServiceProvider);
     final progressService = ref.read(progressServiceProvider);
     final topic = ref.watch(profileProvider).topic;
+    final trajectRead = ref.watch(studentTrajectProvider);
+    if (!trajectRead.hasValue && !trajectRead.hasError) {
+      return Container(
+        color: AppColors.ink0,
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    // A traject that could not be read is no reason to keep the path from
+    // the student (the reader already fell back on what it read last): the
+    // one read before, else every root goal by `order`, as before #355.
+    final traject = trajectRead.valueOrNull;
 
     return Container(
       color: AppColors.ink0,
@@ -48,7 +66,7 @@ class LeerpadPage extends ConsumerWidget {
           }
 
           final goals = goalsSnap.data!;
-          if (goals.isEmpty) {
+          if (trajectRoots(goals, traject).isEmpty) {
             return _Centered(AppLocalizations.of(context).progress_empty);
           }
 
@@ -57,6 +75,7 @@ class LeerpadPage extends ConsumerWidget {
             builder: (context, progressSnap) {
               return _LeerpadBody(
                 goals: goals,
+                traject: traject,
                 progress: progressSnap.data ?? const [],
                 topic: topic,
               );
@@ -71,11 +90,15 @@ class LeerpadPage extends ConsumerWidget {
 class _LeerpadBody extends ConsumerWidget {
   const _LeerpadBody({
     required this.goals,
+    required this.traject,
     required this.progress,
     required this.topic,
   });
 
   final List<Goal> goals;
+
+  /// The student's traject; `null` is every root goal by `order`.
+  final Traject? traject;
   final List<Progress> progress;
   final String topic;
 
@@ -86,7 +109,7 @@ class _LeerpadBody extends ConsumerWidget {
     final progressById = {for (final p in progress) p.goalID: p};
     // The theory view pages back through earlier goals in this same order
     // (#272).
-    final curriculum = CurriculumOrder(goals);
+    final curriculum = CurriculumOrder(goals, traject: traject);
     final roots = curriculum.roots;
     final childrenByParent = curriculum.childrenByParent;
 
@@ -162,12 +185,12 @@ class _LeerpadBody extends ConsumerWidget {
 
     final mostRecent = mostRecentlyActive(progressAll);
     if (mostRecent != null) {
-      final goal = goals.firstWhere(
-        (g) => g.id == mostRecent.goalID,
-        orElse: () => roots.first,
-      );
-      if (goal.parentId == null) return goal.id;
-      return goal.parentId;
+      final goal = goals.where((g) => g.id == mostRecent.goalID).firstOrNull;
+      if (goal == null) return roots.first.id;
+      final rootId = goal.parentId ?? goal.id;
+      // #355: work on a root goal outside the traject (another class's,
+      // before a change of class) says nothing about this path.
+      if (roots.any((r) => r.id == rootId)) return rootId;
     }
 
     for (final root in roots) {

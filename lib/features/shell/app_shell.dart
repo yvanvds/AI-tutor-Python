@@ -20,6 +20,7 @@ import 'package:ai_tutor_python/features/session/session_view.dart';
 import 'package:ai_tutor_python/features/shell/shell_state.dart';
 import 'package:ai_tutor_python/features/shell/sidebar.dart';
 import 'package:ai_tutor_python/features/shell/top_bar.dart';
+import 'package:ai_tutor_python/features/trajecten/trajecten_page.dart';
 import 'package:ai_tutor_python/services/badges/badge_service.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:ai_tutor_python/widgets/badges/badge_toast_overlay.dart';
@@ -149,6 +150,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         return const MyReportsPage();
       case Section.goals:
         return const GoalsPage();
+      case Section.trajecten:
+        return const TrajectenPage();
       case Section.lessonContent:
         return const LessonContentPage();
       case Section.questions:

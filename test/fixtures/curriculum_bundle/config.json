@@ -7,6 +7,27 @@
       "QuestionBankShare": 0.5,
       "id": "global",
       "type": "config"
+    },
+    {
+      "defaultTrajectId": "standaard",
+      "id": "trajecten",
+      "trajecten": [
+        {
+          "id": "standaard",
+          "name": "Standaard",
+          "rootGoalIds": [
+            "variabelen"
+          ]
+        },
+        {
+          "id": "examen",
+          "name": "Examencommissie",
+          "rootGoalIds": [
+            "variabelen"
+          ]
+        }
+      ],
+      "type": "config"
     }
   ],
   "partitionKeyField": "type"

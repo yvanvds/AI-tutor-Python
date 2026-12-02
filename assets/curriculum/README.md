@@ -1,8 +1,10 @@
 # Curriculum bundle
 
 The content the stand-alone mode ships with (#266): `manifest.json` plus one
-JSON file per container (`goals`, `content`, `modules`, `instructions`,
-`translations`, `config`, `questions`), exported from the live content by
+JSON file per container (`goals`, `content`, `instructions`,
+`translations`, `config`, `questions`; of `config` the docs `global` and,
+once the school has trajecten, `trajecten` — the stand-alone app follows
+its default traject, #355), exported from the live content by
 `tooling/curriculum/export_bundle.py` (#265). The format and what may leave
 are documented in that script. `manifest.json` holds the content version
 (`contentVersion`), the export date and the number of docs per container.

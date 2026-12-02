@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
 import 'package:ai_tutor_python/services/tutor/question_formatter.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -193,5 +194,26 @@ void main() {
     expect(m.containsKey('goal_scope_los'), isFalse);
     expect(m.containsKey('difficulty'), isFalse);
     expect(m.containsKey('code'), isFalse);
+  });
+
+  test('submit_code carries the files the runs left behind as '
+      'written_files (#357), and leaves the field out when there are '
+      'none', () {
+    final sent = jsonDecode(
+      QuestionFormatter.submitCode(
+        'open("resultaat.txt", "w").write("12.5")',
+        writtenFiles: const [
+          QuestionFile(name: 'resultaat.txt', content: '12.5'),
+        ],
+      ),
+    ) as Map<String, dynamic>;
+    expect(sent['written_files'], [
+      {'name': 'resultaat.txt', 'content': '12.5'},
+    ]);
+
+    final none = jsonDecode(
+      QuestionFormatter.submitCode('x = 1'),
+    ) as Map<String, dynamic>;
+    expect(none.containsKey('written_files'), isFalse);
   });
 }

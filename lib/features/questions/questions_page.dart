@@ -3,10 +3,12 @@
 // stored when its first answer is correct, and hides itself when too few
 // answers to it are correct. This page is for what is still off.
 //
-// Left: the curriculum, each subgoal with how many questions it has and how
-// many of those are hidden. Right: the selected subgoal's questions, each
+// Left: the curriculum — the root goals of the werktraject (#356), in its
+// order — each subgoal with how many questions it has and how many of those
+// are hidden. Right: the selected subgoal's questions, each
 // with its type, level, target LO, how often it was asked and what share of
-// the answers was correct, rendered the way the student sees it, and whether
+// the answers was correct, rendered the way the student sees it — a code
+// question's data files (#357) included, under its code (#359) — and whether
 // the teacher or the bank itself hid it. Per question: hide it or show it
 // again, and delete it (with a confirmation) — safe, as nothing reads a
 // question through the turn records that keep its id. A filter keeps to the
@@ -34,12 +36,14 @@ import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
+import 'package:ai_tutor_python/services/traject/werktraject.dart';
 import 'package:ai_tutor_python/services/question_bank/bank_question.dart';
 import 'package:ai_tutor_python/services/question_bank/question_bank_service.dart';
 import 'package:ai_tutor_python/services/tutor/policy_constants.dart';
 import 'package:ai_tutor_python/theme/app_theme.dart';
 import 'package:ai_tutor_python/theme/code_theme.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
+import 'package:ai_tutor_python/widgets/question_files_list.dart';
 import 'package:ai_tutor_python/widgets/question_id_tag.dart';
 import 'package:ai_tutor_python/widgets/tutor_markdown.dart';
 import 'package:flutter/material.dart';
@@ -360,6 +364,7 @@ class _QuestionsPageState extends ConsumerState<QuestionsPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final werktraject = ref.watch(werktrajectProvider);
     return Padding(
       key: const Key('questions-page'),
       padding: const EdgeInsets.fromLTRB(
@@ -438,7 +443,10 @@ class _QuestionsPageState extends ConsumerState<QuestionsPage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SizedBox(width: 300, child: _buildTree(l, overview)),
+                          SizedBox(
+                            width: 300,
+                            child: _buildTree(l, overview, werktraject),
+                          ),
                           const VerticalDivider(width: 24),
                           Expanded(child: _buildQuestions(l, overview)),
                         ],
@@ -533,7 +541,11 @@ class _QuestionsPageState extends ConsumerState<QuestionsPage> {
     );
   }
 
-  Widget _buildTree(AppLocalizations l, _Overview overview) {
+  Widget _buildTree(
+    AppLocalizations l,
+    _Overview overview,
+    Werktraject werktraject,
+  ) {
     if (overview.counts.isEmpty) {
       return Text(
         l.questions_tree_empty,
@@ -541,8 +553,8 @@ class _QuestionsPageState extends ConsumerState<QuestionsPage> {
         style: TextStyle(color: AppColors.fgFaint, height: 1.4),
       );
     }
-    final roots = overview.goals.where((g) => g.parentId == null).toList()
-      ..sort((a, b) => a.order.compareTo(b.order));
+    // The root goals of the werktraject, in its order (#356).
+    final roots = werktraject.roots(overview.goals);
     final childrenOf = <String, List<Goal>>{};
     for (final g in overview.goals.where((g) => g.parentId != null)) {
       childrenOf.putIfAbsent(g.parentId!, () => []).add(g);
@@ -1040,7 +1052,9 @@ class _Pill extends StatelessWidget {
 }
 
 /// A bank question the way the student gets it: the prompt, the code under
-/// it and — multiple choice — the options with their letter. The answer key
+/// it, the data files a code question comes with (#359: the chips the
+/// student sees above the editor, #357) and — multiple choice — the options
+/// with their letter. The answer key
 /// is marked for the teacher, and under each option the feedback the grader
 /// gave the first student who picked it. The options are in the order they
 /// were generated; a student sees them shuffled.
@@ -1055,6 +1069,7 @@ class QuestionPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final q = question;
     final options = q.options;
+    final files = q.files;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1083,6 +1098,10 @@ class QuestionPreview extends StatelessWidget {
               textStyle: AppMono.code(size: 13),
             ),
           ),
+        ],
+        if (files.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.m),
+          QuestionFilesList(key: Key('questions-files-${q.id}'), files: files),
         ],
         for (var i = 0; i < options.length; i++) ...[
           const SizedBox(height: AppSpacing.s),

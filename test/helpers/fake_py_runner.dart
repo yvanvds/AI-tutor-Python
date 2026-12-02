@@ -68,6 +68,10 @@ class FakePyRunner extends Fake implements PyRunner {
   /// Source of every run the app asked for, in order.
   final List<String> ran = [];
 
+  /// The folder every run was asked to run in (#357), in order: `null` for
+  /// a run without one.
+  final List<String?> cwds = [];
+
   /// The handles handed out, in order.
   final List<FakeRunHandle> handles = [];
 
@@ -79,6 +83,7 @@ class FakePyRunner extends Fake implements PyRunner {
   @override
   RunHandle run(String code, {String? cwd, Duration? timeout}) {
     ran.add(code);
+    cwds.add(cwd);
     final handle = FakeRunHandle();
     handles.add(handle);
     return handle;

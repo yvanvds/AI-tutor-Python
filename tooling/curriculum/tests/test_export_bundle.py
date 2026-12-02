@@ -51,6 +51,8 @@ class AllowList(unittest.TestCase):
     def test_a_field_not_on_the_list_does_not_leave(self):
         goal = next(d for d in self.bundle["goals"] if d["id"] == "toekennen")
         self.assertNotIn("draftNote", goal)
+        # Older goal docs still carry it; nothing reads it since #356.
+        self.assertNotIn("moduleId", goal)
         for docs in self.bundle.values():
             for doc in docs:
                 self.assertFalse(any(k.startswith("_") for k in doc), "Cosmos' own fields stay behind")
@@ -76,10 +78,43 @@ class AllowList(unittest.TestCase):
             self.assertIn(field, q)
 
     def test_config_only_global_model_and_bank_settings(self):
-        self.assertEqual(self.bundle["config"], [{
+        self.assertEqual([d["id"] for d in self.bundle["config"]], ["global", "trajecten"])
+        self.assertEqual(self.bundle["config"][0], {
             "id": "global", "type": "config", "Model": "gpt-test",
             "QuestionBankMinimum": 3, "QuestionBankShare": 0.5,
-        }])
+        })
+
+    def test_config_trajecten_leave_without_the_schools_fields(self):
+        """#355: the trajecten and the default one leave; when the teacher
+        changed them, and a field of a traject not on the list, do not. The
+        classes never leave."""
+        self.assertEqual(self.bundle["config"][1], {
+            "id": "trajecten", "type": "config", "defaultTrajectId": "standaard",
+            "trajecten": [
+                {"id": "standaard", "name": "Standaard", "rootGoalIds": ["variabelen"]},
+                {"id": "examen", "name": "Examencommissie", "rootGoalIds": ["variabelen"]},
+            ],
+        })
+        # A field of `global` is not one of `trajecten`, nor the other way.
+        doc = {"id": "trajecten", "type": "config", "Model": "m", "trajecten": []}
+        self.assertEqual(eb.clean("config", doc), {"id": "trajecten", "type": "config", "trajecten": []})
+        doc = {"id": "global", "type": "config", "Model": "m", "defaultTrajectId": "x"}
+        self.assertEqual(eb.clean("config", doc), {"id": "global", "type": "config", "Model": "m"})
+
+    def test_without_trajecten_only_global_leaves(self):
+        """No `config/trajecten` live yet: the export reads on without it."""
+        docs = copy.deepcopy(DOCS)
+        docs["config"] = [d for d in docs["config"] if d["id"] != "trajecten"]
+        db = FakeDb(docs)
+        bundle = eb.read_live(db)
+        self.assertEqual([d["id"] for d in bundle["config"]], ["global"])
+
+    def test_a_key_like_value_in_a_traject_stops_the_export(self):
+        docs = copy.deepcopy(DOCS)
+        trajecten = next(d for d in docs["config"] if d["id"] == "trajecten")
+        trajecten["trajecten"][0]["name"] = "sk-" + "a1B2" * 10
+        with self.assertRaises(eb.SecretFound):
+            eb.read_live(FakeDb(docs))
 
     def test_no_key_like_field_leaves_even_when_on_the_list(self):
         names = ["ApiKey", "apiKey", "api_key", "OPENAI_API_KEY", "CosmosKey", "clientSecret",
@@ -197,7 +232,9 @@ class ShippedBundle(unittest.TestCase):
             for doc in docs:
                 # `clean` keeps only the list and stops at anything key-like.
                 self.assertEqual(eb.clean(container, doc), doc, f"{container}/{doc.get('id')}")
-        self.assertEqual([d["id"] for d in self.bundle["config"]], ["global"])
+        ids = [d["id"] for d in self.bundle["config"]]
+        self.assertIn("global", ids)
+        self.assertLessEqual(set(ids), set(eb.CONFIG_DOCS))
         for q in self.bundle["questions"]:
             self.assertEqual(q["status"], "active", q["id"])
 
@@ -236,14 +273,14 @@ class Diff(unittest.TestCase):
 
     def test_diff_command_between_two_bundles(self):
         docs = copy.deepcopy(DOCS)
-        docs["modules"][0]["title"] = "Python 2"
+        docs["content"][0]["title"] = "Toekennen 2"
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             eb.write_bundle(eb.read_live(FakeDb()), Path(a))
             eb.write_bundle(eb.read_live(FakeDb(docs)), Path(b))
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 self.assertEqual(eb.main(["diff", "--old", a, "--new", b]), 0)
-            self.assertIn("~ module python-basics: title", buf.getvalue())
+            self.assertIn("~ lesson toekennen (Toekennen 2): title", buf.getvalue())
 
     def test_first_export_shows_everything_as_new(self):
         with tempfile.TemporaryDirectory() as empty:

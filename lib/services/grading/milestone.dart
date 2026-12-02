@@ -10,6 +10,12 @@
 // not marked core is an extension LO, so a teacher who adds an LO to a
 // subgoal mid-period sees it land in U (the harmless side) rather than
 // silently gating the 50.
+//
+// A milestone belongs to a traject (#356): its subgoals lie in that
+// traject's root goals. `trajectId` names it; a milestone without one —
+// every milestone made before trajecten — belongs to the default traject,
+// as does one whose traject is no longer there
+// (`TrajectList.followedIdOf`).
 
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 
@@ -22,6 +28,7 @@ class Milestone {
     required this.expectedDifficulty,
     required this.subgoalIds,
     required this.coreLoKeys,
+    this.trajectId,
     this.updatedAt,
   });
 
@@ -48,6 +55,10 @@ class Milestone {
   /// within a subgoal, hence the composite key.
   final Set<String> coreLoKeys;
 
+  /// The traject the milestone belongs to (#356), an id in
+  /// `config/trajecten`; `null` is the default traject.
+  final String? trajectId;
+
   final DateTime? updatedAt;
 
   /// The composite key both the milestone and the formula use for one LO.
@@ -71,6 +82,7 @@ class Milestone {
     expectedDifficulty: expectedDifficulty ?? this.expectedDifficulty,
     subgoalIds: subgoalIds ?? this.subgoalIds,
     coreLoKeys: coreLoKeys ?? this.coreLoKeys,
+    trajectId: trajectId,
     updatedAt: updatedAt,
   );
 
@@ -83,6 +95,7 @@ class Milestone {
     'expectedDifficulty': expectedDifficulty.name,
     'subgoalIds': subgoalIds,
     'coreLoKeys': coreLoKeys.toList()..sort(),
+    if (trajectId != null) 'trajectId': trajectId,
     'updatedAt': DateTime.now().toUtc().toIso8601String(),
   };
 
@@ -105,6 +118,11 @@ class Milestone {
           const [],
       coreLoKeys:
           (doc['coreLoKeys'] as List?)?.whereType<String>().toSet() ?? const {},
+      trajectId:
+          doc['trajectId'] is String &&
+              (doc['trajectId'] as String).trim().isNotEmpty
+          ? (doc['trajectId'] as String).trim()
+          : null,
       updatedAt: doc['updatedAt'] is String
           ? DateTime.tryParse(doc['updatedAt'] as String)
           : null,

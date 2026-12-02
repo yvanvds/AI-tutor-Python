@@ -46,6 +46,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sidebar_section_goals => 'Doelen';
 
   @override
+  String get sidebar_section_trajecten => 'Trajecten';
+
+  @override
   String get sidebar_section_lessonContent => 'Lesinhoud';
 
   @override
@@ -1943,9 +1946,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get lesson_subgoal_noContent => '(geen lesinhoud)';
 
   @override
-  String get lesson_default_moduleTitle => 'Python basics';
-
-  @override
   String get lesson_orphans_header => 'Verweesde lesinhoud';
 
   @override
@@ -2328,6 +2328,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accounts_classFilter_none => 'Geen klas';
 
   @override
+  String get accounts_trajectFilter_all => 'Alle trajecten';
+
+  @override
   String get accounts_column_email => 'E-MAIL';
 
   @override
@@ -2335,6 +2338,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accounts_column_class => 'KLAS';
+
+  @override
+  String get accounts_column_traject => 'TRAJECT';
 
   @override
   String get accounts_column_streak => 'STREAK';
@@ -2860,6 +2866,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get session_writeCode_template => '# Schrijf hier je code';
 
   @override
+  String get session_questionFiles_label => 'Bestanden';
+
+  @override
+  String session_questionFiles_tooltip_show(String name) {
+    return 'Toon $name';
+  }
+
+  @override
+  String session_questionFiles_tooltip_hide(String name) {
+    return 'Verberg $name';
+  }
+
+  @override
   String get difficulty_easy => 'makkelijk';
 
   @override
@@ -3335,6 +3354,159 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String classes_actionFailed(String error) {
+    return 'Dat lukte niet: $error';
+  }
+
+  @override
+  String get classes_traject_header => 'Traject';
+
+  @override
+  String get classes_traject_tooltip =>
+      'Het traject dat de leerlingen van deze klas volgen';
+
+  @override
+  String classes_traject_default(String name) {
+    return '$name (standaard)';
+  }
+
+  @override
+  String get werktraject_all => 'Alle doelen';
+
+  @override
+  String get werktraject_tooltip =>
+      'Doelen, Lesinhoud, Vragen en Mijlpalen tonen de hoofddoelen van dit traject';
+
+  @override
+  String get trajecten_page_title => 'Trajecten';
+
+  @override
+  String get trajecten_page_subtitle =>
+      'Een traject is een reeks hoofddoelen. Elke klas volgt één traject, en haar leerlingen volgen het mee. Een klas krijgt haar traject bij Klassen.';
+
+  @override
+  String get trajecten_button_new => 'Nieuw traject';
+
+  @override
+  String get trajecten_placeholder => 'Kies een traject, of voeg er een toe.';
+
+  @override
+  String trajecten_goalCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hoofddoelen',
+      one: '1 hoofddoel',
+      zero: 'geen hoofddoelen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trajecten_classCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count klassen',
+      one: '1 klas',
+      zero: 'geen klassen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trajecten_default_badge => 'standaard';
+
+  @override
+  String get trajecten_default_note =>
+      'Het standaardtraject: elke klas zonder eigen traject en elke leerling zonder klas volgt het. Je kunt het aanpassen, niet verwijderen.';
+
+  @override
+  String get trajecten_classes_header => 'Klassen';
+
+  @override
+  String get trajecten_classes_none => 'Geen klas volgt dit traject.';
+
+  @override
+  String get trajecten_goals_header => 'Hoofddoelen';
+
+  @override
+  String get trajecten_goals_hint =>
+      'Sleep om de volgorde te veranderen. Een hoofddoel kan in meerdere trajecten zitten: wat je eraan verandert, geldt in alle.';
+
+  @override
+  String get trajecten_goals_empty => 'Dit traject heeft nog geen hoofddoelen.';
+
+  @override
+  String trajecten_goal_alsoIn(String names) {
+    return 'Ook in: $names';
+  }
+
+  @override
+  String get trajecten_goal_remove_tooltip => 'Uit dit traject halen';
+
+  @override
+  String get trajecten_add_goal => 'Hoofddoel toevoegen';
+
+  @override
+  String get trajecten_add_goal_none =>
+      'Alle hoofddoelen zitten al in dit traject';
+
+  @override
+  String get trajecten_rename_tooltip => 'Hernoemen';
+
+  @override
+  String get trajecten_delete_tooltip => 'Verwijderen';
+
+  @override
+  String get trajecten_delete_blocked_default =>
+      'Het standaardtraject kan niet weg';
+
+  @override
+  String get trajecten_delete_blocked_classes =>
+      'Alleen een traject dat geen klas volgt, kan weg';
+
+  @override
+  String trajecten_delete_dialog_title(String name) {
+    return '$name verwijderen?';
+  }
+
+  @override
+  String get trajecten_delete_dialog_body =>
+      'De hoofddoelen blijven bestaan; ze zitten alleen niet meer in dit traject.';
+
+  @override
+  String get trajecten_delete_dialog_confirm => 'Verwijderen';
+
+  @override
+  String trajecten_delete_hasClasses(String name) {
+    return 'Een klas volgt $name. Geef die klas eerst een ander traject.';
+  }
+
+  @override
+  String get trajecten_dialog_new_title => 'Nieuw traject';
+
+  @override
+  String get trajecten_dialog_rename_title => 'Traject hernoemen';
+
+  @override
+  String get trajecten_dialog_name_label => 'Naam';
+
+  @override
+  String get trajecten_dialog_cancel => 'Annuleer';
+
+  @override
+  String get trajecten_dialog_save => 'Opslaan';
+
+  @override
+  String get trajecten_validation_empty => 'Geef het traject een naam.';
+
+  @override
+  String trajecten_validation_taken(String name) {
+    return 'Er is al een traject $name.';
+  }
+
+  @override
+  String trajecten_actionFailed(String error) {
     return 'Dat lukte niet: $error';
   }
 

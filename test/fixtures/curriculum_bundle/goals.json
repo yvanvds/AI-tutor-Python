@@ -6,7 +6,6 @@
       "contentId": "toekennen",
       "description": "Een waarde aan een naam geven.",
       "id": "toekennen",
-      "moduleId": "python-basics",
       "objectives": [
         {
           "id": "lo_toekennen",
@@ -30,7 +29,6 @@
       "contentId": null,
       "description": "Je kan waarden bewaren.",
       "id": "variabelen",
-      "moduleId": "python-basics",
       "objectives": [],
       "optional": false,
       "order": 1000,

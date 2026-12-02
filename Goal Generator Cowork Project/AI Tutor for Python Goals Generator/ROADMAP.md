@@ -270,7 +270,13 @@ ze meeschaalt en de kleuren van de app volgt.
    HTML-structuur heeft.
 3. De Engelse titels en beschrijvingen in `goals/en/goal-texts.json`.
 4. Live zetten: `python tooling/curriculum/push_goal.py plan NN-<doel-id>`,
-   dan `push`. Het script maakt alleen aan en overschrijft niets.
+   dan `push`. Het script maakt alleen aan en overschrijft niets. Een klas
+   ziet de hoofddoelen van haar traject (#355, #356): `push` zet een nieuw
+   hoofddoel achteraan in het standaardtraject, of met
+   `--traject <id>` in een ander traject. `plan` zegt in welk. Een doel dat
+   al in een traject zit, blijft waar het staat; zonder `config/trajecten`
+   volgt elk hoofddoel in `order` en schrijft het script daar niets. Een
+   doel voor nog een traject zet je erbij op de pagina Trajecten.
 5. De Engelse teksten: `python tooling/translations/translations.py push`.
 6. De site bijwerken: zet `NN-<doel-id>` in `LIVE_GOALS` van
    `tooling/site/curriculum.py`, kijk met

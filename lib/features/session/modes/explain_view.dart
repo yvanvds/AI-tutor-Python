@@ -9,6 +9,8 @@ import 'package:ai_tutor_python/services/goal/curriculum_order.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:ai_tutor_python/services/translation/localized_text.dart';
 import 'package:ai_tutor_python/services/translation/translations_provider.dart';
 import 'package:ai_tutor_python/theme/app_theme.dart';
@@ -28,7 +30,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The footer pages back and forth through the theory the student has
 /// already seen (#115): the earlier non-optional sibling subgoals that carry
 /// a `content` doc, and before those the same pages of every earlier goal,
-/// in the Leerpad's order (#272). Which page is shown is **view-local**
+/// in the Leerpad's order (#272) — the order of the student's traject, and
+/// only its goals (#355). Which page is shown is **view-local**
 /// state — paging never touches `goalSelectionProvider`, so the tutor keeps
 /// working against the same subgoal while the student re-reads an older
 /// explanation. The header belongs to the page on screen: its own goal's
@@ -53,10 +56,13 @@ class _ExplainViewState extends ConsumerState<ExplainView> {
   /// on the newest page.
   String? _rootId;
 
-  /// Every goal, in the Leerpad's order (#272) — one poll for all of them,
-  /// not one per root. Kept in a subscription rather than a `StreamBuilder`
-  /// so paging (a `setState`) doesn't resubscribe the poll and blank the
-  /// footer for a frame. `null` until the first poll is back.
+  /// Every goal — one poll for all of them, not one per root. Kept in a
+  /// subscription rather than a `StreamBuilder` so paging (a `setState`)
+  /// doesn't resubscribe the poll and blank the footer for a frame. `null`
+  /// until the first poll is back. [_curriculum] is the same poll in
+  /// `order`, kept to tell a real change from an unchanged poll; the pages
+  /// follow the student's traject ([_ordered]).
+  List<Goal>? _goals;
   CurriculumOrder? _curriculum;
   StreamSubscription<List<Goal>>? _sub;
 
@@ -79,7 +85,10 @@ class _ExplainViewState extends ConsumerState<ExplainView> {
       // real change is worth a rebuild of the whole view (#128).
       final next = CurriculumOrder(goals);
       if (mounted && !_sameCurriculum(_curriculum, next)) {
-        setState(() => _curriculum = next);
+        setState(() {
+          _goals = goals;
+          _curriculum = next;
+        });
       }
     });
   }
@@ -137,14 +146,29 @@ class _ExplainViewState extends ConsumerState<ExplainView> {
   static bool _isPage(Goal g) =>
       !g.optional && (g.contentId?.isNotEmpty ?? false);
 
+  /// The goals in the Leerpad's order: the root goals of the student's
+  /// [traject] in its order (#355). `null` while the poll or the traject is
+  /// not back yet. A traject that could not be read is the one read before,
+  /// else every root goal by `order`, as on the Leerpad: the pages stay.
+  CurriculumOrder? _ordered(AsyncValue<Traject?> traject) {
+    final goals = _goals;
+    if (goals == null || (!traject.hasValue && !traject.hasError)) {
+      return null;
+    }
+    return CurriculumOrder(goals, traject: traject.valueOrNull);
+  }
+
   /// The theory pages before [active] that the student has already seen,
   /// oldest first: the pages of every goal before [rootId] in the Leerpad's
   /// order (#272), then those of [active]'s siblings before it. A goal
   /// without any adds none. Nothing while [active] has no place in the
-  /// curriculum yet (the first poll is not back) or any more (the teacher
-  /// moved it).
-  List<Goal> _seenPages(Goal active, String? rootId) {
-    final curriculum = _curriculum;
+  /// [curriculum] yet (the first poll is not back) or any more (the teacher
+  /// moved it, or it is not in the student's traject).
+  List<Goal> _seenPages(
+    Goal active,
+    String? rootId,
+    CurriculumOrder? curriculum,
+  ) {
     if (curriculum == null || rootId == null) return const [];
     final rootAt = curriculum.roots.indexWhere((r) => r.id == rootId);
     if (rootAt < 0) return const [];
@@ -178,7 +202,9 @@ class _ExplainViewState extends ConsumerState<ExplainView> {
       );
     }
 
-    final seen = _seenPages(active, root?.id);
+    final curriculum = _ordered(ref.watch(studentTrajectProvider));
+
+    final seen = _seenPages(active, root?.id, curriculum);
     // Where the student is: -1 is the newest page (the active subgoal). A
     // page that has since vanished from the curriculum falls back to it.
     final at = _viewingId == null
@@ -189,10 +215,10 @@ class _ExplainViewState extends ConsumerState<ExplainView> {
     // shows that goal and its place there, not "goal 5 · 3 / 7" (#272).
     final viewingRoot = at < 0
         ? root
-        : _curriculum?.roots.where((r) => r.id == viewing.parentId).firstOrNull;
+        : curriculum?.roots.where((r) => r.id == viewing.parentId).firstOrNull;
     final viewingSiblings = viewingRoot == null
         ? const <Goal>[]
-        : (_curriculum?.childrenOf(viewingRoot.id) ?? const <Goal>[]);
+        : (curriculum?.childrenOf(viewingRoot.id) ?? const <Goal>[]);
 
     // Previous: one page back, or the last seen page when on the newest one.
     final Goal? previous = at < 0

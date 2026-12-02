@@ -16,10 +16,6 @@
       "count": 16,
       "file": "instructions.json"
     },
-    "modules": {
-      "count": 1,
-      "file": "modules.json"
-    },
     "questions": {
       "count": 2333,
       "file": "questions.json"
@@ -29,7 +25,7 @@
       "file": "translations.json"
     }
   },
-  "contentVersion": "907ca0fe3f047b03e50518a18675783308f257b84661d49e78c896a9ae75ece8",
+  "contentVersion": "36891b13ca2dffdda149e789b24159ed752874bff05d10fa1e8d6f335ae3ea7a",
   "exportedAt": "2026-11-26T09:57:54.148961Z",
   "format": 1
 }

@@ -47,7 +47,8 @@ For the school setup alone, Git, Python 3 (for the teacher's tooling) and the Az
 1. **Flutter SDK 3.47.1** — <https://docs.flutter.dev/get-started/install/windows>. After installing run `flutter doctor` and fix any red items, especially the Visual Studio "Desktop development with C++" workload (required for Windows builds). This is the exact version CI installs (`FLUTTER_VERSION` in [.github/workflows/build.yml](.github/workflows/build.yml)). An older SDK now fails `flutter pub get` outright, because `pubspec.yaml` requires `sdk: ^3.13.1` (the Dart version bundled with Flutter 3.47.1). Building works on newer ones, but `dart format` output differs between Dart versions, so only this one is guaranteed to agree with CI's format gate.
 2. **Git** — <https://git-scm.com/download/win>.
 3. **Inno Setup 6** — <https://jrsoftware.org/isdl.php>. Used by the packaging step to produce the `.exe` installer.
-4. A code editor (VS Code recommended) — only needed if you want to edit Dutch text or tweak settings.
+4. **Python install manager** — "Python Install Manager" in the Microsoft Store, or <https://www.python.org/downloads/windows/>. It gives you the `py` command. The bundle step in [Step 5](#step-5--build-the-installer) uses `py install --target` to unpack python.org's signed Python into the repo; nothing gets installed on your machine. If `py help` starts with "Python installation manager", you already have it.
+5. A code editor (VS Code recommended) — only needed if you want to edit Dutch text or tweak settings.
 
 ---
 
@@ -113,7 +114,6 @@ This stores accounts, goals, progress, instructions, and status reports.
    | `instructions`   | `/type`       |
    | `config`         | `/type`       |
    | `content`        | `/type`       |
-   | `modules`        | `/type`       |
    | `milestones`     | `/type`       |
    | `questions`      | `/subgoalId`  |
    | `translations`   | `/language`   |
@@ -169,7 +169,8 @@ This stores accounts, goals, progress, instructions, and status reports.
 
    An existing deployment may still have a `period_start_snapshots`
    container: nothing writes or reads it since formula v1.0.16 (#191), and
-   a fresh deployment does not need it.
+   a fresh deployment does not need it. The same goes for `modules`: the
+   trajecten (#355, #356) took its place, and nothing reads it any more.
 
 5. Go to **Settings** → **Keys**. Copy:
    - **URI** → this is your `COSMOS_ENDPOINT` (looks like `https://yourname.documents.azure.com:443/`).
@@ -218,8 +219,9 @@ flutter pub get
 # Generate the obfuscated env file from your .env (re-run this if you change .env)
 dart run build_runner build --delete-conflicting-outputs
 
-# Build the embedded Python interpreter students' code runs on (needs internet;
-# takes a few minutes the first time, then it is cached)
+# Build the embedded Python interpreter students' code runs on (needs internet
+# and the Python install manager; takes a few minutes the first time, then it
+# is cached)
 pwsh tooling/python/build_bundle.ps1
 
 # Quick sanity check: open the app on your machine
@@ -227,6 +229,8 @@ flutter run -d windows
 ```
 
 **About that Python bundle.** The app runs student code in an interpreter it ships itself, which the installer places next to the executable. A `flutter run` build has no installer, so it looks for a development bundle instead: if `build_bundle.ps1` has been run, `flutter run -d windows` finds `build/python_bundle/` on its own and the **Run** button works. Skip the bundle step and the app still starts, but pressing **Run** shows a red "no Python environment found" message that tells you exactly this and names the script to run. (Release builds never do this lookup — they use only what the installer put in place.)
+
+The interpreter in the bundle is python.org's own Python (the version is in `tooling/python/manifest.toml`), signed by the Python Software Foundation. That signature matters: Smart App Control, on by default on many new Windows 11 laptops, blocks an unsigned `python.exe`. The script stops with an error if `python.exe`, `python3*.dll` or `_tkinter.pyd` in the bundle lack a valid signature, and if the Python install manager is missing it says so and where to get it.
 
 To point a dev build at some *other* interpreter, set **both** `PY_RUNNER_PYTHON` and `PY_RUNNER_HOST_SCRIPT` (an interpreter and a path to `packages/py_runner/python/host.py`) before launching; setting only one is ignored. The checked-in VS Code launch configuration already does this.
 
@@ -254,7 +258,7 @@ When you start the app for the first time:
 3. **Instructions.** The prompts that shape the tutor are in [instructions-export.md](instructions-export.md). Go to **Instructions** and use **Import from Markdown** to load it. Each document's id is the name of a request type in `ChatRequestType` ([lib/core/chat_request_type.dart](lib/core/chat_request_type.dart)), plus `alwaysInclude`, which goes along with every call; the file is the full list. It can lag behind what runs live, so if you have access to a working deployment, export a fresh copy there first (**Export all to Markdown**).
 
    Placeholders filled in at runtime: `{goal}`, `{subgoal}`, `{teachingTips}`, `{targetLOs}` and `{goalScopeLOs}`. The old name `{suggestions}` still works as `{teachingTips}`; `{known concepts}` is replaced by nothing.
-4. **Goals and lessons.** You do not build the goal tree by hand. The goal files and their lessons are in `Goal Generator Cowork Project/AI Tutor for Python Goals Generator/` (`goals/` and `lessons/`). [tooling/curriculum/push_goal.py](tooling/curriculum/push_goal.py) writes a goal and its Dutch lessons to the database (`plan` first for a dry run, then `push`), and [tooling/translations/translations.py](tooling/translations/translations.py) `push` writes the English texts. Both need Python 3 and read the Cosmos values from your `.env`.
+4. **Goals and lessons.** You do not build the goal tree by hand. The goal files and their lessons are in `Goal Generator Cowork Project/AI Tutor for Python Goals Generator/` (`goals/` and `lessons/`). [tooling/curriculum/push_goal.py](tooling/curriculum/push_goal.py) writes a goal and its Dutch lessons to the database (`plan` first for a dry run, then `push`); once the school has trajecten (`config/trajecten`, the **Tracks** page) it also puts a new root goal at the end of the default traject, or of the one `--traject <id>` names, so a class sees it. And [tooling/translations/translations.py](tooling/translations/translations.py) `push` writes the English texts. Both need Python 3 and read the Cosmos values from your `.env`.
 5. **The OpenAI key.** In the Cosmos Data Explorer, open the document `global` in the `config` container (partition key `config`), or create it, and set `ApiKey` to the key from Step 1:
 
    ```json
@@ -487,15 +491,14 @@ Teachers get Data Contributor on the whole database. Students get, per container
 | `podium` | read and write | claims a place on the class podium; shared by all students |
 | `goals` | read | the goal tree |
 | `instructions` | read | the tutor's prompts |
-| `config` | read | `global` (the school's settings) and `classes` (the timetable) |
+| `config` | read | `global` (the school's settings), `classes` (the timetable) and `trajecten` (the learning path of each class) |
 | `content` | read | the lessons |
 | `translations` | read | the lessons and goal texts in another language |
 | `milestones` | read | the report dates |
 | `reports` | read | the student's own published reports |
-| `modules` | none | not opened in a student's session |
 | `grade_proposals` | none | not opened in a student's session |
 
-The writes in the containers students only read are the teacher's: the Goals, Lesson content, Instructions, Classes, Milestones and Reports pages, and the school's model in Options. The list is worked out from the code: `kStudentAccess` in [lib/core/cosmos_paths.dart](lib/core/cosmos_paths.dart) says, per container, where the writes come from, and `test/core/cosmos_student_access_test.dart` checks that this table and the commands below say the same, for every container.
+The writes in the containers students only read are the teacher's: the Goals, Tracks, Lesson content, Instructions, Classes, Milestones and Reports pages, and the school's model in Options. The list is worked out from the code: `kStudentAccess` in [lib/core/cosmos_paths.dart](lib/core/cosmos_paths.dart) says, per container, where the writes come from, and `test/core/cosmos_student_access_test.dart` checks that this table and the commands below say the same, for every container.
 
 The assignments, from PowerShell. Fill in the first five lines; `$db` is the `databaseName` of the school file:
 

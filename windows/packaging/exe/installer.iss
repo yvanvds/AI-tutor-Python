@@ -92,7 +92,7 @@ Source: "build\windows\x64\runner\Release\*"; \
     DestDir: "{app}"; \
     Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Bundled Python interpreter (python-build-standalone, pre-installed packages)
+; Bundled Python interpreter (python.org, signed by the PSF; pre-installed packages)
 Source: "build\python_bundle\python\*"; \
     DestDir: "{app}\python"; \
     Flags: ignoreversion recursesubdirs createallsubdirs

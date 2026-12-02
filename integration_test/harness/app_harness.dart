@@ -66,6 +66,7 @@ import 'package:ai_tutor_python/services/github/github_issue_service.dart';
 import 'package:ai_tutor_python/services/grading/grade_proposal_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
 import 'package:ai_tutor_python/services/output/output_service.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:ai_tutor_python/services/playground/playground_file_store.dart';
 import 'package:ai_tutor_python/services/progress/progress_archive_io.dart';
 import 'package:ai_tutor_python/services/sound/sound_service.dart';
@@ -229,6 +230,7 @@ class AppHarness {
     this.prefs = const {},
     this.windowSize = kRunnerWindowSize,
     this.pyRunner,
+    this.lessonPyRunner,
     this.archiveFile,
     this.systemBrightness = Brightness.dark,
     this.github,
@@ -383,7 +385,16 @@ class AppHarness {
 
   /// Scripted stand-in for the bundled Python behind lesson examples.
   /// `lessonRunner.ran` lists every `<pre class="run">` the page asked for.
+  /// Not used — nothing lands in `ran` — when [lessonPyRunner] is set.
   final FakeLessonCodeRunner lessonRunner;
+
+  /// Python host behind lesson examples, in place of [lessonRunner] (#358).
+  /// `null` (the default) keeps the scripted [lessonRunner]. Set, the app's
+  /// own lesson runner runs the examples on this host, in the run folder
+  /// the app gives them (under the harness's temp folder): a
+  /// [FakePyRunner] records the `cwd` of every example, a real `PyRunner`
+  /// runs them.
+  final PyRunner? lessonPyRunner;
 
   /// Python host behind the editor's Run button. `null` (the default) leaves
   /// the real one in place — pressing Run on a machine without the bundle
@@ -806,13 +817,22 @@ class AppHarness {
           // (#125): `ScriptedLlm.probeResults` says what each id answers.
           modelProbeConnectorProvider.overrideWithValue(llm ?? _NoLlm()),
         ],
-        lessonCodeRunnerProvider.overrideWithValue(lessonRunner),
+        if (lessonPyRunner != null)
+          lessonPyRunnerProvider.overrideWithValue(lessonPyRunner!)
+        else
+          lessonCodeRunnerProvider.overrideWithValue(lessonRunner),
         // The real playground store (#344) over the harness's folders.
         playgroundAppDataDirProvider.overrideWithValue(() async => appDataDir),
         playgroundDocumentsDirProvider.overrideWithValue(
           () async => documentsDir,
         ),
         goalsExportDirectoryProvider.overrideWithValue(() async => exportDir),
+        // The exercises' and the lesson examples' run folders (#357, #358)
+        // under the harness's app data, which [dispose] deletes; the
+        // Playground's is in there already.
+        runTempDirProvider.overrideWithValue(
+          () async => Directory(p.join(appDataDir.path, 'temp')),
+        ),
         if (pyRunner != null) pyRunnerProvider.overrideWithValue(pyRunner!),
         if (archiveFile != null)
           progressArchiveIoProvider.overrideWithValue(

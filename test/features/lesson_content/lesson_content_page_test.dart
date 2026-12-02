@@ -3,8 +3,8 @@
 // leaves their content docs in Cosmos) and let the teacher reassign them to a
 // subgoal. The lesson's translations go with it (#206).
 //
-// This mounts the real page over the real GoalsService / ContentService /
-// ModuleService, each backed by an in-memory Cosmos fake, so the flow is
+// This mounts the real page over the real GoalsService / ContentService,
+// each backed by an in-memory Cosmos fake, so the flow is
 // exercised end-to-end from the tree row through the dialog to the writes.
 // The polling streams are real too: `pump(6s)` lets the next poll tick so
 // the assertions about the tree reflect what a re-fetch would show.
@@ -17,7 +17,6 @@ import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
 import 'package:ai_tutor_python/services/content/content_service.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
-import 'package:ai_tutor_python/services/module/module_service.dart';
 import 'package:ai_tutor_python/services/translation/translation.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
 import 'package:flutter/material.dart';
@@ -59,7 +58,6 @@ Map<String, dynamic> _content(String id, String title, String body) => {
 void main() {
   late InMemoryCosmos goals;
   late InMemoryCosmos content;
-  late InMemoryCosmos modules;
   late InMemoryCosmos translations;
 
   setUp(() {
@@ -88,14 +86,6 @@ void main() {
         sourceHash: 'h',
       ).toMap(),
     ]);
-    modules = InMemoryCosmos([
-      {
-        'id': 'python-basics',
-        'type': 'module',
-        'title': 'Python basics',
-        'order': 0,
-      },
-    ]);
   });
 
   Widget buildApp() => ProviderScope(
@@ -107,9 +97,6 @@ void main() {
       ),
       contentServiceProvider.overrideWith(
         () => ContentService(container: content.container),
-      ),
-      moduleServiceProvider.overrideWith(
-        () => ModuleService(container: modules.container),
       ),
       translationServiceProvider.overrideWithValue(
         TranslationService(container: translations.container),
@@ -128,7 +115,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildApp());
-    // Bootstrap (ensureDefaultModule + backfill) then first poll.
+    // The first poll.
     await tester.pump();
     await tester.pump();
     await tester.pump();
@@ -143,7 +130,7 @@ void main() {
   ) async {
     await mount(tester);
 
-    // Section headers render upper-cased, like the module headers.
+    // Section headers render upper-cased, like the werktraject header.
     expect(find.text('ORPHANED LESSON CONTENT'), findsOneWidget);
     expect(find.text('For loops lesson'), findsOneWidget);
     // The linked doc is not an orphan; it shows under its subgoal only.

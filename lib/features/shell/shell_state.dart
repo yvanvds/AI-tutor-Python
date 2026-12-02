@@ -28,6 +28,8 @@ enum SessionMode { explain, practice, playground }
 /// tutor generated, for the teacher to review and hide the bad ones.
 /// `classes` is the class list with each class's weekly lessons (#218), next
 /// to `students`: the Students page picks a student's class from it.
+/// `trajecten` is where the teacher puts root goals together into trajecten
+/// (#356), next to `goals`; a class is given its traject on `classes`.
 ///
 /// `trophies` is the student's trophy case — "Prijzenkast" (#220): their
 /// badges. Student-only like `myReports`: a teacher earns no badges, and
@@ -47,6 +49,7 @@ enum Section {
   puntenformule,
   myReports,
   goals,
+  trajecten,
   lessonContent,
   questions,
   instructions,
@@ -300,6 +303,8 @@ extension SectionLabel on Section {
         return l.sidebar_section_myReports;
       case Section.goals:
         return l.sidebar_section_goals;
+      case Section.trajecten:
+        return l.sidebar_section_trajecten;
       case Section.lessonContent:
         return l.sidebar_section_lessonContent;
       case Section.questions:
@@ -322,6 +327,7 @@ extension SectionLabel on Section {
   bool get isTeacherOnly {
     switch (this) {
       case Section.goals:
+      case Section.trajecten:
       case Section.lessonContent:
       case Section.questions:
       case Section.instructions:
@@ -353,6 +359,14 @@ extension SectionLabel on Section {
 
   /// Sections that are hidden unless [developerToolsProvider] is true.
   bool get isDeveloperOnly => this == Section.instructions;
+
+  /// The teacher's sections that show the root goals of the werktraject
+  /// (#356), and the werktraject picker in the top bar with them.
+  bool get followsWerktraject =>
+      this == Section.goals ||
+      this == Section.lessonContent ||
+      this == Section.questions ||
+      this == Section.milestones;
 
   /// Sections that need a school (#267): the grade formula and the reports,
   /// which a teacher grades, and the teacher's own sections. The stand-alone

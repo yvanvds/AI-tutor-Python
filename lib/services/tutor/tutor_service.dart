@@ -29,8 +29,8 @@ import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
-import 'package:ai_tutor_python/services/grading/milestone_service.dart';
 import 'package:ai_tutor_python/services/instructions/instructions_service.dart';
+import 'package:ai_tutor_python/services/output/run_folders.dart';
 import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/progression/level_up_controller.dart';
@@ -45,6 +45,7 @@ import 'package:ai_tutor_python/services/student_state/turn_content.dart';
 import 'package:ai_tutor_python/services/student_state/turn_content_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_history_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
 import 'package:ai_tutor_python/services/supervision/no_progress.dart';
 import 'package:ai_tutor_python/services/supervision/provenance_gap.dart';
 import 'package:ai_tutor_python/services/supervision/supervision_source.dart';
@@ -71,6 +72,7 @@ import 'package:ai_tutor_python/services/tutor/responses/grader_payload.dart';
 import 'package:ai_tutor_python/services/tutor/responses/graded_answer_builder.dart';
 import 'package:ai_tutor_python/services/tutor/responses/mcq_feedback.dart';
 import 'package:ai_tutor_python/services/tutor/responses/multiple_choice.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:ai_tutor_python/services/tutor/responses/response_handlers.dart';
 import 'package:ai_tutor_python/services/tutor/responses/socratic_question.dart';
 import 'package:ai_tutor_python/services/tutor/responses/write_code.dart';
@@ -133,10 +135,18 @@ class _RequestInput {
     this.input, [
     this.history = PreviousInputs.exercise,
     this.streamable = true,
-  ]);
+  ]) : writtenFiles = const [];
+
+  /// A `submit_code` call, with the files the runs left behind that it
+  /// hands the grader (#357) — for the content of the oefening too (#359).
+  const _RequestInput.submitCode(this.input, this.writtenFiles)
+    : history = PreviousInputs.exercise,
+      streamable = true;
+
   final String input;
   final PreviousInputs history;
   final bool streamable;
+  final List<QuestionFile> writtenFiles;
 }
 
 class TutorService extends Notifier<TutorState> {
@@ -530,6 +540,12 @@ class TutorService extends Notifier<TutorState> {
         );
   }
 
+  /// The root goals of the traject the student follows, in its order
+  /// (#355, [studentRootGoalsProvider]): read fresh at every call, and
+  /// never failing on the traject — only on the goals themselves.
+  Future<List<Goal>> _trajectRootGoals() =>
+      ref.read(studentRootGoalsProvider)();
+
   ConductorDeps _buildConductorDeps() {
     return ConductorDeps(
       getGoalSelection: () => ref.read(goalSelectionProvider),
@@ -541,7 +557,9 @@ class TutorService extends Notifier<TutorState> {
         ref.read(goalSelectionProvider.notifier).setPreferredRoot(null);
         ref.read(goalSelectionProvider.notifier).setPreferredChild(null);
       },
-      getRootGoals: () => ref.read(goalsServiceProvider).getRootGoalsOnce(),
+      // The root goals of the student's traject, in its order (#355): the
+      // next-subgoal walk and the recheck of earlier roots stay inside it.
+      getRootGoals: _trajectRootGoals,
       getChildren: (id) => ref.read(goalsServiceProvider).getChildrenOnce(id),
       upsertProgress: (p, {quality, recordHistory = true}) => ref
           .read(progressServiceProvider)
@@ -581,8 +599,9 @@ class TutorService extends Notifier<TutorState> {
       upsertLoBelief: (b) => ref.read(loBeliefsServiceProvider).upsert(b),
       appendTurnHistory: (record) =>
           ref.read(turnHistoryServiceProvider).append(record),
-      // The recheck slot's core LOs and order (#275).
-      getMilestones: () => ref.read(milestoneServiceProvider).getAllOnce(),
+      // The recheck slot's core LOs and order (#275): the milestones of the
+      // student's traject only (#356).
+      getMilestones: () => ref.read(studentMilestonesProvider)(),
     );
   }
 
@@ -743,7 +762,7 @@ class TutorService extends Notifier<TutorState> {
         cachedInstructions: ref.read(instructionsServiceProvider),
         fetchInstructions: () =>
             ref.read(instructionsServiceProvider.notifier).getAll(),
-        fetchRootGoals: () => ref.read(goalsServiceProvider).getRootGoalsOnce(),
+        fetchRootGoals: _trajectRootGoals,
         // The language the student picked in Options (#117). Read per turn,
         // so switching language changes the very next question.
         languageCode: ref.read(appLocaleProvider).languageCode,
@@ -775,7 +794,12 @@ class TutorService extends Notifier<TutorState> {
         state = TutorState.idle;
         return;
       }
-      _noteStudentInput(type, code: code, prompt: prompt);
+      _noteStudentInput(
+        type,
+        code: code,
+        prompt: prompt,
+        writtenFiles: request.writtenFiles,
+      );
 
       _debug.beginTurn(
         requestType: type.name,
@@ -884,14 +908,41 @@ class TutorService extends Notifier<TutorState> {
   void _clearShownQuestion() {
     ref.read(shownQuestionIdProvider.notifier).state = null;
     ref.read(shownQuestionDifficultyProvider.notifier).state = null;
+    // Its data files leave the screen, and the next run gets a new folder
+    // (#357).
+    ref.read(exerciseWorkspaceProvider.notifier).state =
+        ExerciseWorkspace.next();
+  }
+
+  /// What the runs of the exercise in front of the student left in its
+  /// folder (#357), for the grader. Never throws: without them the code is
+  /// graded as before.
+  Future<List<QuestionFile>> _filesLeftBehind() async {
+    try {
+      return await ref
+          .read(runFoldersProvider)
+          .filesLeftBehind(ref.read(exerciseWorkspaceProvider));
+    } catch (e) {
+      debugPrint('Run folder: no files for the grader: $e');
+      return const [];
+    }
   }
 
   /// Notes what the student hands in with a grading call, or that they
-  /// asked for a hint (#228) — for the content of the oefening.
-  void _noteStudentInput(ChatRequestType type, {String? code, String? prompt}) {
+  /// asked for a hint (#228) — for the content of the oefening. With code
+  /// handed in, the [writtenFiles] that went to the grader with it (#359).
+  void _noteStudentInput(
+    ChatRequestType type, {
+    String? code,
+    String? prompt,
+    List<QuestionFile> writtenFiles = const [],
+  }) {
     switch (type) {
       case ChatRequestType.submitCode:
-        _answerInFlight = TurnContentAnswer(code: code);
+        _answerInFlight = TurnContentAnswer(
+          code: code,
+          writtenFiles: writtenFiles,
+        );
       case ChatRequestType.mcqAnswer:
         // Only ever the pick on the quiz: text typed in the chat while it
         // is open is a question, never its answer (#271).
@@ -971,13 +1022,16 @@ class TutorService extends Notifier<TutorState> {
 
       case ChatRequestType.submitCode:
         if (code == null) return null;
-        return _RequestInput(
+        final writtenFiles = await _filesLeftBehind();
+        return _RequestInput.submitCode(
           QuestionFormatter.submitCode(
             code,
+            writtenFiles: writtenFiles,
             targetLOs: _inFlightPlan?.targetLOs ?? const [],
             targetSubgoalId: targetSubgoalId,
             goalScopeLOs: scope,
           ),
+          writtenFiles,
         );
 
       case ChatRequestType.mcqAnswer:
@@ -1571,9 +1625,9 @@ class TutorService extends Notifier<TutorState> {
   }
 
   /// The question on screen, as the student saw it (#228): its text, the
-  /// code shown with it, and for a multiple-choice question the options in
-  /// their order on screen and the key. `null` when no question came in
-  /// since the app started.
+  /// code shown with it, the data files of a code question (#359), and for
+  /// a multiple-choice question the options in their order on screen and
+  /// the key. `null` when no question came in since the app started.
   TurnContentQuestion? _shownQuestionContent(BankQuestion? bankQuestion) {
     final id = bankQuestion?.id;
     return switch (_questionShown) {
@@ -1585,13 +1639,26 @@ class TutorService extends Notifier<TutorState> {
           correctOption: _mcqKey,
           questionId: id,
         ),
-      CompleteCode(:final prompt, :final code) ||
+      CompleteCode(:final prompt, :final code, :final files) ||
       ExplainCode(
         :final prompt,
         :final code,
-      ) => TurnContentQuestion(text: prompt, code: code, questionId: id),
-      WriteCode(:final prompt) || SocraticQuestion(:final prompt) =>
-        TurnContentQuestion(text: prompt, questionId: id),
+        :final files,
+      ) => TurnContentQuestion(
+        text: prompt,
+        code: code,
+        files: files,
+        questionId: id,
+      ),
+      WriteCode(:final prompt, :final files) => TurnContentQuestion(
+        text: prompt,
+        files: files,
+        questionId: id,
+      ),
+      SocraticQuestion(:final prompt) => TurnContentQuestion(
+        text: prompt,
+        questionId: id,
+      ),
       _ => null,
     };
   }
@@ -2165,6 +2232,7 @@ class TutorService extends Notifier<TutorState> {
     _questionAskedAt = _turnClockNow();
     _questionShown = response;
     _mcqKey = response is MultipleChoice ? response.correct : null;
+    _setExerciseWorkspace(response);
     if (fromBank != null) {
       _askBankQuestion(fromBank);
     } else {
@@ -2177,6 +2245,29 @@ class TutorService extends Notifier<TutorState> {
     ref.read(shownQuestionDifficultyProvider.notifier).state = plan == null
         ? null
         : ExerciseDifficulty.ofPlan(plan);
+  }
+
+  /// Gives [response], the question that just came in, a folder of its own
+  /// for its runs, with its data files (#357) — which also show next to the
+  /// exercise. A file the model sent that did not pass the checks is left
+  /// out; that goes in the debug log, the question stays.
+  void _setExerciseWorkspace(ChatResponse response) {
+    var files = const <QuestionFile>[];
+    if (response case WithQuestionFiles(
+      files: final given,
+      :final droppedFiles,
+    )) {
+      files = given;
+      if (droppedFiles.isNotEmpty) {
+        _debug.recordEvent('tutor.question_files_dropped', {
+          'type': response.type,
+          'dropped': droppedFiles,
+        });
+      }
+    }
+    ref.read(exerciseWorkspaceProvider.notifier).state = ExerciseWorkspace.next(
+      files: files,
+    );
   }
 
   /// Puts the ID of [response], the question that just came in, in the

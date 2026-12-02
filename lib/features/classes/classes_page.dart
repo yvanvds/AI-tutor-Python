@@ -7,6 +7,10 @@
 // 6WEWI) come in. Right: the selected class — rename, delete, and its
 // lessons, each a weekday and a start and end time in local clock time.
 //
+// Each class also follows a traject (#356, `trajectId`): chosen from the
+// trajecten next to its lessons. A student follows the traject of their
+// class; there is no traject per student.
+//
 // The name is the key (see `school_class.dart`): renaming a class rewrites
 // `className` on each of its students' accounts, one `setClassName` per
 // account like the bulk assignment on the Students page (#91), and a class
@@ -23,6 +27,8 @@ import 'package:ai_tutor_python/services/account/account.dart';
 import 'package:ai_tutor_python/services/account/account_service.dart';
 import 'package:ai_tutor_python/services/classes/classes_service.dart';
 import 'package:ai_tutor_python/services/classes/school_class.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
+import 'package:ai_tutor_python/services/traject/trajecten_service.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -206,6 +212,19 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
 
   Future<void> _setLessons(SchoolClass schoolClass, List<LessonSlot> lessons) =>
       _run(() => _service.setLessons(schoolClass.name, lessons));
+
+  /// Puts [schoolClass] on traject [id]. The default traject is stored as
+  /// no `trajectId`: that is what a class without one follows.
+  Future<void> _setTraject(
+    TrajectList trajecten,
+    SchoolClass schoolClass,
+    String id,
+  ) => _run(
+    () => _service.setTrajectId(
+      schoolClass.name,
+      id == trajecten.defaultTrajectId ? null : id,
+    ),
+  );
 
   Future<void> _addLesson(SchoolClass schoolClass) {
     final lessons = schoolClass.lessons;
@@ -508,6 +527,13 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
           ),
         const SizedBox(height: AppSpacing.lg),
         Text(
+          l.classes_traject_header,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+        const SizedBox(height: AppSpacing.s),
+        _buildTrajectChoice(l, schoolClass),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
           l.classes_lessons_header,
           style: Theme.of(context).textTheme.labelLarge,
         ),
@@ -530,6 +556,52 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
           ),
         ),
       ],
+    );
+  }
+
+  /// The traject the class follows (#356), chosen from the school's
+  /// trajecten: a school without them has its default traject only.
+  Widget _buildTrajectChoice(AppLocalizations l, SchoolClass schoolClass) {
+    final stored = ref.watch(trajectenServiceProvider);
+    if (stored == null) {
+      return const Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(width: 160, child: LinearProgressIndicator()),
+      );
+    }
+    final trajecten = stored.orDefault(const []);
+    final value = trajecten.followedIdOf(schoolClass.trajectId);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Tooltip(
+        message: l.classes_traject_tooltip,
+        child: SizedBox(
+          width: 320,
+          child: DropdownButton<String>(
+            key: const Key('class-traject'),
+            isExpanded: true,
+            value: value,
+            onChanged: _busy
+                ? null
+                : (id) {
+                    if (id == null || id == value) return;
+                    _setTraject(trajecten, schoolClass, id);
+                  },
+            items: [
+              for (final t in trajecten.trajecten)
+                DropdownMenuItem(
+                  value: t.id,
+                  child: Text(
+                    t.id == trajecten.defaultTrajectId
+                        ? l.classes_traject_default(t.name)
+                        : t.name,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

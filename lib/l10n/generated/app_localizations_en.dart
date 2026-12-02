@@ -46,6 +46,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sidebar_section_goals => 'Goals';
 
   @override
+  String get sidebar_section_trajecten => 'Tracks';
+
+  @override
   String get sidebar_section_lessonContent => 'Lesson content';
 
   @override
@@ -1928,9 +1931,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lesson_subgoal_noContent => '(no lesson content)';
 
   @override
-  String get lesson_default_moduleTitle => 'Python basics';
-
-  @override
   String get lesson_orphans_header => 'Orphaned lesson content';
 
   @override
@@ -2307,6 +2307,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accounts_classFilter_none => 'No class';
 
   @override
+  String get accounts_trajectFilter_all => 'All tracks';
+
+  @override
   String get accounts_column_email => 'EMAIL';
 
   @override
@@ -2314,6 +2317,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accounts_column_class => 'CLASS';
+
+  @override
+  String get accounts_column_traject => 'TRACK';
 
   @override
   String get accounts_column_streak => 'STREAK';
@@ -2833,6 +2839,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get session_writeCode_template => '# Write your code here';
 
   @override
+  String get session_questionFiles_label => 'Files';
+
+  @override
+  String session_questionFiles_tooltip_show(String name) {
+    return 'Show $name';
+  }
+
+  @override
+  String session_questionFiles_tooltip_hide(String name) {
+    return 'Hide $name';
+  }
+
+  @override
   String get difficulty_easy => 'easy';
 
   @override
@@ -3305,6 +3324,158 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String classes_actionFailed(String error) {
+    return 'That did not work: $error';
+  }
+
+  @override
+  String get classes_traject_header => 'Track';
+
+  @override
+  String get classes_traject_tooltip =>
+      'The track the students of this class follow';
+
+  @override
+  String classes_traject_default(String name) {
+    return '$name (default)';
+  }
+
+  @override
+  String get werktraject_all => 'All goals';
+
+  @override
+  String get werktraject_tooltip =>
+      'Goals, Lesson content, Questions and Milestones show the root goals of this track';
+
+  @override
+  String get trajecten_page_title => 'Tracks';
+
+  @override
+  String get trajecten_page_subtitle =>
+      'A track is a series of root goals. Every class follows one track, and its students with it. A class gets its track on the Classes page.';
+
+  @override
+  String get trajecten_button_new => 'New track';
+
+  @override
+  String get trajecten_placeholder => 'Choose a track, or add one.';
+
+  @override
+  String trajecten_goalCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count root goals',
+      one: '1 root goal',
+      zero: 'no root goals',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trajecten_classCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count classes',
+      one: '1 class',
+      zero: 'no classes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trajecten_default_badge => 'default';
+
+  @override
+  String get trajecten_default_note =>
+      'The default track: every class without a track of its own and every student without a class follows it. It can be changed, not removed.';
+
+  @override
+  String get trajecten_classes_header => 'Classes';
+
+  @override
+  String get trajecten_classes_none => 'No class follows this track.';
+
+  @override
+  String get trajecten_goals_header => 'Root goals';
+
+  @override
+  String get trajecten_goals_hint =>
+      'Drag to change the order. A root goal can be in several tracks: what you change in it applies in all of them.';
+
+  @override
+  String get trajecten_goals_empty => 'This track has no root goals yet.';
+
+  @override
+  String trajecten_goal_alsoIn(String names) {
+    return 'Also in: $names';
+  }
+
+  @override
+  String get trajecten_goal_remove_tooltip => 'Take out of this track';
+
+  @override
+  String get trajecten_add_goal => 'Add root goal';
+
+  @override
+  String get trajecten_add_goal_none => 'Every root goal is in this track';
+
+  @override
+  String get trajecten_rename_tooltip => 'Rename';
+
+  @override
+  String get trajecten_delete_tooltip => 'Remove';
+
+  @override
+  String get trajecten_delete_blocked_default =>
+      'The default track cannot be removed';
+
+  @override
+  String get trajecten_delete_blocked_classes =>
+      'Only a track no class follows can be removed';
+
+  @override
+  String trajecten_delete_dialog_title(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get trajecten_delete_dialog_body =>
+      'The root goals stay; they are only no longer in this track.';
+
+  @override
+  String get trajecten_delete_dialog_confirm => 'Remove';
+
+  @override
+  String trajecten_delete_hasClasses(String name) {
+    return 'A class follows $name. Give it another track first.';
+  }
+
+  @override
+  String get trajecten_dialog_new_title => 'New track';
+
+  @override
+  String get trajecten_dialog_rename_title => 'Rename track';
+
+  @override
+  String get trajecten_dialog_name_label => 'Name';
+
+  @override
+  String get trajecten_dialog_cancel => 'Cancel';
+
+  @override
+  String get trajecten_dialog_save => 'Save';
+
+  @override
+  String get trajecten_validation_empty => 'Give the track a name.';
+
+  @override
+  String trajecten_validation_taken(String name) {
+    return 'There already is a track $name.';
+  }
+
+  @override
+  String trajecten_actionFailed(String error) {
     return 'That did not work: $error';
   }
 

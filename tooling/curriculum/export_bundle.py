@@ -1,6 +1,8 @@
 """Exports the live content to the bundle the stand-alone mode ships with
-(#265, part of #261): goals, lessons, modules, prompts, translations, the
-default settings and the question bank, as they are live.
+(#265, part of #261): goals, lessons, prompts, translations, the default
+settings, the trajecten and the question bank, as they are live. Not the
+`modules` of before #356: the trajecten took their place, and the app no
+longer reads them.
 
     python tooling/curriculum/export_bundle.py diff     # what would change
     python tooling/curriculum/export_bundle.py export   # write the bundle
@@ -21,8 +23,12 @@ field never leaves until someone adds it here. On top of that:
 
   - only the containers in `ALLOWED` are read; a container with student data
     (`STUDENT_CONTAINERS`) can never be one of them;
-  - `config`: only the doc `global`, and of it only `Model` and the
-    question-bank settings;
+  - `config`: only the docs in `CONFIG_DOCS`, each with its own list of
+    fields: `global` with only `Model` and the question-bank settings, and
+    `trajecten` (#355) with the trajecten (per traject only `id`, `name`
+    and `rootGoalIds`) and `defaultTrajectId`. A database without
+    `trajecten` exports none; the stand-alone app then follows every root
+    goal in `order`, and with it the bundle's default traject;
   - `questions`: only `status: active`, without `createdByUid`, the counters
     and the hide history;
   - no field whose name looks like a key, secret or password ever leaves,
@@ -44,8 +50,8 @@ A folder (`assets/curriculum/`) with one JSON file per container plus
           "containers": {"goals": {"file": "goals.json", "count": 12}, ...}
         }
 
-    <container>.json   (goals, content, modules, instructions, translations,
-                        config, questions)
+    <container>.json   (goals, content, instructions, translations, config,
+                        questions)
         {
           "container": "goals",
           "partitionKeyField": "type",
@@ -55,7 +61,7 @@ A folder (`assets/curriculum/`) with one JSON file per container plus
 Each doc is a Cosmos doc as the app writes it, minus what the allow-list
 drops and minus Cosmos' own `_rid`/`_etag`/`_ts`/... fields. A doc's
 partition key is `doc[partitionKeyField]`: `type` for goals, content,
-modules, instructions and config, `language` for translations, `subgoalId`
+instructions and config, `language` for translations, `subgoalId`
 for questions (as `kCosmosPartitionKeyFields` in
 `lib/core/local_cosmos_client.dart`). Docs are sorted by partition key,
 then id.
@@ -86,14 +92,14 @@ MANIFEST = "manifest.json"
 # The fields that may leave, per container. Everything else stays behind.
 ALLOWED: dict[str, frozenset[str]] = {
     # `GoalsService._docMap`, `LearningObjective.toMap` inside `objectives`.
+    # Not `moduleId`, which older goal docs still carry: nothing reads it
+    # since #356.
     "goals": frozenset({
         "id", "type", "title", "description", "parentId", "order", "optional",
-        "teachingTips", "allowChains", "objectives", "contentId", "moduleId",
+        "teachingTips", "allowChains", "objectives", "contentId",
     }),
     # `Content.toMap`: a lesson.
     "content": frozenset({"id", "type", "title", "body", "updatedAt"}),
-    # `Module.toMap`.
-    "modules": frozenset({"id", "type", "title", "order", "updatedAt"}),
     # `Instruction.toMap`: the prompts, one section per key.
     "instructions": frozenset({"id", "type", "sections", "updatedAt"}),
     # `Translation.toMap`, every language.
@@ -101,10 +107,11 @@ ALLOWED: dict[str, frozenset[str]] = {
         "id", "language", "kind", "refId", "title", "body", "description",
         "statement", "sourceHash", "updatedAt",
     }),
-    # `GlobalConfig.toMap`, only the doc `global`: the model and the
-    # question-bank settings. Not `MinimumVersion` or `TurnContentKeepUntil`:
-    # those are the school's.
-    "config": frozenset({"id", "type", "Model", "QuestionBankMinimum", "QuestionBankShare"}),
+    # Only the docs in `CONFIG_DOCS`, each with its own fields (`clean`).
+    "config": frozenset({
+        "id", "type", "Model", "QuestionBankMinimum", "QuestionBankShare",
+        "trajecten", "defaultTrajectId",
+    }),
     # `BankQuestion.toMap` without who got it first (`createdByUid`), the
     # counters (`askedCount`, `answeredCount`, `correctCount`, `lastAskedAt`,
     # `keyDisputedCount`, `keyDisputedAt`) and the hide history (`hiddenBy`,
@@ -116,12 +123,25 @@ ALLOWED: dict[str, frozenset[str]] = {
     }),
 }
 
+# The `config` docs that leave, and the fields of each.
+CONFIG_DOCS: dict[str, frozenset[str]] = {
+    # `GlobalConfig.toMap`: the model and the question-bank settings. Not
+    # `MinimumVersion` or `TurnContentKeepUntil`: those are the school's.
+    "global": frozenset({"id", "type", "Model", "QuestionBankMinimum", "QuestionBankShare"}),
+    # `TrajectList` (#355): which root goals each traject holds, and the
+    # default one. Not `updatedAt`: when the teacher last changed it is the
+    # school's.
+    "trajecten": frozenset({"id", "type", "trajecten", "defaultTrajectId"}),
+}
+
+# The fields of one traject in `trajecten` (`Traject.toMap`).
+TRAJECT_FIELDS: frozenset[str] = frozenset({"id", "name", "rootGoalIds"})
+
 # The partition-key field of each exported container (as the app's
 # `kCosmosPartitionKeyFields`).
 PARTITION_FIELD: dict[str, str] = {
     "goals": "type",
     "content": "type",
-    "modules": "type",
     "instructions": "type",
     "translations": "language",
     "config": "type",
@@ -138,7 +158,8 @@ STUDENT_CONTAINERS: frozenset[str] = frozenset({
 
 CONTAINERS: tuple[str, ...] = tuple(ALLOWED)
 
-if STUDENT_CONTAINERS & set(ALLOWED) or set(ALLOWED) != set(PARTITION_FIELD):
+if (STUDENT_CONTAINERS & set(ALLOWED) or set(ALLOWED) != set(PARTITION_FIELD)
+        or ALLOWED["config"] != frozenset().union(*CONFIG_DOCS.values())):
     raise SystemExit("export_bundle: the container lists do not add up")
 
 
@@ -189,10 +210,19 @@ def _check(value, where: str) -> None:
 
 
 def clean(container: str, doc: dict) -> dict:
-    """[doc] with only the fields that may leave [container]. A key-like
-    field name is never kept at the top, even when it is on the list."""
+    """[doc] with only the fields that may leave [container] — for a `config`
+    doc, only that doc's own (`CONFIG_DOCS`), and per traject only
+    `TRAJECT_FIELDS`. A key-like field name is never kept at the top, even
+    when it is on the list."""
     allowed = ALLOWED[container]
+    if container == "config":
+        allowed = allowed & CONFIG_DOCS.get(doc.get("id"), frozenset())
     out = {k: v for k, v in doc.items() if k in allowed and not _is_key_like(k)}
+    if isinstance(out.get("trajecten"), list):
+        out["trajecten"] = [
+            {k: v for k, v in t.items() if k in TRAJECT_FIELDS}
+            for t in out["trajecten"] if isinstance(t, dict)
+        ]
     _check(out, f"{container}/{doc.get('id')}")
     return out
 
@@ -221,15 +251,15 @@ def read_live(source) -> dict[str, list[dict]]:
     for container in CONTAINERS:
         assert container not in STUDENT_CONTAINERS
         if container == "config":
-            doc = source.read("config", "global", "config")
-            raw = [doc] if doc else []
+            # `trajecten` may not be there (#355): then it does not leave.
+            raw = [d for d in (source.read("config", i, "config") for i in CONFIG_DOCS) if d]
         elif container == "questions":
             raw = source.query("questions", "SELECT * FROM c WHERE c.status = 'active'")
         else:
             raw = source.query(container, "SELECT * FROM c")
         docs = []
         for doc in raw:
-            if container == "config" and doc.get("id") != "global":
+            if container == "config" and doc.get("id") not in CONFIG_DOCS:
                 continue
             # Checked here as well: the query is not the only gate.
             if container == "questions" and doc.get("status") != "active":
@@ -323,8 +353,6 @@ def _label(container: str, doc: dict) -> str:
         return f"goal {doc['id']}" + (f" ({title})" if title else "")
     if container == "content":
         return f"lesson {doc['id']}" + (f" ({title})" if title else "")
-    if container == "modules":
-        return f"module {doc['id']}"
     if container == "instructions":
         return f"instructions {doc['id']}"
     if container == "translations":

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/features/shell/shell_state.dart';
+import 'package:ai_tutor_python/features/trajecten/werktraject_picker.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/tutor/exercise_difficulty.dart';
 import 'package:ai_tutor_python/theme/app_theme.dart';
@@ -50,8 +51,12 @@ class TopBar extends ConsumerWidget {
                       ?current,
                     ],
                   ),
+                  // The teacher's pages that show the werktraject's root
+                  // goals have its picker in that place (#356).
                   child: inSession
                       ? const ModeSwitcher(key: ValueKey('modes'))
+                      : section.followsWerktraject
+                      ? const WerktrajectPicker(key: ValueKey('werktraject'))
                       : const SizedBox.shrink(),
                 ),
                 stats: const StatStrip(),

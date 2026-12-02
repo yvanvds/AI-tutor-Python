@@ -10,6 +10,7 @@ import 'package:ai_tutor_python/core/cosmos_paths.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
 import 'package:ai_tutor_python/services/goal/subtree_backup.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -444,6 +445,32 @@ void main() {
 
       final roots = await build().getRootGoalsOnce();
       expect(roots.map((g) => g.id).toList(), ['r1', 'r2']);
+    });
+
+    test('with a traject: its root goals in its order, without the others '
+        '(#355)', () async {
+      when(
+        () => container.query(
+          any<String>(),
+          parameters: any<Map<String, Object?>>(named: 'parameters'),
+          partitionKey: any<Object?>(named: 'partitionKey'),
+        ),
+      ).thenAnswer(
+        (_) async => <Map<String, dynamic>>[
+          {'id': 'r1', 'title': 'Root 1', 'order': 1000},
+          {'id': 'r2', 'title': 'Root 2', 'order': 2000},
+          {'id': 'r3', 'title': 'Root 3', 'order': 3000},
+        ],
+      );
+
+      final roots = await build().getRootGoalsOnce(
+        traject: const Traject(
+          id: 'examen',
+          name: 'Examencommissie',
+          rootGoalIds: ['r3', 'gone', 'r1'],
+        ),
+      );
+      expect(roots.map((g) => g.id).toList(), ['r3', 'r1']);
     });
   });
 

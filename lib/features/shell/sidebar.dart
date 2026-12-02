@@ -13,9 +13,10 @@ const double sidebarWidth = 72;
 /// 48 until #185: the Questions entry took the one entry of slack #156 had
 /// put back, and 44 — with the logo's gaps below trimmed — bought it back.
 /// 44 until #218: the Classes entry took that slack in turn, and 40 buys it
-/// back again. The entry stays square: its highlight is inset to the same
+/// back again. 40 until #356: the Tracks entry took it once more, and 38
+/// buys it back. The entry stays square: its highlight is inset to the same
 /// width across as it is tall.
-const double _itemHeight = 40;
+const double _itemHeight = 38;
 const double _itemMargin = 1;
 
 /// The highlight's inset from the rail's edges, so it is as wide as it is
@@ -54,6 +55,8 @@ class Sidebar extends ConsumerWidget {
 
   static const _teacherSections = [
     Section.goals,
+    // Next to the goals it puts together (#356).
+    Section.trajecten,
     Section.lessonContent,
     // Next to the lesson content: the questions asked about it (#185).
     Section.questions,
@@ -180,6 +183,8 @@ class Sidebar extends ConsumerWidget {
         return Icons.workspace_premium_outlined;
       case Section.goals:
         return Icons.flag_outlined;
+      case Section.trajecten:
+        return Icons.route_outlined;
       case Section.lessonContent:
         return Icons.menu_book_outlined;
       case Section.questions:

@@ -75,7 +75,6 @@ Map<String, dynamic> goalDoc({
   'allowChains': false,
   'objectives': objectives,
   'contentId': contentId,
-  'moduleId': 'python-basics',
 };
 
 Map<String, dynamic> objective(String id, String statement) => {
@@ -91,15 +90,6 @@ Map<String, dynamic> objective(String id, String statement) => {
 /// conductor targets it and the explain view renders it.
 Map<String, InMemoryCosmos> seedCosmos(AccountIdentity who) => {
   'accounts': InMemoryCosmos([accountDoc(who)]),
-  'modules': InMemoryCosmos([
-    {
-      'id': 'python-basics',
-      'type': 'module',
-      'title': 'Python basics',
-      'order': 0,
-      'updatedAt': '2026-05-01T10:00:00Z',
-    },
-  ]),
   'goals': InMemoryCosmos([
     goalDoc(id: 'r1', title: 'Basics'),
     goalDoc(

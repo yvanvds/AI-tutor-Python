@@ -3,6 +3,8 @@
 // the one-click add for class names that are on accounts but not in the
 // list, delete only for an empty class, rename moving the students along,
 // and a class's lessons — weekday from a list, times from the time picker.
+// Since #356 a class also follows a traject, chosen from a list next to its
+// lessons.
 
 import 'package:ai_tutor_python/features/classes/classes_page.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
@@ -58,6 +60,7 @@ void main() {
   Future<void> mount(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    List<Map<String, dynamic>> moreConfig = const [],
   }) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
@@ -69,7 +72,7 @@ void main() {
         _account('a3', '6WEWI'),
         _account('a4', ''),
       ]),
-      'config': InMemoryCosmos([_global, _classesDoc()]),
+      'config': InMemoryCosmos([_global, _classesDoc(), ...moreConfig]),
     })..install();
     await tester.pumpWidget(
       ProviderScope(
@@ -288,6 +291,68 @@ void main() {
     expect(storedLessons('6EWI'), [
       {'weekday': 5, 'start': '10:00', 'end': '11:40'},
     ]);
+  });
+
+  testWidgets('choosing a traject writes trajectId on that class and leaves '
+      'the rest of config/classes as it was (#356)', (tester) async {
+    final classes = _classesDoc();
+    // A field of a later build, on the doc and on a class: kept.
+    classes['note'] = 'kept';
+    ((classes['classes'] as List)[1] as Map)['colour'] = 'blue';
+    final trajecten = {
+      'id': 'trajecten',
+      'type': 'config',
+      'defaultTrajectId': 'standaard',
+      'trajecten': [
+        {
+          'id': 'standaard',
+          'name': 'Standaard',
+          'rootGoalIds': ['a'],
+        },
+        {
+          'id': 'examen',
+          'name': 'Examencommissie',
+          'rootGoalIds': ['b'],
+        },
+      ],
+    };
+    await mount(tester, moreConfig: [trajecten]);
+    cosmos['config'].upsert(classes);
+    await tester.pump(const Duration(seconds: 6));
+    await settle(tester);
+    await select(tester, '6EWI');
+
+    // No trajectId yet: the default traject.
+    expect(find.text('Standaard (default)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('class-traject')));
+    await settle(tester);
+    await tester.tap(find.text('Examencommissie').last);
+    await settle(tester);
+
+    expect(storedClasses(), [
+      {'name': '5A', 'lessons': [], 'colour': 'blue'},
+      {
+        'name': '6EWI',
+        'lessons': [
+          {'weekday': 2, 'start': '10:50', 'end': '11:40'},
+        ],
+        'trajectId': 'examen',
+      },
+    ]);
+    expect(cosmos['config']['classes']!['note'], 'kept');
+    expect(cosmos['config']['global'], _global);
+    expect(cosmos['config']['trajecten'], trajecten);
+
+    // Back on the default traject: no trajectId, as a class that never had
+    // one.
+    await tester.tap(find.byKey(const Key('class-traject')));
+    await settle(tester);
+    await tester.tap(find.text('Standaard (default)').last);
+    await settle(tester);
+    expect(
+      storedClasses().firstWhere((c) => c['name'] == '6EWI'),
+      isNot(contains('trajectId')),
+    );
   });
 
   testWidgets('in Dutch the weekdays and counts are Dutch', (tester) async {

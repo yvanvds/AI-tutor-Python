@@ -6,6 +6,7 @@ import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
 import 'package:ai_tutor_python/services/goal/subtree_backup.dart';
+import 'package:ai_tutor_python/services/traject/traject.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -48,16 +49,28 @@ class GoalsService {
 
   Future<Goal?> getGoalOnce(String id) => safeCosmos(() => _fetchGoal(id));
 
-  Future<List<Goal>> getRootGoalsOnce() => safeCosmos(_fetchRoots);
+  /// The root goals of [traject] in its order (#355), or — without one —
+  /// every root goal in `order` ([trajectRoots]). The conductor and the
+  /// instruction generator ask it with the student's traject
+  /// (`student_traject.dart`).
+  Future<List<Goal>> getRootGoalsOnce({Traject? traject}) async {
+    // Every root goal comes back in `order` already.
+    final roots = await safeCosmos(_fetchRoots);
+    return traject == null ? roots : traject.rootsIn(roots);
+  }
 
   Future<List<Goal>> getAllGoalsOnce() => safeCosmos(_fetchAll);
 
   // --- CREATE --------------------------------------------------------------
 
-  Future<void> createRoot(String title) async {
+  /// Makes a root goal called [title] after the last one by `order`, and
+  /// returns its id: a teacher working on a traject puts it at the end of
+  /// that traject (#356).
+  Future<String> createRoot(String title) async {
     final next = await _nextOrder(parentId: null);
     final goal = Goal(id: _uuid.v4(), title: title, order: next);
     await safeCosmos(() => _container.create(_docMap(goal), partitionKey: _pk));
+    return goal.id;
   }
 
   Future<void> createChild(String parentId, String title) async {
@@ -82,7 +95,6 @@ class GoalsService {
     bool allowChains = false,
     List<Map<String, dynamic>> objectives = const [],
     String? contentId,
-    String moduleId = '',
     String? kind,
   }) async {
     final goal = Goal(
@@ -98,7 +110,6 @@ class GoalsService {
           .map(LearningObjective.fromMap)
           .toList(growable: false),
       contentId: contentId,
-      moduleId: moduleId,
       kind: kind,
     );
     await safeCosmos(() => _container.create(_docMap(goal), partitionKey: _pk));
@@ -126,7 +137,6 @@ class GoalsService {
     bool allowChains = false,
     List<Map<String, dynamic>> objectives = const [],
     String? contentId,
-    String moduleId = '',
     String? kind,
   }) async {
     String? finalContentId = contentId;
@@ -162,7 +172,6 @@ class GoalsService {
           .map(LearningObjective.fromMap)
           .toList(growable: false),
       contentId: finalContentId,
-      moduleId: moduleId,
       kind: finalKind,
     );
     await safeCosmos(() => _container.upsert(_docMap(goal), partitionKey: _pk));
@@ -240,29 +249,6 @@ class GoalsService {
   Future<void> setContentId(String id, String? contentId) =>
       _patch(id, {'contentId': contentId});
 
-  Future<void> setModuleId(String id, String moduleId) =>
-      _patch(id, {'moduleId': moduleId});
-
-  /// Idempotent backfill: any goal whose `moduleId` is empty/missing gets
-  /// [defaultModuleId]. All goals share the `/type = "goal"` partition, so
-  /// the writes go through a single transactional batch.
-  Future<int> backfillModuleIds(String defaultModuleId) async {
-    final all = await safeCosmos(_fetchAll);
-    final ops = <BatchOperation>[];
-    for (final g in all) {
-      if (g.moduleId.isNotEmpty) continue;
-      final doc = await safeCosmos(
-        () => _container.read(g.id, partitionKey: _pk),
-      );
-      if (doc == null) continue;
-      doc['moduleId'] = defaultModuleId;
-      ops.add(BatchOperation.upsert(doc));
-    }
-    if (ops.isEmpty) return 0;
-    await safeCosmos(() => _container.executeBatch(ops, partitionKey: _pk));
-    return ops.length;
-  }
-
   Future<void> reparent(String id, String? newParentId) async {
     final next = await _nextOrder(parentId: newParentId);
     await _patch(id, {'parentId': newParentId, 'order': next});
@@ -303,7 +289,6 @@ class GoalsService {
           'allowChains': g.allowChains,
           'objectives': g.objectives.map((o) => o.toMap()).toList(),
           'contentId': g.contentId,
-          'moduleId': g.moduleId,
           if (g.kind != null) 'kind': g.kind,
         },
       ));
@@ -416,7 +401,6 @@ class GoalsService {
     'allowChains': goal.allowChains,
     'objectives': goal.objectives.map((o) => o.toMap()).toList(),
     'contentId': goal.contentId,
-    'moduleId': goal.moduleId,
     if (goal.kind != null) 'kind': goal.kind,
   };
 

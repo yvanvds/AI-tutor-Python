@@ -25,7 +25,7 @@ import 'package:ai_tutor_python/services/goal/goal_selection_notifier.dart';
 import 'package:ai_tutor_python/services/goal/goals_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
 import 'package:ai_tutor_python/services/translation/translation_service.dart';
-import 'package:ai_tutor_python/services/module/module_service.dart';
+import 'package:ai_tutor_python/services/traject/student_traject.dart';
 import 'package:ai_tutor_python/widgets/lesson_document.dart';
 import 'package:ai_tutor_python/widgets/lesson_html_view.dart';
 import 'package:flutter/material.dart';
@@ -89,7 +89,6 @@ void main() {
   late FakeLessonCodeRunner runner;
   late InMemoryCosmos goals;
   late InMemoryCosmos content;
-  late InMemoryCosmos modules;
 
   final root = Goal(id: 'r1', title: 'Basics', order: 1000);
   final child = Goal(
@@ -115,26 +114,17 @@ void main() {
     content = InMemoryCosmos([
       {'id': 's1', 'type': 'content', 'title': 'Print', 'body': _lessonBody},
     ]);
-    modules = InMemoryCosmos([
-      {
-        'id': 'python-basics',
-        'type': 'module',
-        'title': 'Python basics',
-        'order': 0,
-      },
-    ]);
   });
 
   List<Override> overrides() => [
     goalSelectionProvider.overrideWith(() => _PresetSelection(root, child)),
+    // Every root goal by `order` (#355).
+    studentTrajectProvider.overrideWith((ref) async => null),
     goalsServiceProvider.overrideWithValue(
       GoalsService(container: goals.container),
     ),
     contentServiceProvider.overrideWith(
       () => ContentService(container: content.container),
-    ),
-    moduleServiceProvider.overrideWith(
-      () => ModuleService(container: modules.container),
     ),
     lessonCodeRunnerProvider.overrideWithValue(runner),
     // The theory page reads lessons in the app language (#207): English,

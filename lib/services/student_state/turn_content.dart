@@ -8,10 +8,18 @@
 // dropped one did not count, and where the student was. Kept until the end
 // of the school year (`ttl`, see `KeepUntil`), then Cosmos removes it.
 //
+// A code question's data files (#357) go with the question, and the files
+// the runs left behind that went to the grader with the code
+// (`written_files`) with the answer (#359): the data the student worked on.
+// Both bounded as #357 bounds them (`QuestionFile`: at most 3 files of at
+// most 4 KB each), and left out when there are none — the shape of a doc
+// without them is what it was before.
+//
 // Deliberately not in it: the full prompts (the instructions are in
 // `instructions`) and the model's raw output.
 
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 
 /// The question the graded answer was to, as the student saw it. For a
 /// follow-up, the follow-up question.
@@ -22,6 +30,7 @@ class TurnContentQuestion {
     this.options,
     this.correctOption,
     this.questionId,
+    this.files = const [],
   });
 
   /// The question's text (the reply's `<TEXT>`), or the follow-up question.
@@ -40,22 +49,37 @@ class TurnContentQuestion {
   /// The question's bank id (#185), as on the turn record.
   final String? questionId;
 
+  /// The data files a code question came with (#357), as the student saw
+  /// them above the editor; none for most.
+  final List<QuestionFile> files;
+
   Map<String, dynamic> toJson() => {
     'text': text,
     if (code != null && code!.isNotEmpty) 'code': code,
     if (options != null) 'options': options,
     if (correctOption != null) 'correctOption': correctOption,
     if (questionId != null) 'questionId': questionId,
+    'files': ?questionFilesJson(files),
   };
 }
 
 /// What the student handed in: code, a picked option, or text.
 class TurnContentAnswer {
-  const TurnContentAnswer({this.code, this.picked, this.text});
+  const TurnContentAnswer({
+    this.code,
+    this.picked,
+    this.text,
+    this.writtenFiles = const [],
+  });
 
   /// The code submitted from the editor: the answer to a code exercise, or
   /// to a follow-up the student answered there (#349).
   final String? code;
+
+  /// The files the runs of the exercise left in its folder that went to the
+  /// grader with [code] (`written_files`, #357): written by the code, or a
+  /// data file it changed. Only with a code exercise's answer.
+  final List<QuestionFile> writtenFiles;
 
   /// The option picked on a multiple-choice question.
   final String? picked;
@@ -68,6 +92,7 @@ class TurnContentAnswer {
     if (code != null) 'code': code,
     if (picked != null) 'picked': picked,
     if (text != null) 'text': text,
+    'writtenFiles': ?questionFilesJson(writtenFiles),
   };
 }
 
