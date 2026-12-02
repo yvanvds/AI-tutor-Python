@@ -3676,6 +3676,365 @@ class LoweredBars352Test(unittest.TestCase):
         self.assertEqual(evaluate.lowered_bars(GOALS, bars, self.mastered(_RECALL), {"sg-a", "sg-b"}), [])
 
 
+# #351: `--uitgesloten --regels 1.1` replays by build too. A class of three
+# made-up students on builds from before 1.1 and after. Their docs are what
+# the app keeps since the rewrite with 1.1 at its release (09-11), which
+# knows no marking: α, β, the positive at calibration and the counts of
+# 1.1, the higher level of 1.1 and by build (`_kept_level`), the earliest
+# stamp of the two.
+#
+# Hanne: on 10-14 a build from before #276 (2.11.0) raised write_a2 to
+# `hard` from a question on fix_a3; 1.1 raises only the target. On 11-23 a
+# marked answer on write_a2 at hard. Without it 1.1 has no level on
+# write_a2, by build still `hard`: earned without a marked answer (#168).
+#
+# Lars: recall_a1 right at medium, then on 2.11.0 a marked question on
+# fix_a3 whose grader named recall_a1 at hard: by build that raised
+# recall_a1 to `hard`; 1.1, which raises the target only, did not see it.
+#
+# Sven: three right answers on recall_a1 at medium on 2.12.0, asked under
+# his calibration (no positive at calibration, no forgetting), then on
+# 11-23 a marked one at medium and his own at hard. By build he stamps on
+# his own answer with or without the marked one; 1.1 forgets the old ones
+# and stamps there only with it.
+KLAS_BEIDE = "6BEIDE"
+ACCOUNTS += [
+    {"uid": uid, "firstName": first, "lastName": last, "className": KLAS_BEIDE,
+     "updatedAt": "2026-11-23T09:20:05Z", "calibration": {"difficulty": "hard"}}
+    for uid, first, last in (("u-hanne", "Hanne", "Hoog"), ("u-lars", "Lars", "Laag"), ("u-sven", "Sven", "Stempel"))
+]
+_BUILD_11 = {"clientVersion": "2.11.0+28", "questionType": "completeCodeQuestion"}
+_RULES_11 = rules.Variant(as_11=True)
+
+
+def _sg_a_turn(uid: str, at: str, lo: str, signals: list[dict], build: dict, mark: dict | None = None,
+               **extra) -> dict:
+    """An open question on an LO of sg-a, with the etag Cosmos hands out;
+    [mark] marks it."""
+    t = _turn(at, "sg-a", lo, uid=uid, loSignals=signals, **{**build, **extra})
+    t["_etag"] = f'"etag-{uid}-{t["id"]}"'
+    if mark is not None:
+        t["excluded"] = mark
+    return t
+
+
+TURNS["u-hanne"] = [
+    _sg_a_turn("u-hanne", "2026-10-14T09:00:00.000Z", "fix_a3", [_sig("sg-a", "fix_a3"), _sig("sg-a", "write_a2")],
+               _BUILD_11, **_HARD),
+    _sg_a_turn("u-hanne", "2026-11-23T09:10:00.000Z", "write_a2", [_sig("sg-a", "write_a2")], _BUILD_16, _MARK,
+               **_HARD),
+]
+TURNS["u-lars"] = [
+    _sg_a_turn("u-lars", "2026-10-14T09:00:00.000Z", "recall_a1", [_sig("sg-a", "recall_a1")], _BUILD_11),
+    _sg_a_turn("u-lars", "2026-10-14T09:05:00.000Z", "fix_a3", [_sig("sg-a", "fix_a3"), _sig("sg-a", "recall_a1", "weak")],
+               _BUILD_11, _MARK, **_HARD),
+]
+_UNDER_CALIBRATION = {"calibrationBefore": "hard"}
+TURNS["u-sven"] = [
+    *[_sg_a_turn("u-sven", f"2026-10-14T09:0{m}:00.000Z", "recall_a1", [_sig("sg-a", "recall_a1")], _BUILD_12,
+                 **_UNDER_CALIBRATION) for m in range(3)],
+    _sg_a_turn("u-sven", "2026-11-23T09:10:00.000Z", "recall_a1", [_sig("sg-a", "recall_a1")], _BUILD_16, _MARK,
+               **_UNDER_CALIBRATION),
+    _sg_a_turn("u-sven", "2026-11-23T09:20:00.000Z", "recall_a1", [_sig("sg-a", "recall_a1", "moderate")], _BUILD_16,
+               **_HARD),
+]
+_SVEN_STAMP = dt.datetime(2026, 11, 23, 9, 20, tzinfo=dt.timezone.utc)
+
+
+def _as_the_app_keeps(uid: str) -> dict[tuple[str, str], dict]:
+    eleven = rules.replay(TURNS[uid], GOALS, variant=_RULES_11, skip_excluded=False)
+    by_build = rules.replay(TURNS[uid], GOALS, skip_excluded=False)
+    docs = {}
+    for key, s in eleven.items():
+        b = by_build[key]
+        stamp = min((at for at in (s.first_mastered_at, b.first_mastered_at) if at is not None), default=None)
+        kept = dataclasses.replace(s, ratchet=evaluate._kept_level(s, b), first_mastered_at=stamp)
+        doc = _as_the_app_wrote(uid, key, kept)
+        doc.update(ownQuestions=s.own_questions, ownQuestionsRight=s.own_right, ownQuestionsRightNonMcq=s.own_right_open)
+        docs[key] = doc
+    return docs
+
+
+class _TwoRuleSetsTest(_CommandTest):
+    KLAS = KLAS_BEIDE
+    UIDS = ("u-hanne", "u-lars", "u-sven")
+
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch.object(evaluate, "_now", lambda: _MILA_NOW)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.stored = {uid: self.keeps(uid) for uid in self.UIDS}
+        self.cosmos.beliefs = lambda uid: {k: dict(v) for k, v in self.stored.get(uid, {}).items()}
+
+    def keeps(self, uid: str) -> dict[tuple[str, str], dict]:
+        return _as_the_app_keeps(uid)
+
+    def run_lowering(self, *extra: str) -> str:
+        return self.run_cli("replay-beliefs", "--klas", self.KLAS, "--uitgesloten", *extra)
+
+    def written(self) -> dict[tuple[str, str, str], dict]:
+        return {(doc["uid"], doc["subgoalId"], doc["loId"]): doc for coll, doc, _, _ in self.cosmos.upserts
+                if coll == "lo_beliefs"}
+
+    def take_written(self) -> None:
+        """The docs as the run left them, for the next run."""
+        for (uid, sg, lo), doc in self.written().items():
+            self.stored[uid][(sg, lo)] = doc
+        self.cosmos.upserts.clear()
+
+    def row(self, stdout: str, name: str, columns: int) -> list[str]:
+        line = next(line for line in stdout.splitlines() if line.startswith(name))
+        return line.split()[-columns:]
+
+
+class ReplayBeliefsBothRules351Test(_TwoRuleSetsTest):
+    """`replay-beliefs --uitgesloten --regels 1.1` (#351) decides on the
+    replay with 1.1 and the one by build, with and without the marked
+    oefeningen: the level goes to the one `validate` keeps without them
+    (`_kept_level`), and a stamp a replay without them still gives stays."""
+
+    def apply(self) -> str:
+        return self.run_lowering("--regels", "1.1", "--apply")
+
+    def test_a_level_an_old_build_raised_from_the_side_without_a_marked_answer_stays(self):
+        key = ("sg-a", "write_a2")
+        without = rules.replay(TURNS["u-hanne"], GOALS, variant=_RULES_11)[key]
+        by_build = rules.replay(TURNS["u-hanne"], GOALS)[key]
+        self.assertEqual((without.ratchet, by_build.ratchet, self.stored["u-hanne"][key]["highestPositiveDifficulty"]),
+                         (None, "hard", "hard"))
+
+        self.apply()
+        # The marked answer comes off α, β and the counts; the level stays.
+        doc = self.written()[("u-hanne", *key)]
+        self.assertEqual(doc["highestPositiveDifficulty"], "hard")
+        self.assertEqual((doc["ownQuestions"], doc["ownQuestionsRight"]), (0, 0))
+
+    def test_a_level_a_marked_oefening_of_an_old_build_gave_comes_down(self):
+        key = ("sg-a", "recall_a1")
+        marked = lambda **kw: rules.replay(TURNS["u-lars"], GOALS, skip_excluded=False, **kw)[key].ratchet  # noqa: E731
+        # 1.1 did not see it: only by build did the marked side signal raise it.
+        self.assertEqual((marked(variant=_RULES_11), marked()), ("medium", "hard"))
+        self.assertEqual(self.stored["u-lars"][key]["highestPositiveDifficulty"], "hard")
+
+        self.apply()
+        self.assertEqual(self.written()[("u-lars", *key)]["highestPositiveDifficulty"], "medium")
+
+    def test_a_stamp_only_the_replay_by_build_without_them_gives_stays(self):
+        key = ("sg-a", "recall_a1")
+        without = lambda **kw: rules.replay(TURNS["u-sven"], GOALS, **kw)[key].first_mastered_at  # noqa: E731
+        self.assertEqual((without(variant=_RULES_11), without()), (None, _SVEN_STAMP))
+        self.assertEqual(
+            rules.replay(TURNS["u-sven"], GOALS, variant=_RULES_11, skip_excluded=False)[key].first_mastered_at,
+            _SVEN_STAMP)
+        stamp = self.stored["u-sven"][key]["firstMasteredAt"]
+
+        self.apply()
+        # The marked answer comes off α, β and the counts; the stamp stays.
+        doc = self.written()[("u-sven", *key)]
+        self.assertEqual(doc["firstMasteredAt"], stamp)
+        self.assertEqual((doc["ownQuestions"], doc["ownQuestionsRight"]), (4, 4))
+
+    def test_the_dry_run_counts_what_the_two_rule_sets_lower(self):
+        stdout = self.run_lowering("--regels", "1.1")
+        # docs · marked · differ · to write · stamp gone · later · level lower · α/β · calibration · counts
+        rows = {name: self.row(stdout, name, 11) for name in ("Hanne Hoog", "Lars Laag", "Sven Stempel")}
+        self.assertEqual(rows["Hanne Hoog"], ["2", "1", "1", "1", "0", "0", "0", "1", "1", "1", "2.16.0+33"])
+        self.assertEqual(rows["Lars Laag"], ["2", "1", "2", "2", "0", "0", "2", "2", "1", "1", "2.11.0+28"])
+        self.assertEqual(rows["Sven Stempel"], ["1", "1", "1", "1", "0", "0", "0", "1", "0", "1", "2.16.0+33"])
+        self.assertIn("met de regels van 1.1 en met die per build, zoals de app rekende (#351)", stdout)
+        self.assertEqual(self.cosmos.upserts, [])
+
+    def test_a_second_run_has_nothing_to_write_and_validate_keeps_every_level(self):
+        self.apply()
+        self.take_written()
+        again = self.run_lowering("--regels", "1.1")
+        self.assertIn("te schrijven: 0 documenten", again)
+        after = self.run_cli("validate", "--klas", KLAS_BEIDE, "--regels", "1.1")
+        for name in ("Hanne Hoog", "Lars Laag", "Sven Stempel"):
+            # compared · |d mean| > 0.01 · highest level different
+            self.assertEqual(self.row(after, name, 4)[1:3], ["0", "0"], name)
+
+    def test_without_the_flag_the_replay_by_build_decides_alone(self):
+        self.run_lowering("--apply")
+        written = self.written()
+        self.assertEqual(written[("u-hanne", "sg-a", "write_a2")]["highestPositiveDifficulty"], "hard")
+        self.assertEqual(written[("u-lars", "sg-a", "recall_a1")]["highestPositiveDifficulty"], "medium")
+        self.assertEqual(written[("u-sven", "sg-a", "recall_a1")]["firstMasteredAt"],
+                         self.stored["u-sven"][("sg-a", "recall_a1")]["firstMasteredAt"])
+
+
+class LoweredBelief351Test(unittest.TestCase):
+    """`marking_differs` and `lowered_belief` with the pair by build (#351),
+    on states built by hand: α and β of the doc are those of the replay
+    without, so only the stamp and the level can move."""
+
+    AT = dt.datetime(2026, 11, 23, 9, 10, tzinfo=dt.timezone.utc)
+
+    def state(self, ratchet: str | None = None, stamp: dt.datetime | None = None,
+              marked: bool = False) -> rules.LoState:
+        return rules.LoState(alpha=3.0, beta=1.0, last_at=self.AT, ratchet=ratchet, first_mastered_at=stamp,
+                             first_excluded_at=self.AT if marked else None)
+
+    def doc(self, **fields) -> dict:
+        return _belief_doc("u-x", ("sg-a", "recall_a1"), 3.0, 1.0, lastUpdatedAt=evaluate._app_iso(self.AT), **fields)
+
+    def lowered(self, doc: dict, marked: tuple, without: tuple) -> dict:
+        """[marked] and [without]: the state with `--regels`, then by build."""
+        return evaluate.lowered_belief(doc, marked[0], without[0], (marked[1], without[1]))
+
+    def test_an_lo_differs_where_only_the_pair_by_build_does(self):
+        same = (self.state("medium", marked=True), self.state("medium"))
+        by_build = (self.state("hard", marked=True), self.state("medium"))
+        self.assertFalse(evaluate.marking_differs(*same))
+        self.assertTrue(evaluate.marking_differs(*same, by_build))
+        self.assertFalse(evaluate.marking_differs(*same, same))
+
+    def test_the_level_goes_down_to_the_one_validate_keeps_without_them(self):
+        level = lambda doc, marked, without: self.lowered(  # noqa: E731
+            self.doc(highestPositiveDifficulty=doc), tuple(self.state(r, marked=True) for r in marked),
+            tuple(self.state(r) for r in without)).get("highestPositiveDifficulty")
+        # 1.1 never saw it; by build the marked oefening gave it.
+        self.assertEqual(level("hard", ("medium", "hard"), (None, "medium")), "medium")
+        # By build it was earned without them: it stays.
+        self.assertEqual(level("hard", ("hard", "hard"), (None, "hard")), "hard")
+        # Neither replay without them has a level: it goes.
+        self.assertIsNone(level("medium", (None, "hard"), (None, None)))
+        # Never up, and a level no replay with them reaches is not theirs.
+        self.assertEqual(level("easy", ("hard", "hard"), ("medium", "medium")), "easy")
+        self.assertEqual(level("hard", ("medium", "medium"), ("easy", "easy")), "hard")
+
+    def test_a_stamp_stays_moves_to_the_earliest_later_one_or_goes(self):
+        hour = dt.timedelta(hours=1)
+        doc = self.doc(firstMasteredAt=evaluate._app_iso(self.AT + dt.timedelta(seconds=1)))
+        marked = (self.state(stamp=self.AT, marked=True), self.state(stamp=self.AT, marked=True))
+        stamp = lambda r, b: self.lowered(  # noqa: E731
+            doc, marked, (self.state(stamp=r), self.state(stamp=b))).get("firstMasteredAt")
+        self.assertEqual(stamp(None, self.AT - hour), doc["firstMasteredAt"])
+        self.assertEqual(stamp(self.AT + 2 * hour, self.AT + hour), evaluate._app_iso(self.AT + hour))
+        self.assertEqual(stamp(self.AT + 2 * hour, None), evaluate._app_iso(self.AT + 2 * hour))
+        self.assertIsNone(stamp(None, None))
+
+
+# #351: a second run of `--uitgesloten` has nothing to write. A made-up
+# student on 2.16.0 (the mastery guard of #311). recall_a1 right at hard in
+# the lesson, then right from the side of a question on write_a2: over the
+# bar, but one right own question, so no stamp. A marked right answer on
+# recall_a1 makes it two: it stamps there. Then a weak side signal. With the
+# stamp on the doc the app guards it there (#327): forgetting would take it
+# under the bar, so the weight is added without. Without the marked answer
+# there is no stamp, and nothing to guard on.
+KLAS_WACHT = "6WACHT"
+ACCOUNTS += [
+    {"uid": "u-ward", "firstName": "Ward", "lastName": "Wacht", "className": KLAS_WACHT,
+     "updatedAt": "2026-11-23T09:20:05Z", "calibration": {"difficulty": "medium"}},
+]
+TURNS["u-ward"] = [
+    _sg_a_turn("u-ward", "2026-11-23T09:00:00.000Z", "recall_a1", [_sig("sg-a", "recall_a1")], _BUILD_16,
+               difficulty="hard", provenance="supervised"),
+    _sg_a_turn("u-ward", "2026-11-23T09:05:00.000Z", "write_a2", [_sig("sg-a", "write_a2"), _sig("sg-a", "recall_a1")],
+               _BUILD_16),
+    _sg_a_turn("u-ward", "2026-11-23T09:10:00.000Z", "recall_a1", [_sig("sg-a", "recall_a1")], _BUILD_16, _MARK),
+    _sg_a_turn("u-ward", "2026-11-23T09:20:00.000Z", "write_a2",
+               [_sig("sg-a", "write_a2"), _sig("sg-a", "recall_a1", "weak")], _BUILD_16),
+]
+_WARD_KEY = ("sg-a", "recall_a1")
+_WARD_MARKED = dt.datetime(2026, 11, 23, 9, 10, tzinfo=dt.timezone.utc)
+
+
+def _ward_as_the_app_wrote() -> dict[tuple[str, str], dict]:
+    docs = {}
+    for key, s in rules.replay(TURNS["u-ward"], GOALS, skip_excluded=False).items():
+        doc = _as_the_app_wrote("u-ward", key, s)
+        doc.update(ownQuestions=s.own_questions, ownQuestionsRight=s.own_right, ownQuestionsRightNonMcq=s.own_right_open)
+        docs[key] = doc
+    return docs
+
+
+class ReplayBeliefsSecondRun351Test(_TwoRuleSetsTest):
+    """A second run of `replay-beliefs --uitgesloten` has nothing to write
+    (#351). The replays with the marked oefeningen read the stamps the app
+    read, a stamp an earlier run took away included; the replays without
+    them the stamps the rewrite leaves, as `validate` reads them after."""
+
+    KLAS = KLAS_WACHT
+    UIDS = ("u-ward",)
+
+    def keeps(self, uid: str) -> dict[tuple[str, str], dict]:
+        return _ward_as_the_app_wrote()
+
+    def test_the_premise_the_stamp_on_the_doc_guards_the_replay_without(self):
+        stamp = evaluate.doc_stamps(self.stored["u-ward"])
+        self.assertEqual(stamp, {_WARD_KEY: _WARD_MARKED + dt.timedelta(seconds=1)})
+        guarded = rules.replay(TURNS["u-ward"], GOALS, stamps=stamp)[_WARD_KEY]
+        free = rules.replay(TURNS["u-ward"], GOALS)[_WARD_KEY]
+        self.assertIsNone(free.first_mastered_at)
+        self.assertGreater(guarded.alpha, free.alpha + 1)
+
+    def test_the_stamp_goes_and_alpha_beta_are_the_replay_without_it(self):
+        self.run_lowering("--apply")
+        doc = self.written()[("u-ward", *_WARD_KEY)]
+        self.assertNotIn("firstMasteredAt", doc)
+        self.assertIsNone(evaluate.app_stamp(doc))
+        free = rules.replay(TURNS["u-ward"], GOALS)[_WARD_KEY]
+        self.assertEqual((doc["alpha"], doc["beta"]), rules.decayed(free, rules.parse_at(doc["lastUpdatedAt"])))
+
+    def test_a_second_run_has_nothing_to_write_and_validate_matches(self):
+        for flags in ((), ("--regels", "1.1")):
+            with self.subTest(flags=flags):
+                self.stored = {"u-ward": _ward_as_the_app_wrote()}
+                self.cosmos.upserts.clear()
+                self.run_lowering(*flags, "--apply")
+                self.assertEqual(len(self.written()), 1)
+                self.take_written()
+                again = self.run_lowering(*flags)
+                self.assertIn("te schrijven: 0 documenten", again)
+                # docs · compared · |d mean| > 0.01 · highest level different · last build
+                self.assertEqual(self.row(self.run_cli("validate", "--klas", KLAS_WACHT, *flags), "Ward Wacht", 5),
+                                 ["2", "2", "0", "0", "2.16.0+33"])
+
+    def test_the_replay_with_them_reads_the_stamp_an_earlier_run_took(self):
+        self.run_lowering("--apply")
+        self.take_written()
+        after = self.stored["u-ward"]
+        self.assertEqual(evaluate.doc_stamps(after), {})
+        turns = self.cosmos.turns("u-ward")
+        marked = rules.replay(turns, GOALS, skip_excluded=False)
+        self.assertEqual(evaluate.marked_stamps(turns, after, [marked]), {_WARD_KEY: _WARD_MARKED})
+
+
+class LoweringRounds351Test(_MilaTest):
+    """An LO whose stamp has not settled after `LOWERING_ROUNDS` replays
+    is not rewritten, and the dry run names it (#351); the LOs that did
+    settle are. Mila needs two rounds: recall_a1 loses its stamp and fix_a3
+    gets a later one, so the replays without read other stamps the second
+    time. write_a2 keeps its stamp from before the marked oefeningen."""
+
+    def plan(self) -> tuple:
+        return evaluate.lowering_plan(TURNS["u-mila"], GOALS, MILA_STORED, rules.CURRENT)
+
+    def test_two_rounds_settle_it(self):
+        differ, planned, unsettled = self.plan()
+        self.assertEqual((sorted(lo for _, lo in planned), unsettled), (["fix_a3", "recall_a1", "write_a2"], []))
+
+    def test_one_round_leaves_the_moving_stamps_unwritten_and_names_them(self):
+        with mock.patch.object(evaluate, "LOWERING_ROUNDS", 1):
+            differ, planned, unsettled = self.plan()
+            self.assertEqual(unsettled, [_FIX, _RECALL])
+            self.assertEqual(sorted(lo for _, lo in planned), ["write_a2"])
+            self.assertEqual(len(differ), 3)
+
+            dry = self.run_cli("replay-beliefs", "--klas", KLAS_MARKEER, "--uitgesloten")
+            self.assertIn("let op: na 1 herspeling(en) zonder de gemarkeerde oefeningen kwam de stempel", dry)
+            self.assertIn("niet herschreven en blijven zoals ze zijn; meld het: Mila Markeer: fix_a3, recall_a1", dry)
+            self.assertIn("te schrijven: 1 documenten bij 1 leerling(en) — stempel weg 0, stempel later 0", dry)
+
+            stdout = self.run_cli("replay-beliefs", "--klas", KLAS_MARKEER, "--uitgesloten", "--apply")
+        self.assertEqual(sorted(self.written()), ["write_a2"])
+        self.assertIn("geschreven 1, conflicten 0", stdout)
+        self.assertNotIn("progress", [coll for coll, *_ in self.cosmos.upserts])
+
+
 class MarkedDraftTest(_MilaTest):
     """`draft`, `what-if` and `trace` read the marking too (#342): the number
     comes from the replay without the marked oefeningen, and the concept says

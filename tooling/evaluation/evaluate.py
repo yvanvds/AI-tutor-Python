@@ -1090,13 +1090,29 @@ _COUNTS = (("ownQuestions", "own_questions"), ("ownQuestionsRight", "own_right")
            ("ownQuestionsRightNonMcq", "own_right_open"))
 
 
-def marking_differs(marked: rules.LoState, without: rules.LoState | None) -> bool:
+def marking_differs(
+    marked: rules.LoState, without: rules.LoState | None,
+    by_build: tuple[rules.LoState | None, rules.LoState | None] | None = None,
+) -> bool:
     """Whether the oefeningen marked as not counting changed an LO (#342):
     [marked] is its replay with them (`skip_excluded=False`), [without] the
-    replay without them, None where only marked oefeningen reached it. They
-    differ in α and β on one clock (beyond `BELIEF_TOLERANCE`), the stamp,
-    the highest level, the positive at calibration or the counts. A marked
-    neutral moves only the clock: no difference."""
+    replay without them, None where only marked oefeningen reached it, both
+    with the rules of `--regels`. With `--regels` (#351) [by_build] is the
+    same pair (with, without) replayed by build, as the app computed: a
+    build from before #276 raised the level on every direct signal, 1.1
+    only on the question's target, so a level a marked oefening gave under
+    its build's rules shows only there. Without `--regels` the two pairs
+    are one, and [by_build] is None.
+
+    The LO differs where either pair does: in α and β on one clock (beyond
+    `BELIEF_TOLERANCE`), the stamp, the highest level, the positive at
+    calibration or the counts. A marked neutral moves only the clock: no
+    difference."""
+    pairs = [(marked, without), *([by_build] if by_build is not None else [])]
+    return any(m is not None and _pair_differs(m, w) for m, w in pairs)
+
+
+def _pair_differs(marked: rules.LoState, without: rules.LoState | None) -> bool:
     if marked.first_excluded_at is None:
         return False
     w = without or rules.LoState()
@@ -1111,46 +1127,64 @@ def marking_differs(marked: rules.LoState, without: rules.LoState | None) -> boo
     )
 
 
-def lowered_belief(stored: dict, marked: rules.LoState, without: rules.LoState | None) -> dict:
+def lowered_belief(
+    stored: dict, marked: rules.LoState, without: rules.LoState | None,
+    by_build: tuple[rules.LoState | None, rules.LoState | None] | None = None,
+) -> dict:
     """[stored] with what the oefeningen marked as not counting gave taken
     away (#342, `replay-beliefs --uitgesloten`), for an LO where
     `marking_differs`. [marked] and [without] are its replays with and
-    without them, with the same rules and the same doc stamps. Unlike
-    `replayed_belief` this may lower, and only by what the marking changes:
+    without them with the rules of `--regels`; [by_build] the same pair
+    replayed by build, with `--regels` only (#351): `validate` keeps the
+    higher level of the two rule sets (`_kept_level`), and a stamp either
+    gives without the marked oefeningen was earned without them (#168).
+    Without `--regels` the two are one. Unlike `replayed_belief` this may
+    lower, and only by what the marking changes:
 
-    - α and β: those of the replay without, on the doc's clock (#328,
-      `_on_one_clock`), unless within `BELIEF_TOLERANCE` there;
-    - `firstMasteredAt`, where the marked oefeningen gave the replay its
-      stamp (without them it falls later or not at all): gone, or the
-      later one of the replay without — but only when the stamp the app
-      reads (`app_stamp`) does not fall before the first marked oefening on
-      the LO (`LoState.first_excluded_at`). A stamp from before stays, as
-      does one the replay does not reproduce (another reason, an old
-      build, the rewrite of 09-11);
+    - α and β: those of the replay without (`--regels`), on the doc's
+      clock (#328, `_on_one_clock`), unless within `BELIEF_TOLERANCE`
+      there;
+    - `firstMasteredAt`, where the marked oefeningen gave a replay its
+      stamp (without them it falls later or not at all, in either rule
+      set), and the stamp the app reads (`app_stamp`) does not fall before
+      the first marked oefening on the LO (`LoState.first_excluded_at`):
+      it stays when a replay without them, of either rule set, gives a
+      stamp on or before it; else it goes to the earliest later one they
+      give, or away when neither gives one. A stamp from before the first
+      marked oefening stays, as does one no replay with them gives
+      (another reason, an old build, the rewrite of 09-11);
     - `lastPositiveAtCalibratedAt` (condition 3 of the stamp), where a
-      marked oefening was the replay's last positive at calibration and the
-      doc's does not fall before the first marked one: that of the replay
-      without, or gone. Otherwise a doc without its stamp that is still
-      over the bar reads as mastered (`everMasteredBelief`), and the app
-      would stamp it again at its next write;
-    - `highestPositiveDifficulty`: lower, when the doc's level is that of
-      the replay with the marked oefeningen and the replay without has a
-      lower one (or none);
+      marked oefening was the last positive at calibration of the replay
+      with `--regels` and the doc's does not fall before the first marked
+      one: that of the replay without, or gone. Otherwise a doc without its
+      stamp that is still over the bar reads as mastered
+      (`everMasteredBelief`), and the app would stamp it again at its next
+      write;
+    - `highestPositiveDifficulty`: down to the level `validate` keeps
+      without the marked oefeningen, `_kept_level` of the two replays
+      without — where the doc's is higher, and no higher than the level
+      the replays with them keep: one they explain. Never raised, and a
+      level neither replay with them reaches stays;
     - `ownQuestions`, `ownQuestionsRight`, `ownQuestionsRightNonMcq`, where
-      the marked oefeningen added to the count in the replay: down to the
-      count of the replay without them, where the doc has more. A doc
-      counts as the replay with them does (the app counts each own
-      question as the replay does, and the rewrite of 09-11 filled the
+      the marked oefeningen added to the count in the replay (`--regels`):
+      down to the count of the replay without them, where the doc has
+      more. A doc counts as the replay with them does (the app counts each
+      own question as the replay does, and the rewrite of 09-11 filled the
       counts from the whole log, #281), so that is what the marked
       oefeningen added — and never under 0. Not "the doc minus what they
       added": that would take it again on a second run, or on a later
       marking of the same LO. A count the doc does not have stays away.
 
     Every other field stays as the app wrote it. A second run has nothing
-    to write: every rule above lands where the replay without lands."""
+    to write: every rule above lands where the replays without land, and
+    `lowering_plan` replays them on the stamps this leaves, and the
+    replays with on the stamps the app read (#351)."""
     doc = dict(stored)
     w = without or rules.LoState()
-    first_marked = marked.first_excluded_at
+    pairs = [(marked, w)]
+    if by_build is not None:
+        pairs.append((by_build[0] or rules.LoState(), by_build[1] or rules.LoState()))
+    first_marked = min((m.first_excluded_at for m, _ in pairs if m.first_excluded_at is not None), default=None)
     (alpha, beta), (new_alpha, new_beta), at = _on_one_clock(stored, w)
     if abs(new_alpha - alpha) > BELIEF_TOLERANCE or abs(new_beta - beta) > BELIEF_TOLERANCE:
         doc["alpha"], doc["beta"] = new_alpha, new_beta
@@ -1158,11 +1192,14 @@ def lowered_belief(stored: dict, marked: rules.LoState, without: rules.LoState |
             doc["lastUpdatedAt"] = _app_iso(at)
     stamp = app_stamp(stored)
     target = stamp
-    gave_stamp = marked.first_mastered_at is not None and (
-        w.first_mastered_at is None or w.first_mastered_at > marked.first_mastered_at
+    gave_stamp = any(
+        m.first_mastered_at is not None and (p.first_mastered_at is None or p.first_mastered_at > m.first_mastered_at)
+        for m, p in pairs
     )
     if gave_stamp and stamp is not None and first_marked is not None and stamp >= first_marked:
-        target = None if w.first_mastered_at is None else max(w.first_mastered_at, stamp)
+        replayed = [p.first_mastered_at for _, p in pairs if p.first_mastered_at is not None]
+        if not any(r <= stamp for r in replayed):
+            target = min(replayed, default=None)
     if target is None:
         doc.pop("firstMasteredAt", None)
     elif target != stamp:
@@ -1176,14 +1213,15 @@ def lowered_belief(stored: dict, marked: rules.LoState, without: rules.LoState |
             doc.pop("lastPositiveAtCalibratedAt", None)
         elif w.positive_at_calibrated_at < calibrated:
             doc["lastPositiveAtCalibratedAt"] = _app_iso(w.positive_at_calibrated_at)
-    if (
-        stored.get("highestPositiveDifficulty") == marked.ratchet
-        and rules.DIFF_ORDER[w.ratchet] < rules.DIFF_ORDER[marked.ratchet]
-    ):
-        if w.ratchet is None:
+    level = stored.get("highestPositiveDifficulty")
+    rank = rules.DIFF_ORDER.get(level, -1) if isinstance(level, str) else -1
+    kept = _kept_level(w, pairs[1][1] if by_build is not None else None)
+    given = _kept_level(marked, pairs[1][0] if by_build is not None else None)
+    if rules.DIFF_ORDER[kept] < rank <= rules.DIFF_ORDER[given]:
+        if kept is None:
             doc.pop("highestPositiveDifficulty", None)
         else:
-            doc["highestPositiveDifficulty"] = w.ratchet
+            doc["highestPositiveDifficulty"] = kept
     for field_name, attr in _COUNTS:
         n, floor = _stored_count(stored.get(field_name)), getattr(w, attr)
         if n is not None and getattr(marked, attr) > floor and n > floor:
@@ -1221,6 +1259,98 @@ def lowered_changes(stored: dict, new: dict) -> set[str]:
     if any(new.get(f) != stored.get(f) for f, _ in _COUNTS):
         changes.add("counts lowered")
     return changes
+
+
+def marked_stamps(
+    turns: list[dict], stored: dict, marked: list[dict | None],
+) -> dict[tuple[str, str], dt.datetime]:
+    """The stamps the replays with the marked oefeningen ([marked], the
+    replays of [turns] with `skip_excluded=False`) read for the mastery
+    guard (#327, #351): those on the docs (`doc_stamps`), and where a doc
+    no longer has the stamp those replays give — the earliest of them; an
+    earlier `--uitgesloten` took it away or moved it later, or the teacher
+    did — that one. The app read it when it read those oefeningen, so a
+    second run replays them as the first did. A doc with its stamp on the
+    same oefening, or an earlier one, keeps its own
+    (`_on_a_later_oefening`)."""
+    stamps = doc_stamps(stored)
+    times = sorted(rules.parse_at(t["turnAt"]) for t in turns if not rules.is_audit(t))
+    for key in stored:
+        given = [st[key].first_mastered_at for st in marked if st is not None and key in st]
+        given = [at for at in given if at is not None]
+        if not given:
+            continue
+        at, own = min(given), stamps.get(key)
+        if own is None or _on_a_later_oefening(at, own, times):
+            stamps[key] = at
+    return stamps
+
+
+# How often `lowering_plan` replays without the marked oefeningen, at most
+# (#351): once where no stamp goes or moves, twice where one does.
+LOWERING_ROUNDS = 4
+
+
+def lowering_plan(
+    turns: list[dict], goals: dict, stored: dict, variant: rules.Variant,
+) -> tuple[list[tuple[str, str]], dict[tuple[str, str], dict], list[tuple[str, str]]]:
+    """One student's rewrite by `replay-beliefs --uitgesloten` (#342,
+    #351): the LOs whose replays with and without the marked oefeningen
+    differ (`marking_differs`), the new doc of each where `lowered_belief`
+    changes something (`lowered_changes`), and the LOs left unsettled.
+
+    The replays use the rules of [variant] (`--regels`), and with
+    `--regels` the rules by build too, as `validate` reads the level
+    (`_kept_level`): four replays, two without the flag. The mastery guard
+    in them reads stamps (#327). The replays with the marked oefeningen,
+    the app as it read them, read the stamps the app read
+    (`marked_stamps`): the docs', and one an earlier run took away. The
+    replays without them read the stamps the rewrite leaves on the docs,
+    as `validate` reads them afterwards: first the docs' own, then, where
+    the rewrite takes a stamp away or moves it, again on what it leaves,
+    until that no longer changes (`LOWERING_ROUNDS` at most). So a stamp
+    the marked oefeningen gave does not guard the replay without them,
+    `validate` reads the rewritten α and β as its replay, and a second run
+    has nothing to write.
+
+    The guard reads each LO's own stamp only, so an LO whose stamp has not
+    settled after the last round (the stamp the plan leaves differs from
+    the one its replays without read) is unsettled: it gets no new doc,
+    and the dry run names it. The others are planned as they settled."""
+    by_build = variant != rules.CURRENT
+
+    def replay(stamps: dict, skip_excluded: bool) -> tuple[dict, dict | None]:
+        st = rules.replay(turns, goals, variant=variant, stamps=stamps, skip_excluded=skip_excluded)
+        return st, (rules.replay(turns, goals, stamps=stamps, skip_excluded=skip_excluded) if by_build else None)
+
+    on_docs = doc_stamps(stored)
+    marked, marked_b = replay(on_docs, False)
+    read = marked_stamps(turns, stored, [marked, marked_b])
+    if read != on_docs:
+        marked, marked_b = replay(read, False)
+    stamps = on_docs
+    unsettled: set[tuple[str, str]] = set()
+    for _ in range(LOWERING_ROUNDS):
+        without, without_b = replay(stamps, True)
+        differ: list[tuple[str, str]] = []
+        planned: dict[tuple[str, str], dict] = {}
+        for key in sorted(stored):
+            state = marked.get(key)
+            pair = (marked_b.get(key), without_b.get(key)) if by_build else None
+            if state is None or not marking_differs(state, without.get(key), pair):
+                continue
+            differ.append(key)
+            new = lowered_belief(stored[key], state, without.get(key), pair)
+            if lowered_changes(stored[key], new):
+                planned[key] = new
+        left = doc_stamps({**stored, **planned})
+        unsettled = {key for key in set(left) | set(stamps) if left.get(key) != stamps.get(key)}
+        if not unsettled:
+            break
+        stamps = left
+    for key in unsettled:
+        planned.pop(key, None)
+    return differ, planned, sorted(unsettled)
 
 
 # A bar within this of its target is left as it is.
@@ -1502,16 +1632,16 @@ def _plan_lowering(
     args, students: list[dict], goals: dict,
 ) -> tuple[list[tuple[dict, dict, dict]], list[tuple[dict, dict, dict]]]:
     """The rewrite of `replay-beliefs --uitgesloten` (#342), printed as its
-    dry run. Per student two replays with the same rules (`--regels`) and
-    the same doc stamps (`doc_stamps`, #327): with the oefeningen marked as
-    not counting, as the app read them, and without (`rules.is_excluded`).
-    Only a doc whose LO the two replay differently (`marking_differs`) is
-    rewritten, by `lowered_belief`; every other doc stays untouched, so no
-    stamp the replay does not find for another reason is touched. Where it
-    takes a stamp away, the bar of that subgoal and its root in `progress`
-    comes down with it (`lowered_bars`, #352). Returns (student, stored doc,
-    new doc) for each `lo_beliefs` doc to write, and the same for each
-    `progress` doc."""
+    dry run. Per student the replays of `lowering_plan`: with the oefeningen
+    marked as not counting, as the app read them, and without
+    (`rules.is_excluded`), with the rules of `--regels` and with them by
+    build too (#351). Only a doc whose LO they replay differently
+    (`marking_differs`) is rewritten, by `lowered_belief`; every other doc
+    stays untouched, so no stamp the replay does not find for another
+    reason is touched. Where it takes a stamp away, the bar of that subgoal
+    and its root in `progress` comes down with it (`lowered_bars`, #352).
+    Returns (student, stored doc, new doc) for each `lo_beliefs` doc to
+    write, and the same for each `progress` doc."""
     print(
         f"{'leerling':26}{'docs':>6}{'gemarkeerd':>12}{'anders':>8}{'te schrijven':>14}{'stempel weg':>13}"
         f"{'stempel later':>15}{'niveau lager':>14}{'α/β anders':>12}{'kalibratie':>12}{'tellingen lager':>17}"
@@ -1524,27 +1654,20 @@ def _plan_lowering(
         ("stamp removed", "stamp later", "stamp kept", "stamp gained", "level lowered", "alpha/beta", "calibration",
          "counts lowered"), 0,
     )
-    old_build = []
+    old_build: list[str] = []
+    unsettled: list[str] = []
     for a in students:
         turns, stored = cosmos.turns(a["uid"]), cosmos.beliefs(a["uid"])
-        stamps = doc_stamps(stored)
-        without = rules.replay(turns, goals, variant=variant, stamps=stamps)
-        marked = rules.replay(turns, goals, variant=variant, stamps=stamps, skip_excluded=False)
         n_marked = sum(1 for t in turns if rules.is_excluded(t) and not rules.is_audit(t))
-        differ = mine = 0
+        differ, lowered, open_stamps = lowering_plan(turns, goals, stored, variant)
+        if open_stamps:
+            unsettled.append(f"{_full_name(a)}: " + ", ".join(lo for _, lo in open_stamps))
+        mine = len(lowered)
         counts = dict.fromkeys(totals, 0)
         after = dict(stored)
         stamp_gone: set[str] = set()
-        for key in sorted(stored):
-            state = marked.get(key)
-            if state is None or not marking_differs(state, without.get(key)):
-                continue
-            differ += 1
-            new = lowered_belief(stored[key], state, without.get(key))
+        for key, new in lowered.items():
             changes = lowered_changes(stored[key], new)
-            if not changes:
-                continue
-            mine += 1
             planned.append((a, stored[key], new))
             after[key] = new
             if "stamp removed" in changes:
@@ -1559,7 +1682,7 @@ def _plan_lowering(
         if build == "oud":
             old_build.append(_full_name(a))
         print(
-            f"{_full_name(a):26}{len(stored):>6}{n_marked:>12}{differ:>8}{mine:>14}{counts['stamp removed']:>13}"
+            f"{_full_name(a):26}{len(stored):>6}{n_marked:>12}{len(differ):>8}{mine:>14}{counts['stamp removed']:>13}"
             f"{counts['stamp later']:>15}{counts['level lowered']:>14}{counts['alpha/beta']:>12}"
             f"{counts['calibration']:>12}{counts['counts lowered']:>17}{build:>16}"
         )
@@ -1587,15 +1710,26 @@ def _plan_lowering(
             f"stempel erbij {totals['stamp gained']}: zonder een gemarkeerd fout antwoord leest de app een oud"
             " document zonder firstMasteredAt als aangetoond."
         )
+    two = (
+        f"met de regels van {args.regels} en met die per build, zoals de app rekende (#351)" if args.regels
+        else "met de regels per build"
+    )
     print(
-        "Herspeeld met en zonder de oefeningen die niet meetellen (markeer), met dezelfde regels"
-        f"{_rules_flag(args)} en dezelfde stempels van de documenten. Alleen een leerdoel waarop de twee"
-        " verschillen (anders), wordt herschreven: alpha en beta van de herspeling zonder (op de klok van het"
-        " document), firstMasteredAt weg of later als de stempel niet vroeger valt dan de eerste gemarkeerde"
-        " oefening op dat leerdoel, lastPositiveAtCalibratedAt evenzo, highestPositiveDifficulty lager als het"
-        " niveau van het document dat van de herspeling met de gemarkeerde oefeningen is, en de tellingen tot die"
-        " van de herspeling zonder, waar die oefeningen eraan bijdroegen: wat ze bijdroegen, nooit onder 0, en een"
-        " tweede run neemt niets twee keer weg. Een leerdoel zonder verschil blijft onaangeroerd."
+        f"Herspeeld met en zonder de oefeningen die niet meetellen (markeer), {two}. Alleen een leerdoel waarop"
+        " met en zonder verschillen (anders" + (", bij een van de twee regelsets" if args.regels else "") + "),"
+        " wordt herschreven: alpha en beta van de herspeling zonder (op de klok van het document); firstMasteredAt"
+        " weg of later als de stempel niet vroeger valt dan de eerste gemarkeerde oefening op dat leerdoel en geen"
+        " herspeling zonder een stempel geeft op of vóór die van het document (later: de vroegste die ze geven);"
+        " lastPositiveAtCalibratedAt evenzo; highestPositiveDifficulty omlaag naar het niveau dat validate zonder"
+        " die oefeningen houdt (het hoogste van de herspelingen zonder), als het document hoger staat en de"
+        " herspeling met hen dat niveau haalt, nooit omhoog; de tellingen tot die van de herspeling zonder, waar"
+        " die oefeningen eraan bijdroegen: wat ze bijdroegen, nooit onder 0. Een leerdoel zonder verschil blijft"
+        " onaangeroerd."
+    )
+    print(
+        "De bewaking van beheerst (#327) leest in de herspeling met de gemarkeerde oefeningen de stempels zoals de"
+        " app ze las, ook een die een vorige run weghaalde; in die zonder de stempels zoals deze herschrijving ze"
+        " laat, zoals validate ze daarna leest. Een tweede run heeft niets te schrijven."
     )
     print(
         "Daarna in de app: een leerdoel zonder stempel staat in de balk van de sessie weer open (#325) en komt"
@@ -1604,6 +1738,12 @@ def _plan_lowering(
     )
     print(_rules_note(args))
     _warn_old_build(old_build)
+    if unsettled:
+        print(
+            f"let op: na {LOWERING_ROUNDS} herspeling(en) zonder de gemarkeerde oefeningen kwam de stempel van deze"
+            " leerdoelen niet tot rust (lowering_plan, #351). Ze worden niet herschreven en blijven zoals ze zijn;"
+            " meld het: " + "; ".join(unsettled)
+        )
     return planned, bars_planned
 
 
