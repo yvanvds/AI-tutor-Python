@@ -47,7 +47,8 @@ For the school setup alone, Git, Python 3 (for the teacher's tooling) and the Az
 1. **Flutter SDK 3.47.1** — <https://docs.flutter.dev/get-started/install/windows>. After installing run `flutter doctor` and fix any red items, especially the Visual Studio "Desktop development with C++" workload (required for Windows builds). This is the exact version CI installs (`FLUTTER_VERSION` in [.github/workflows/build.yml](.github/workflows/build.yml)). An older SDK now fails `flutter pub get` outright, because `pubspec.yaml` requires `sdk: ^3.13.1` (the Dart version bundled with Flutter 3.47.1). Building works on newer ones, but `dart format` output differs between Dart versions, so only this one is guaranteed to agree with CI's format gate.
 2. **Git** — <https://git-scm.com/download/win>.
 3. **Inno Setup 6** — <https://jrsoftware.org/isdl.php>. Used by the packaging step to produce the `.exe` installer.
-4. A code editor (VS Code recommended) — only needed if you want to edit Dutch text or tweak settings.
+4. **Python install manager** — "Python Install Manager" in the Microsoft Store, or <https://www.python.org/downloads/windows/>. It gives you the `py` command. The bundle step in [Step 5](#step-5--build-the-installer) uses `py install --target` to unpack python.org's signed Python into the repo; nothing gets installed on your machine. If `py help` starts with "Python installation manager", you already have it.
+5. A code editor (VS Code recommended) — only needed if you want to edit Dutch text or tweak settings.
 
 ---
 
@@ -218,8 +219,9 @@ flutter pub get
 # Generate the obfuscated env file from your .env (re-run this if you change .env)
 dart run build_runner build --delete-conflicting-outputs
 
-# Build the embedded Python interpreter students' code runs on (needs internet;
-# takes a few minutes the first time, then it is cached)
+# Build the embedded Python interpreter students' code runs on (needs internet
+# and the Python install manager; takes a few minutes the first time, then it
+# is cached)
 pwsh tooling/python/build_bundle.ps1
 
 # Quick sanity check: open the app on your machine
@@ -227,6 +229,8 @@ flutter run -d windows
 ```
 
 **About that Python bundle.** The app runs student code in an interpreter it ships itself, which the installer places next to the executable. A `flutter run` build has no installer, so it looks for a development bundle instead: if `build_bundle.ps1` has been run, `flutter run -d windows` finds `build/python_bundle/` on its own and the **Run** button works. Skip the bundle step and the app still starts, but pressing **Run** shows a red "no Python environment found" message that tells you exactly this and names the script to run. (Release builds never do this lookup — they use only what the installer put in place.)
+
+The interpreter in the bundle is python.org's own Python (the version is in `tooling/python/manifest.toml`), signed by the Python Software Foundation. That signature matters: Smart App Control, on by default on many new Windows 11 laptops, blocks an unsigned `python.exe`. The script stops with an error if `python.exe`, `python3*.dll` or `_tkinter.pyd` in the bundle lack a valid signature, and if the Python install manager is missing it says so and where to get it.
 
 To point a dev build at some *other* interpreter, set **both** `PY_RUNNER_PYTHON` and `PY_RUNNER_HOST_SCRIPT` (an interpreter and a path to `packages/py_runner/python/host.py`) before launching; setting only one is ignored. The checked-in VS Code launch configuration already does this.
 

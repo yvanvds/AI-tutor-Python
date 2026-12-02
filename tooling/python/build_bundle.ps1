@@ -3,10 +3,16 @@
 # Reads tooling/python/manifest.toml; produces build/python_bundle/.
 # See PYTHON_IMPLEMENTATION.md section 4.1 for context.
 #
+# The interpreter is python.org's CPython, extracted by the Python install
+# manager (`py install --target`, #353). python.org signs python.exe, the
+# python3*.dll, the stdlib .pyd and Tcl/Tk with the Python Software Foundation
+# certificate, which Smart App Control requires; the build fails if the
+# interpreter files in the bundle lack a valid signature.
+#
 # Idempotent: if build/python_bundle/MANIFEST_LOCK.json already records
-# the same release_tag + sha256 + package set as the manifest, only
-# python/Lib/turtle.cfg is (re)written and the import verification
-# (verify_bundle.py) is re-run; nothing is rebuilt.
+# the same python.org version + package set as the manifest, only
+# python/Lib/turtle.cfg is (re)written and the signature check and the
+# import verification (verify_bundle.py) are re-run; nothing is rebuilt.
 
 [CmdletBinding()]
 param()
@@ -30,6 +36,17 @@ $PythonExe    = Join-Path $PythonDir 'python.exe'
 $LockFile     = Join-Path $BundleDir 'MANIFEST_LOCK.json'
 $VerifyScript = Join-Path $ScriptDir 'verify_bundle.py'
 $TurtleCfg    = Join-Path $PythonDir 'Lib\turtle.cfg'
+
+# Where the install manager keeps the runtime zip it downloads: inside this
+# repo's cache instead of the user's own %LocalAppData%\Python\_cache. It gets
+# there through a --config override for this one call; the user's install
+# manager configuration is never changed.
+$PyManagerDownloads = Join-Path $CacheDir 'pymanager'
+$PyManagerConfig    = Join-Path $CacheDir 'pymanager.json'
+
+# Recorded in MANIFEST_LOCK.json. A lock without it predates #353 (an
+# unsigned python-build-standalone bundle) and never counts as a cache hit.
+$InterpreterSource = 'python.org'
 
 # Defaults the turtle module reads at import time from turtle.cfg next to
 # turtle.py (#180). The stock shape is 'classic', a small arrowhead; students
@@ -60,6 +77,30 @@ function Read-Manifest {
 
 function Write-Step { param([string]$msg) Write-Host "[build_bundle] $msg" }
 
+# The Python install manager from python.org. `pymanager` always is the
+# manager; `py` is too, unless the legacy py.exe launcher of the old installer
+# shadows it, so check what answers before using it.
+function Get-PyManager {
+    foreach ($name in 'pymanager', 'py') {
+        $cmd = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if (-not $cmd) { continue }
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $banner = (& $cmd.Source help 2>$null | Select-Object -First 1) -as [string]
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+        if ($banner -match 'Python install(ation)? manager') { return $cmd.Source }
+    }
+    throw ("The Python install manager from python.org is required to build the bundle " +
+        "('py install --target' extracts the signed python.org runtime), but neither " +
+        "'pymanager' nor a 'py' that is the install manager was found on PATH. Install " +
+        "'Python Install Manager' from the Microsoft Store or from " +
+        "https://www.python.org/downloads/windows/, open a new terminal and run this script again.")
+}
+
 # Write python/Lib/turtle.cfg. ASCII, no BOM: turtle's config parser reads the
 # file as plain text, so a BOM would glue itself to the first key and the
 # shape would silently stay 'classic' (Windows PowerShell 5.1 writes a BOM for
@@ -68,6 +109,61 @@ function Write-Step { param([string]$msg) Write-Host "[build_bundle] $msg" }
 function Write-TurtleConfig {
     Write-Step "Writing $TurtleCfg (shape = turtle)"
     [System.IO.File]::WriteAllText($TurtleCfg, $TurtleCfgContent, [System.Text.Encoding]::ASCII)
+}
+
+# Smart App Control blocks an unsigned python.exe / python3*.dll / _tkinter.pyd
+# the moment it loads (#353). Fail the build rather than ship one. pythonw.exe
+# is checked too: the app does not start it, but it is part of the same
+# signed runtime, so an unsigned one means the runtime came from elsewhere.
+function Test-InterpreterSignatures {
+    $files = @(
+        Join-Path $PythonDir 'python.exe'
+        Join-Path $PythonDir 'pythonw.exe'
+        Join-Path $PythonDir 'DLLs\_tkinter.pyd'
+    )
+    $dlls = @(Get-ChildItem -LiteralPath $PythonDir -Filter 'python3*.dll' -File)
+    if ($dlls.Count -eq 0) { throw "No python3*.dll in $PythonDir" }
+    $files += @($dlls | ForEach-Object { $_.FullName })
+
+    $bad = @()
+    foreach ($file in $files) {
+        if (-not (Test-Path -LiteralPath $file)) { $bad += "$file (missing)"; continue }
+        $sig = Get-AuthenticodeSignature -LiteralPath $file
+        if ($sig.Status -ne 'Valid') {
+            $bad += "$([System.IO.Path]::GetFileName($file)) ($($sig.Status))"
+        }
+    }
+    if ($bad.Count -gt 0) {
+        throw ("Interpreter files without a valid signature (Smart App Control would block them, #353): " +
+            ($bad -join ', '))
+    }
+    Write-Step "Signatures valid: $(($files | ForEach-Object { [System.IO.Path]::GetFileName($_) }) -join ', ')"
+}
+
+# Launchers the app never starts, removed so there is less unsigned code to
+# ship (#353): the console-script .exe files pip writes to Scripts\ (f2py,
+# fonttools, ...), pip's own launcher templates in pip\_vendor\distlib\ and the
+# Tcl extension build helper in tcl\nmake\. Students never run pip
+# (packages/py_runner/README.md), so pip needs no launchers in the bundle.
+function Remove-UnusedLaunchers {
+    $dirs = @(
+        Join-Path $PythonDir 'Scripts'
+        Join-Path $PythonDir 'Lib\site-packages\pip\_vendor\distlib'
+        Join-Path $PythonDir 'tcl\nmake'
+    )
+    $removed = 0
+    foreach ($dir in $dirs) {
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        foreach ($exe in @(Get-ChildItem -LiteralPath $dir -Filter '*.exe' -File)) {
+            Remove-Item -LiteralPath $exe.FullName -Force
+            $removed++
+        }
+    }
+    $scripts = Join-Path $PythonDir 'Scripts'
+    if ((Test-Path -LiteralPath $scripts) -and -not (Get-ChildItem -LiteralPath $scripts -Force)) {
+        Remove-Item -LiteralPath $scripts -Force
+    }
+    Write-Step "Removed $removed unused launcher(s) (Scripts\*.exe, pip's distlib, tcl\nmake)"
 }
 
 # Run tooling/python/verify_bundle.py with the bundled interpreter. Every
@@ -92,14 +188,18 @@ if (-not $cfg.ContainsKey('packages')) { throw "manifest.toml: missing [packages
 $python = $cfg['python']
 $pkgs   = $cfg['packages']
 
-foreach ($k in 'version','release_tag','asset','sha256') {
-    if (-not $python.ContainsKey($k) -or -not $python[$k]) {
-        throw "manifest.toml [python] is missing required key '$k'"
-    }
+if (-not $python.ContainsKey('version') -or -not $python['version']) {
+    throw "manifest.toml [python] is missing required key 'version'"
 }
-if ($python['sha256'] -match '<.*>') {
-    throw "manifest.toml [python].sha256 still contains a placeholder; fill it in first"
+$pyVersion = $python['version']
+if ($pyVersion -notmatch '^\d+\.\d+\.\d+$') {
+    throw "manifest.toml [python].version must be an exact python.org release like 3.14.4, got '$pyVersion'"
 }
+# The install manager's tag for exactly this release, 64-bit: every python.org
+# package lists "<version>-64" among the tags it installs for. The suffix pins
+# x64 also on an ARM64 build machine, where the default would be -arm64.
+$pyTag = "$pyVersion-64"
+
 if ($pkgs.Count -eq 0) {
     throw "manifest.toml [packages] is empty; expected at least one package"
 }
@@ -113,14 +213,13 @@ if ($cfg.ContainsKey('verify') -and $cfg['verify'].ContainsKey('stdlib')) {
 
 # --- Idempotency: skip if lock file matches ------------------------------------
 
-$cachedRequested = @{}
-foreach ($name in $pkgs.Keys) { $cachedRequested[$name] = $pkgs[$name] }
-
 if ((Test-Path -LiteralPath $LockFile) -and (Test-Path -LiteralPath $PythonExe)) {
     try {
         $lock = Get-Content -LiteralPath $LockFile -Raw -Encoding UTF8 | ConvertFrom-Json
-        $sameInterp = ($lock.python.release_tag -eq $python['release_tag']) -and
-                      ($lock.python.sha256      -eq $python['sha256'])
+        $lockSource = $lock.python.PSObject.Properties['source']
+        $sameInterp = ($null -ne $lockSource) -and
+                      ($lockSource.Value -eq $InterpreterSource) -and
+                      ($lock.python.version -eq $pyVersion)
         $samePkgs = $true
         $lockNames = @($lock.packages.PSObject.Properties.Name) | Sort-Object
         $cfgNames  = @($pkgs.Keys) | Sort-Object
@@ -132,52 +231,30 @@ if ((Test-Path -LiteralPath $LockFile) -and (Test-Path -LiteralPath $PythonExe))
             }
         }
         if ($sameInterp -and $samePkgs) {
-            Write-Step "Bundle already matches manifest (cache hit); re-verifying imports."
+            Write-Step "Bundle already matches manifest (cache hit); re-verifying."
             Write-TurtleConfig
+            Test-InterpreterSignatures
             Test-Bundle -Modules $verifyModules
             Write-Step "Nothing to rebuild."
             exit 0
         }
+        if (-not $sameInterp) {
+            Write-Step "Bundle interpreter differs from python.org $pyVersion; rebuilding."
+        }
     } catch {
-        Write-Step "Lock file unreadable ($($_.Exception.Message)); rebuilding."
+        Write-Step "Lock file unreadable or bundle check failed ($($_.Exception.Message)); rebuilding."
     }
 }
 
-# --- Download / cache the install_only tarball ---------------------------------
+# --- Extract the python.org runtime with the install manager -------------------
 
-New-Item -ItemType Directory -Force -Path $CacheDir | Out-Null
-$tarball = Join-Path $CacheDir $python['asset']
-$expectedSha = $python['sha256'].ToLowerInvariant()
-$downloadUrl = "https://github.com/astral-sh/python-build-standalone/releases/download/$($python['release_tag'])/$($python['asset'])"
+$pyManager = Get-PyManager
+Write-Step "Python install manager: $pyManager"
 
-$needDownload = $true
-if (Test-Path -LiteralPath $tarball) {
-    $existingSha = (Get-FileHash -LiteralPath $tarball -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($existingSha -eq $expectedSha) {
-        Write-Step "Cached tarball matches sha256."
-        $needDownload = $false
-    } else {
-        Write-Step "Cached tarball sha mismatch; re-downloading."
-        Remove-Item -LiteralPath $tarball -Force
-    }
-}
-
-if ($needDownload) {
-    Write-Step "Downloading $($python['asset']) ..."
-    $prevProgress = $ProgressPreference
-    $ProgressPreference = 'SilentlyContinue'
-    try {
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $tarball -UseBasicParsing
-    } finally {
-        $ProgressPreference = $prevProgress
-    }
-    $newSha = (Get-FileHash -LiteralPath $tarball -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($newSha -ne $expectedSha) {
-        throw "SHA-256 mismatch for $($python['asset']). Expected $expectedSha, got $newSha"
-    }
-}
-
-# --- Extract -------------------------------------------------------------------
+New-Item -ItemType Directory -Force -Path $PyManagerDownloads | Out-Null
+# No BOM: the install manager parses this with Python's json module.
+$pyManagerJson = @{ download_dir = $PyManagerDownloads } | ConvertTo-Json
+[System.IO.File]::WriteAllText($PyManagerConfig, $pyManagerJson, (New-Object System.Text.UTF8Encoding($false)))
 
 if (Test-Path -LiteralPath $BundleDir) {
     Write-Step "Removing existing $BundleDir ..."
@@ -185,23 +262,45 @@ if (Test-Path -LiteralPath $BundleDir) {
 }
 New-Item -ItemType Directory -Force -Path $BundleDir | Out-Null
 
-Write-Step "Extracting tarball to $BundleDir ..."
-& tar.exe -xzf $tarball -C $BundleDir
-if ($LASTEXITCODE -ne 0) { throw "tar extraction failed (exit $LASTEXITCODE)" }
+# --target extracts the runtime into a folder without installing it: no
+# registry entry, no shortcut, no PATH change. The manager checks the signed
+# python.org index and the zip's sha256 before it extracts anything; the zip
+# is cached in $PyManagerDownloads. -y answers its confirmation prompts.
+Write-Step "Extracting python.org Python $pyTag to $PythonDir ..."
+& $pyManager install -y "--config=$PyManagerConfig" "--target=$PythonDir" $pyTag
+if ($LASTEXITCODE -ne 0) { throw "py install --target failed (exit $LASTEXITCODE)" }
 
 if (-not (Test-Path -LiteralPath $PythonExe)) {
-    throw "Expected $PythonExe after extraction; install_only layout may have changed"
+    throw "Expected $PythonExe after 'py install --target'; the runtime layout may have changed"
+}
+$actualVersion = (& $PythonExe -s -c "import platform; print(platform.python_version())" | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $pyVersion) {
+    throw "Extracted runtime reports Python '$actualVersion', manifest asks for $pyVersion"
+}
+
+Test-InterpreterSignatures
+
+# The python.org runtime carries the HTML documentation (~80 MB). Nothing in
+# the app opens it, and the bundle never had it before #353.
+$docDir = Join-Path $PythonDir 'Doc'
+if (Test-Path -LiteralPath $docDir) {
+    Write-Step "Removing $docDir (offline HTML docs) ..."
+    Remove-Item -LiteralPath $docDir -Recurse -Force
 }
 
 Write-TurtleConfig
 
 # --- pip install pinned packages ----------------------------------------------
 
+# pip comes with the python.org runtime (Lib\site-packages\pip), so no
+# ensurepip step is needed.
 $pkgArgs = foreach ($name in ($pkgs.Keys | Sort-Object)) { "$name==$($pkgs[$name])" }
 Write-Step "Installing packages: $($pkgArgs -join ', ')"
 # -s: also belt-and-braces against user-site leakage during install.
 & $PythonExe -s -m pip install --no-warn-script-location --disable-pip-version-check @pkgArgs
 if ($LASTEXITCODE -ne 0) { throw "pip install failed (exit $LASTEXITCODE)" }
+
+Remove-UnusedLaunchers
 
 # --- Pre-compile to .pyc (best-effort, non-fatal) -----------------------------
 
@@ -236,10 +335,9 @@ foreach ($name in ($pkgs.Keys | Sort-Object)) {
 
 $lockData = [ordered]@{
     python = [ordered]@{
-        version     = $python['version']
-        release_tag = $python['release_tag']
-        asset       = $python['asset']
-        sha256      = $python['sha256']
+        version = $pyVersion
+        source  = $InterpreterSource
+        tag     = $pyTag
     }
     packages = $resolvedPkgs
     built_at = (Get-Date).ToUniversalTime().ToString('o')

@@ -5,7 +5,7 @@ status: planning — no code changes have landed
 
 # PYTHON_IMPLEMENTATION
 
-Replacing the [`py_engine_desktop`](https://pub.dev/packages/py_engine_desktop) Flutter plugin currently driving [features/dashboard/output.dart](lib/features/dashboard/output.dart) with a custom long-lived Python host process backed by an Astral [python-build-standalone](https://github.com/astral-sh/python-build-standalone) interpreter bundled into the Inno Setup installer.
+Replacing the [`py_engine_desktop`](https://pub.dev/packages/py_engine_desktop) Flutter plugin currently driving [features/dashboard/output.dart](lib/features/dashboard/output.dart) with a custom long-lived Python host process backed by python.org's CPython, signed by the Python Software Foundation and bundled into the Inno Setup installer. (Until #353 the bundle held an Astral [python-build-standalone](https://github.com/astral-sh/python-build-standalone) interpreter; that build is unsigned, and Smart App Control blocks it.)
 
 ## 1. Goal & non-goals
 
@@ -178,13 +178,10 @@ packages/py_runner/
 ```toml
 # tooling/python/manifest.toml
 [python]
-# python-build-standalone release tag and asset.
-# CONFIRM the exact tag against https://github.com/astral-sh/python-build-standalone/releases
-# before merging — the version below is the planning placeholder.
-version       = "3.14.0"
-release_tag   = "20260122"
-asset         = "cpython-3.14.0+20260122-x86_64-pc-windows-msvc-install_only.tar.gz"
-sha256        = "<fill-in-from-release-page>"
+# Exact python.org CPython release (64-bit), extracted with the Python install
+# manager: `py install --target=<bundle> <version>-64` (#353). The manager
+# checks the signed python.org index and the download's sha256 itself.
+version = "3.14.4"
 
 [packages]
 # Pinned. Pre-installed at build time; never pip-installed at runtime.
@@ -205,13 +202,13 @@ Shipped as a regular file via the installer to `{app}\py_runner\host.py`, **not*
 `tooling/python/build_bundle.ps1` — produces `build/python_bundle/`:
 
 1. Read `tooling/python/manifest.toml`.
-2. Download `cpython-…-install_only.tar.gz` from the github release; verify SHA-256 against the manifest. Cache under `tooling/python/.cache/` so re-runs are fast.
-3. Extract to `build/python_bundle/` so `build/python_bundle/python/python.exe` exists. Write `python/Lib/turtle.cfg` (`shape = turtle`, `title = Turtle`) so a new turtle is a turtle instead of the stock arrowhead (#180); this also runs on a cache hit, and `verify_bundle.py` fails the build if `turtle` no longer picks it up.
-4. `build/python_bundle/python/python.exe -m pip install --no-warn-script-location <every package from manifest>`.
+2. Extract python.org's runtime with the Python install manager (`py`, from the Microsoft Store or python.org; the script also finds it as `pymanager`, which the legacy `py.exe` launcher cannot shadow): `py install -y --target=build/python_bundle/python <version>-64` (#353). `--target` only unpacks, with no registration, shortcut or PATH change; the manager checks the signed python.org index and the zip's SHA-256. A `--config` file for this one call sets the manager's `download_dir` to `tooling/python/.cache/pymanager/`, so the zip is cached in the repo and not in the user's `%LocalAppData%\Python\_cache`. The script checks that the runtime reports the manifest's version, and fails the build unless `python.exe`, `pythonw.exe`, `python3*.dll` and `DLLs/_tkinter.pyd` have a valid Authenticode signature (`Get-AuthenticodeSignature`): Smart App Control blocks unsigned ones. The runtime's `Doc/` (HTML docs, ~80 MB) is removed. pip comes with the runtime, so no `ensurepip` step.
+3. Write `python/Lib/turtle.cfg` (`shape = turtle`, `title = Turtle`) so a new turtle is a turtle instead of the stock arrowhead (#180); this also runs on a cache hit, and `verify_bundle.py` fails the build if `turtle` no longer picks it up.
+4. `build/python_bundle/python/python.exe -s -m pip install --no-warn-script-location <every package from manifest>`. Then remove the launchers the app never starts, so there is less unsigned code to ship: `Scripts\*.exe` (`f2py`, `fonttools`, …), pip's launcher templates `pip\_vendor\distlib\*.exe` and the Tcl build helper in `tcl\nmake\`. The binaries of the pip wheels themselves (numpy, pandas, matplotlib, Pillow, …) stay unsigned; signing those is #354.
 5. (Optional) Pre-compile to `.pyc` with `python -m compileall -q build/python_bundle/python` to cut first-import latency.
 6. Write `build/python_bundle/MANIFEST_LOCK.json` — the resolved versions actually installed, for runtime sanity-check.
 
-The script is idempotent and content-addressed via the manifest's tag + sha — re-running with the same manifest is a no-op.
+The script is idempotent: when `MANIFEST_LOCK.json` records the same python.org version (with `source = "python.org"`) and package set as the manifest, re-running only rewrites `turtle.cfg` and re-runs the signature check and `verify_bundle.py`. A lock from before #353 has no `source` and always triggers a rebuild.
 
 ### 4.2 Inno Setup wiring
 
@@ -335,10 +332,10 @@ Each step is independently testable and reviewable. Steps 1–9 land the existin
 
 ### Risks
 
-- **Antivirus / SmartScreen.** Bundling a fresh, large `python.exe` plus an unsigned installer trips Defender on first install for many students; the installer's reputation has to build. Code-signing the installer (and ideally `python.exe` itself) is the standard remedy. Without a cert, expect "Windows protected your PC" prompts on first run and after every version bump. *Threat mitigated: false-positive blocks during deployment days. Action: budget for a code-signing cert, or accept the prompt-and-click-through workflow.*
+- **Antivirus / SmartScreen.** Bundling a fresh, large `python.exe` plus an unsigned installer trips Defender on first install for many students; the installer's reputation has to build. Code-signing the installer (and ideally `python.exe` itself) is the standard remedy. Since #353 the interpreter is python.org's, signed by the Python Software Foundation (Smart App Control blocks the unsigned python-build-standalone build outright); our own exe, the Flutter DLLs and the pip wheels' binaries are #354. Without a cert, expect "Windows protected your PC" prompts on first run and after every version bump. *Threat mitigated: false-positive blocks during deployment days. Action: budget for a code-signing cert, or accept the prompt-and-click-through workflow.*
 - **Tk window ownership.** `turtle` and `TkAgg` open native top-level windows owned by the host `python.exe`, not by the Flutter window. They aren't z-ordered with Flutter and can be lost behind it. v1 documents this rather than fixing it; a real fix needs Win32 `SetParent` against the Flutter HWND, which is out of scope.
 - **stdin line-buffering on Windows.** Without `PYTHONUNBUFFERED=1` and `-u`, Python buffers its stdout when the descriptor is a pipe — student `print()` calls would never reach Flutter until the run ended. The plan forces both. Worth a dedicated test that streams output during a long run, not just at end.
-- **Bundle size.** `install_only` tarball is ~30 MB extracted; numpy + pandas + matplotlib + requests adds 150–250 MB. Installer goes from ~20 MB to ~250 MB. Confirm the school's bandwidth tolerates this on rollout day.
+- **Bundle size.** The python.org runtime is ~55 MB extracted (without its `Doc/`); numpy + pandas + matplotlib + requests adds 150–250 MB. Installer goes from ~20 MB to ~250 MB. Confirm the school's bandwidth tolerates this on rollout day.
 - **Code-signing implications.** If the installer is later signed, the bundled `python.exe` and DLLs are part of the signed payload — fine. But if anything inside `{app}\python\` is mutated at runtime (e.g., a future "let students pip install X" feature), Defender may flag tampering. v1 keeps the bundle read-only. Don't add runtime pip without revisiting this.
 - **Uninstall cleanup.** Inno Setup removes everything under `{app}` on uninstall, including the bundled Python — desired. *But* if students later create venvs / write files inside `{app}\python\`, those are wiped on update. Fine for v1.
 - **Multi-run interleaving.** v1 host serves one run at a time, but the protocol's `id` field forces the Dart pump to route by `id` from day one. A bug where run B's output leaks into run A's `RunHandle` would only surface in step 10+; cover it with a unit test on the pump.
@@ -349,7 +346,7 @@ Each step is independently testable and reviewable. Steps 1–9 land the existin
 ### Open questions
 
 - **`flutter_distributor` extensibility (§4.2).** Verify whether the `exe` target accepts a custom `inno_setup_script:` path or whether we own the .iss build outright. Affects step 5 only; doesn't change the rest of the plan.
-- **python-build-standalone exact tag.** The `release_tag` and SHA-256 in `manifest.toml` need to be filled in from the live release page before step 1 lands. The plan pins 3.14.0 per the architectural decision; if cp314 wheels for numpy/pandas/matplotlib aren't yet published when step 1 runs, fall back to the latest 3.13.x build with full wheel coverage.
+- **python-build-standalone exact tag.** *Resolved, then replaced (#353).* Step 1 pinned release `20260414` (3.14.4); the bundle now takes python.org's signed 3.14.4 through the install manager, and `manifest.toml` pins only the version.
 - **scikit-learn.** Currently in the `py_engine_desktop` install list but not used anywhere in dashboard examples I can see. Confirm with Yvan whether students need it in v1; if not, drop it from the manifest to save ~80 MB.
 - **`config/global` `Model` parity.** Unrelated to Python execution but worth flagging: the plan touches `OutputService` and `data_service.dart`. While there, do not "fix" the unused `LocalApiKeyStorage` / `GlobalConfig.apiKey` paths called out in [PROJECT_OVERVIEW.md §7](PROJECT_OVERVIEW.md). Out of scope.
 - **Touching anything outside the allowed paths.** The constraints limit changes to `packages/py_runner/`, `lib/services/output/`, `features/dashboard/output.dart`, `pubspec.yaml`, `windows/packaging/`, and new `tooling/` scripts. Likely *additional* touches — flagged here, not silently included:

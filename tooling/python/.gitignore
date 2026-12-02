@@ -1,3 +1,4 @@
-# Local download cache for python-build-standalone tarballs.
-# Content-addressed by sha256 in manifest.toml, so safe to wipe.
+# Local download cache of the Python install manager (pymanager/: the python.org
+# runtime zip, checked against the signed python.org index), plus older
+# python-build-standalone tarballs from before #353. Safe to wipe.
 .cache/

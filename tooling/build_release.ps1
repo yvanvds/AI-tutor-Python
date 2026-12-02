@@ -55,6 +55,7 @@
 #   - git on PATH
 #   - gh (GitHub CLI) authenticated (unless -SkipPublish)
 #   - Internet access for step 1 (or a warm build_bundle cache)
+#   - The Python install manager from python.org (`py`) for step 1
 
 [CmdletBinding()]
 param(
