@@ -336,6 +336,8 @@ files.
 
 **On screen.** The files show above the editor as chips; a click on one
 opens what is in it, so the student sees the data without writing code.
+The teacher's Questions page shows the same chips under a bank question's
+code (#359).
 
 **Grading.** The question on the exercise's history — the grader's, the
 hint's, a follow-up's — is its META as JSON, so it carries its `files`.
@@ -349,6 +351,11 @@ in it. Left out when there are none, as for a program that was never run.
 **Question bank.** `files` is part of the bank payload (#185), and of the
 content hash: the same program over other data is another question. A
 question without files hashes as before #357, so its bank id stays.
+
+**Content of the oefening.** The `turn_content` doc (#228, conductor
+policy 8.1) keeps the question's `files` with the question, and the
+`written_files` that went to the grader with the code as the answer's
+`writtenFiles` (#359); both left out when there are none.
 
 ### Content question (#132)
 

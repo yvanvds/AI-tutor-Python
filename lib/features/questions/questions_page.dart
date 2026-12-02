@@ -7,7 +7,8 @@
 // order — each subgoal with how many questions it has and how many of those
 // are hidden. Right: the selected subgoal's questions, each
 // with its type, level, target LO, how often it was asked and what share of
-// the answers was correct, rendered the way the student sees it, and whether
+// the answers was correct, rendered the way the student sees it — a code
+// question's data files (#357) included, under its code (#359) — and whether
 // the teacher or the bank itself hid it. Per question: hide it or show it
 // again, and delete it (with a confirmation) — safe, as nothing reads a
 // question through the turn records that keep its id. A filter keeps to the
@@ -42,6 +43,7 @@ import 'package:ai_tutor_python/services/tutor/policy_constants.dart';
 import 'package:ai_tutor_python/theme/app_theme.dart';
 import 'package:ai_tutor_python/theme/code_theme.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
+import 'package:ai_tutor_python/widgets/question_files_list.dart';
 import 'package:ai_tutor_python/widgets/question_id_tag.dart';
 import 'package:ai_tutor_python/widgets/tutor_markdown.dart';
 import 'package:flutter/material.dart';
@@ -1050,7 +1052,9 @@ class _Pill extends StatelessWidget {
 }
 
 /// A bank question the way the student gets it: the prompt, the code under
-/// it and — multiple choice — the options with their letter. The answer key
+/// it, the data files a code question comes with (#359: the chips the
+/// student sees above the editor, #357) and — multiple choice — the options
+/// with their letter. The answer key
 /// is marked for the teacher, and under each option the feedback the grader
 /// gave the first student who picked it. The options are in the order they
 /// were generated; a student sees them shuffled.
@@ -1065,6 +1069,7 @@ class QuestionPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final q = question;
     final options = q.options;
+    final files = q.files;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1093,6 +1098,10 @@ class QuestionPreview extends StatelessWidget {
               textStyle: AppMono.code(size: 13),
             ),
           ),
+        ],
+        if (files.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.m),
+          QuestionFilesList(key: Key('questions-files-${q.id}'), files: files),
         ],
         for (var i = 0; i < options.length; i++) ...[
           const SizedBox(height: AppSpacing.s),

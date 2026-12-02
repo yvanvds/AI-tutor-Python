@@ -6,6 +6,9 @@
 //
 // #232 — a progress reset deletes it: the student's docs, all or one
 // subgoal's, after the writes still on their way. Best-effort as well.
+//
+// #359 — a code question's data files go with the question, and the files
+// its runs left behind with the answer; a doc without them keeps its shape.
 
 import 'dart:async';
 
@@ -15,6 +18,7 @@ import 'package:ai_tutor_python/core/keep_until.dart';
 import 'package:ai_tutor_python/services/student_state/turn_content.dart';
 import 'package:ai_tutor_python/services/student_state/turn_content_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -89,20 +93,23 @@ TurnContent _content({
   String id = 't-1',
   DateTime? at,
   String subgoalId = 's1',
-}) => TurnContent(
-  id: id,
-  turnAt: at ?? _turnAt,
-  subgoalId: subgoalId,
-  questionType: 'mcQuestion',
-  isFollowUp: false,
-  question: const TurnContentQuestion(
+  String questionType = 'mcQuestion',
+  TurnContentQuestion question = const TurnContentQuestion(
     text: 'Wat drukt print(1 + 1) af?',
     code: 'print(1 + 1)',
     options: ['11', '2', 'Error'],
     correctOption: '2',
     questionId: 's1_abc123',
   ),
-  answer: const TurnContentAnswer(picked: '11'),
+  TurnContentAnswer answer = const TurnContentAnswer(picked: '11'),
+}) => TurnContent(
+  id: id,
+  turnAt: at ?? _turnAt,
+  subgoalId: subgoalId,
+  questionType: questionType,
+  isFollowUp: false,
+  question: question,
+  answer: answer,
   feedback: 'Nee: 1 + 1 is een som.',
   rawSignals: const [
     TurnLoSignal(
@@ -198,6 +205,69 @@ void main() {
     });
     expect(doc['hintCount'], 2);
     expect(doc['clientVersion'], '2.8.0+25');
+  });
+
+  test('a code question\'s data files go with the question, and the files '
+      'its runs left behind with the code handed in (#359)', () async {
+    await service().record(
+      _content(
+        questionType: 'writeCodeQuestion',
+        question: const TurnContentQuestion(
+          text: 'Druk het gemiddelde af.',
+          questionId: 's1_def456',
+          files: [
+            QuestionFile(name: 'punten.csv', content: 'naam,punt\nAn,14\n'),
+            QuestionFile(name: 'namen.txt', content: 'An'),
+          ],
+        ),
+        answer: const TurnContentAnswer(
+          code: 'print(open("punten.csv").read())',
+          writtenFiles: [
+            QuestionFile(name: 'resultaat.txt', content: 'gemiddelde 14.0'),
+          ],
+        ),
+      ),
+    );
+
+    final doc = store['t-1']!;
+    expect(doc['question'], {
+      'text': 'Druk het gemiddelde af.',
+      'questionId': 's1_def456',
+      'files': [
+        {'name': 'punten.csv', 'content': 'naam,punt\nAn,14\n'},
+        {'name': 'namen.txt', 'content': 'An'},
+      ],
+    });
+    expect(doc['answer'], {
+      'code': 'print(open("punten.csv").read())',
+      'writtenFiles': [
+        {'name': 'resultaat.txt', 'content': 'gemiddelde 14.0'},
+      ],
+    });
+    // Kept as long as any other: the files change nothing there.
+    expect(doc['keepUntil'], '2027-06-30T22:00:00.000Z');
+    expect(doc['ttl'], DateTime.utc(2027, 6, 30, 22).difference(now).inSeconds);
+  });
+
+  test('code handed in without files left behind, and a question without '
+      'data files, keep the shape they had before #359', () async {
+    await service().record(
+      _content(
+        questionType: 'completeCodeQuestion',
+        question: const TurnContentQuestion(
+          text: 'Vul de som in.',
+          code: 'print(1 ___ 1)',
+        ),
+        answer: const TurnContentAnswer(code: 'print(1 + 1)'),
+      ),
+    );
+
+    final doc = store['t-1']!;
+    expect(doc['question'], {
+      'text': 'Vul de som in.',
+      'code': 'print(1 ___ 1)',
+    });
+    expect(doc['answer'], {'code': 'print(1 + 1)'});
   });
 
   test('keeps it until 1 July after the turn, midnight Belgian time: the '

@@ -135,10 +135,18 @@ class _RequestInput {
     this.input, [
     this.history = PreviousInputs.exercise,
     this.streamable = true,
-  ]);
+  ]) : writtenFiles = const [];
+
+  /// A `submit_code` call, with the files the runs left behind that it
+  /// hands the grader (#357) — for the content of the oefening too (#359).
+  const _RequestInput.submitCode(this.input, this.writtenFiles)
+    : history = PreviousInputs.exercise,
+      streamable = true;
+
   final String input;
   final PreviousInputs history;
   final bool streamable;
+  final List<QuestionFile> writtenFiles;
 }
 
 class TutorService extends Notifier<TutorState> {
@@ -786,7 +794,12 @@ class TutorService extends Notifier<TutorState> {
         state = TutorState.idle;
         return;
       }
-      _noteStudentInput(type, code: code, prompt: prompt);
+      _noteStudentInput(
+        type,
+        code: code,
+        prompt: prompt,
+        writtenFiles: request.writtenFiles,
+      );
 
       _debug.beginTurn(
         requestType: type.name,
@@ -916,11 +929,20 @@ class TutorService extends Notifier<TutorState> {
   }
 
   /// Notes what the student hands in with a grading call, or that they
-  /// asked for a hint (#228) — for the content of the oefening.
-  void _noteStudentInput(ChatRequestType type, {String? code, String? prompt}) {
+  /// asked for a hint (#228) — for the content of the oefening. With code
+  /// handed in, the [writtenFiles] that went to the grader with it (#359).
+  void _noteStudentInput(
+    ChatRequestType type, {
+    String? code,
+    String? prompt,
+    List<QuestionFile> writtenFiles = const [],
+  }) {
     switch (type) {
       case ChatRequestType.submitCode:
-        _answerInFlight = TurnContentAnswer(code: code);
+        _answerInFlight = TurnContentAnswer(
+          code: code,
+          writtenFiles: writtenFiles,
+        );
       case ChatRequestType.mcqAnswer:
         // Only ever the pick on the quiz: text typed in the chat while it
         // is open is a question, never its answer (#271).
@@ -1000,14 +1022,16 @@ class TutorService extends Notifier<TutorState> {
 
       case ChatRequestType.submitCode:
         if (code == null) return null;
-        return _RequestInput(
+        final writtenFiles = await _filesLeftBehind();
+        return _RequestInput.submitCode(
           QuestionFormatter.submitCode(
             code,
-            writtenFiles: await _filesLeftBehind(),
+            writtenFiles: writtenFiles,
             targetLOs: _inFlightPlan?.targetLOs ?? const [],
             targetSubgoalId: targetSubgoalId,
             goalScopeLOs: scope,
           ),
+          writtenFiles,
         );
 
       case ChatRequestType.mcqAnswer:
@@ -1601,9 +1625,9 @@ class TutorService extends Notifier<TutorState> {
   }
 
   /// The question on screen, as the student saw it (#228): its text, the
-  /// code shown with it, and for a multiple-choice question the options in
-  /// their order on screen and the key. `null` when no question came in
-  /// since the app started.
+  /// code shown with it, the data files of a code question (#359), and for
+  /// a multiple-choice question the options in their order on screen and
+  /// the key. `null` when no question came in since the app started.
   TurnContentQuestion? _shownQuestionContent(BankQuestion? bankQuestion) {
     final id = bankQuestion?.id;
     return switch (_questionShown) {
@@ -1615,13 +1639,26 @@ class TutorService extends Notifier<TutorState> {
           correctOption: _mcqKey,
           questionId: id,
         ),
-      CompleteCode(:final prompt, :final code) ||
+      CompleteCode(:final prompt, :final code, :final files) ||
       ExplainCode(
         :final prompt,
         :final code,
-      ) => TurnContentQuestion(text: prompt, code: code, questionId: id),
-      WriteCode(:final prompt) || SocraticQuestion(:final prompt) =>
-        TurnContentQuestion(text: prompt, questionId: id),
+        :final files,
+      ) => TurnContentQuestion(
+        text: prompt,
+        code: code,
+        files: files,
+        questionId: id,
+      ),
+      WriteCode(:final prompt, :final files) => TurnContentQuestion(
+        text: prompt,
+        files: files,
+        questionId: id,
+      ),
+      SocraticQuestion(:final prompt) => TurnContentQuestion(
+        text: prompt,
+        questionId: id,
+      ),
       _ => null,
     };
   }

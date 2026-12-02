@@ -7,16 +7,21 @@
 // the app's files.
 //
 // The model hands the tutor a `write_code` exercise with `punten.csv` in its
-// META. Two tests:
+// META. Three tests:
 //
 //   1. The app around the interpreter, always: the file shows above the
 //      editor and opens; every run of the exercise is handed the same
 //      folder, with `punten.csv` in it; a file left there goes to the grader
-//      (`written_files`); the bank keeps the question with its data; the
-//      next exercise gets a folder of its own. The Python host is faked
-//      (`FakePyRunner`, which records the `cwd` of every run); the folders
-//      are real, under the harness's temp folder.
-//   2. A real Python: the student reads `punten.csv` and prints the
+//      (`written_files`); the bank keeps the question with its data, and
+//      the content of the oefening (`turn_content`) both the data file and
+//      the file left behind (#359); the next exercise gets a folder of its
+//      own. The Python host is faked (`FakePyRunner`, which records the
+//      `cwd` of every run); the folders are real, under the harness's temp
+//      folder.
+//   2. The teacher (#359): on the Questions page the question from the
+//      bank shows its data file under it, as the student sees it, and the
+//      file opens.
+//   3. A real Python: the student reads `punten.csv` and prints the
 //      average, writes `resultaat.txt` in a second run and reads it back in
 //      a third. It needs an interpreter: `PY_RUNNER_TEST_PYTHON`, or the
 //      checkout's dev bundle (`tooling/python/build_bundle.ps1`), with the
@@ -37,12 +42,17 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
+import 'package:ai_tutor_python/features/questions/questions_page.dart';
 import 'package:ai_tutor_python/features/session/modes/practice_view.dart';
 import 'package:ai_tutor_python/features/session/widgets/output_panel.dart';
 import 'package:ai_tutor_python/features/shell/shell_state.dart';
 import 'package:ai_tutor_python/services/code/code_service.dart';
 import 'package:ai_tutor_python/services/output/output_service.dart';
+import 'package:ai_tutor_python/services/question_bank/bank_question.dart';
+import 'package:ai_tutor_python/services/tutor/responses/question_file.dart';
+import 'package:ai_tutor_python/services/tutor/responses/write_code.dart';
 import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -164,9 +174,8 @@ void main() {
   testWidgets('a write_code exercise with punten.csv: the student opens the '
       'file; every run of the exercise gets the same folder with punten.csv '
       'in it; a file left there goes to the grader, the bank keeps the '
-      'question with its data, and the next exercise gets a new folder', (
-    tester,
-  ) async {
+      'question with its data, the content of the oefening both files, and '
+      'the next exercise gets a new folder', (tester) async {
     final llm = ScriptedLlm([
       _exerciseReply(),
       codeFeedbackReply(
@@ -226,7 +235,7 @@ void main() {
     expect(File(p.join(folder, 'punten.csv')).readAsStringSync(), _csv);
 
     // 2. What the program writes there (the host is faked: the test writes
-    //    it, as test 2's real Python does) is there at the next run, which
+    //    it, as test 3's real Python does) is there at the next run, which
     //    gets the same folder.
     File(p.join(folder, 'resultaat.txt')).writeAsStringSync('gemiddelde 14.0');
     editor.setText(_readBack);
@@ -277,6 +286,32 @@ void main() {
       ],
     });
 
+    // 4b. The content of the oefening (#228) keeps the data the student
+    //     worked on (#359): the data file with the question, the file the
+    //     runs left behind — what the grader got — with the code.
+    final contents = harness.cosmos['turn_content'];
+    await pumpUntil(
+      tester,
+      () => contents.docs.isNotEmpty,
+      timeout: const Duration(seconds: 30),
+      reason: 'no content was written for the oefening',
+    );
+    final content = contents.docs.values.single;
+    expect(content['question'], {
+      'text': _prompt,
+      'questionId': bank.docs.keys.single,
+      'files': [
+        {'name': 'punten.csv', 'content': _csv},
+      ],
+    });
+    expect(content['answer'], {
+      'code': graded['code'],
+      'writtenFiles': [
+        {'name': 'resultaat.txt', 'content': 'gemiddelde 14.0'},
+      ],
+    });
+    expect(content['ttl'], isA<int>());
+
     // 5. The next exercise has no files: the strip goes, its runs get a
     //    folder of their own, and the one before is cleared away.
     await pumpUntil(
@@ -294,6 +329,94 @@ void main() {
       () => !Directory(folder).existsSync(),
       reason: 'the folder of the exercise before was not cleared',
     );
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('the teacher\'s Questions page shows the question with its '
+      'data file under it, as the student sees it above the editor, and the '
+      'file opens (#359)', (tester) async {
+    // The bank doc as test 1's student left it: the question with
+    // punten.csv, answered right once.
+    final stored = BankQuestion.fromResponse(
+      WriteCode(
+        type: 'write_code',
+        prompt: _prompt,
+        files: const [QuestionFile(name: 'punten.csv', content: _csv)],
+      ),
+      subgoalId: 's1',
+      rootGoalId: 'r1',
+      targetLOIds: const ['lo-files'],
+      difficulty: QuestionDifficulty.medium,
+      language: 'nl',
+      model: 'gpt-5-mini',
+      createdByUid: kStudentUid,
+      createdAt: DateTime.utc(2026, 12, 1, 10),
+    )!;
+    final harness = AppHarness(
+      identity: teacherIdentity,
+      extraDocs: {
+        'goals': [
+          goalDoc(
+            id: 's1',
+            title: 'Files',
+            parentId: 'r1',
+            order: 1000,
+            objectives: [objective('lo-files', 'Read data from a CSV file')],
+          ),
+        ],
+        'questions': [
+          {
+            ...stored.toMap(),
+            'askedCount': 1,
+            'answeredCount': 1,
+            'correctCount': 1,
+          },
+        ],
+      },
+    );
+    await harness.boot(tester);
+
+    await tester.tap(find.byTooltip('Questions'));
+    await pumpUntilFound(tester, find.byType(QuestionsPage));
+    await pumpUntilFound(tester, find.byKey(const Key('questions-tree')));
+    await tester.tap(find.byKey(const Key('questions-subgoal-s1')));
+    await pumpUntilFound(
+      tester,
+      find.byKey(Key('questions-card-${stored.id}')),
+    );
+
+    // In the question's card, under its prompt: the files, closed.
+    final files = find.byKey(Key('questions-files-${stored.id}'));
+    Finder inFiles(Finder f) => find.descendant(of: files, matching: f);
+    expect(
+      find.descendant(
+        of: find.byKey(Key('questions-card-${stored.id}')),
+        matching: files,
+      ),
+      findsOneWidget,
+    );
+    expect(inFiles(find.text('Files')), findsOneWidget);
+    expect(inFiles(find.text('punten.csv')), findsOneWidget);
+    expect(find.textContaining('Bert,11'), findsNothing);
+    expect(
+      tester.getTopLeft(files).dy,
+      greaterThan(
+        tester
+            .getBottomLeft(
+              find.textContaining('Druk het gemiddelde af', findRichText: true),
+            )
+            .dy,
+      ),
+    );
+
+    // A click shows the data, as the student sees it; another hides it.
+    await tester.tap(inFiles(find.text('punten.csv')));
+    await tester.pumpAndSettle();
+    expect(inFiles(find.text(_csv)), findsOneWidget);
+    await tester.tap(inFiles(find.text('punten.csv')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bert,11'), findsNothing);
 
     await harness.dispose(tester);
   });

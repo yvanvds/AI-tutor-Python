@@ -3169,11 +3169,18 @@ TurnContent {
     options: string[]?        // multiple choice, in the order on screen
     correctOption: string?    // its key, as option text
     questionId: string?       // the bank id (2.7), as on the turn record
+    files: [{name, content}]? // a code question's data files (#357, #359),
+                              //   as the student saw them; absent without
   }?                          // null when the app restarted in between
   answer: { code? | picked? | text? }?   // the code handed in, the option
                               //   picked, or the text typed; a follow-up
                               //   answered from the editor has the code
                               //   (6.5, #349)
+                              // + writtenFiles: [{name, content}]? with the
+                              //   code of a code exercise: what its runs
+                              //   left behind and went to the grader as
+                              //   `written_files` (#357, #359); absent
+                              //   without
   feedback: string            // the grade's <TEXT>, as shown
   rawSignals: [{subgoalId, loId, signal, strength}]
                               // the grader's own, before any check; on a
@@ -3207,7 +3214,9 @@ on its own with their reason (`GradedAnswer.droppedSignals`, of which
 `lostTargetSignals` is the asked-LO part), the conductor adds its own and
 returns them all on the turn (`TurnOutcome.droppedSignals`). Nothing reads
 them back to decide anything. Not in it: the full prompts (the instructions
-are in `instructions`) and the model's raw output. About 1–3 KB a doc.
+are in `instructions`) and the model's raw output. About 1–3 KB a doc;
+one with data files at most about 24 KB more (3 files of 4 KB with the
+question, 3 with the answer, as #357 bounds them).
 
 **Written like the question bank (2.7): best-effort.** `TutorService`
 assembles the doc once the turn record is built and hands it to

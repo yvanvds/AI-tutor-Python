@@ -1656,16 +1656,16 @@
 
   "session_questionFiles_label": "Files",
   "@session_questionFiles_label": {
-    "description": "Label in front of the data files of the exercise, above the editor (#357). The student's code opens them by name."
+    "description": "Label in front of the data files of the exercise, above the editor (#357). The student's code opens them by name. Also on the teacher's Questions page, under a bank question's code (#359)."
   },
   "session_questionFiles_tooltip_show": "Show {name}",
   "@session_questionFiles_tooltip_show": {
-    "description": "Tooltip on a closed data-file chip above the editor (#357): a click shows what is in the file",
+    "description": "Tooltip on a closed data-file chip above the editor (#357) or on the teacher's Questions page (#359): a click shows what is in the file",
     "placeholders": { "name": { "type": "String" } }
   },
   "session_questionFiles_tooltip_hide": "Hide {name}",
   "@session_questionFiles_tooltip_hide": {
-    "description": "Tooltip on the open data-file chip above the editor (#357): a click hides the file again",
+    "description": "Tooltip on the open data-file chip above the editor (#357) or on the teacher's Questions page (#359): a click hides the file again",
     "placeholders": { "name": { "type": "String" } }
   },
 

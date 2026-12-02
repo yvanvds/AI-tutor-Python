@@ -59,7 +59,11 @@ zoals de leerling ze zag, het antwoord, de feedback en de signalen van de
 grader — wat telde en wat werd weggegooid, met de reden (buiten de scope,
 gevraagd leerdoel buiten de scope, onbekend leerdoel, later subdoel,
 negatief of neutraal van opzij). Een oefening van vóór #228 heeft geen
-inhoud; dat staat erbij. Werd er op een oefening geplakt van buiten de app
+inhoud; dat staat erbij. Kwam een codevraag met databestanden (#357), dan
+staan die onder de vraag ("bestand punten.csv:" en de inhoud), en de
+bestanden die de runs achterlieten en met de code naar de grader gingen
+onder het antwoord ("weggeschreven …", #359); een oefening van vóór #359
+heeft ze niet. Werd er op een oefening geplakt van buiten de app
 (#334), dan staat er "plakken geblokkeerd: N keer, M tekens"; de geplakte
 tekst zelf bewaart de app niet. Is een oefening gemarkeerd als niet
 meetellend (#342, `markeer`), dan staat er "telt niet" met de reden: de

@@ -2172,6 +2172,48 @@ class TraceTest(_CommandTest):
         self.assertEqual(out, "Wout Spoor · woensdag 2026-09-30 · 0 oefeningen\n")
 
 
+# #359: Wout's Monday 5 October: a write_code exercise with a data file, and
+# the file his runs left behind that went to the grader with the code.
+TURNS["u-wout"] += [
+    _turn("2026-10-05T07:00:00.000Z", "sg-a", "write_a2", **_W, questionType="writeCodeQuestion"),
+]
+CONTENTS["u-wout"] += [
+    _content(
+        "2026-10-05T07:00:00.000Z", "sg-a", questionType="writeCodeQuestion",
+        question={"text": "Druk het gemiddelde af.",
+                  "files": [{"name": "punten.csv", "content": "naam,punt\nAn,14\nBert,11\n"},
+                            {"name": "leeg.txt", "content": ""}]},
+        answer={"code": 'print(open("punten.csv").read())',
+                "writtenFiles": [{"name": "resultaat.txt", "content": "gemiddelde 12.5"}]},
+        feedback="Juist.",
+    ),
+]
+
+
+class TraceFilesTest(_CommandTest):
+    """#359: `trace` shows a code question's data files under the question,
+    and the files the runs left behind under the code handed in; a doc
+    without them (every one from before #359) shows as before."""
+
+    def test_the_data_files_and_the_files_left_behind(self):
+        out = self.run_cli("trace", "--leerling", "wout", "--dag", "2026-10-05")
+        self.assertIn(
+            "  vraag     Druk het gemiddelde af.\n"
+            "            bestand punten.csv:\n"
+            "            | naam,punt\n"
+            "            | An,14\n"
+            "            | Bert,11\n"
+            "            bestand leeg.txt: (leeg)\n"
+            "  antwoord  code:\n"
+            '            | print(open("punten.csv").read())\n'
+            "            weggeschreven resultaat.txt:\n"
+            "            | gemiddelde 12.5\n"
+            "  feedback  Juist.\n",
+            out,
+        )
+        self.assertEqual(self.cosmos.upserts, [])
+
+
 # #334: a class of three made-up students whose records say how many
 # pastes from outside the app were blocked. Zara, on Friday 9 October
 # (CEST): three oefeningen from a build that counts — two blocked pastes of

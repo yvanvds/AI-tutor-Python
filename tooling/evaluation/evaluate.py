@@ -1857,6 +1857,21 @@ def _code(text: str) -> list[str]:
     return [f"  {'':<9} | {line}" for line in (text or "").splitlines()]
 
 
+def _files(label: str, raw) -> list[str]:
+    """The data files of a code question (`question.files`, #357) or the
+    files its runs left behind (`answer.writtenFiles`) on a `turn_content`
+    doc (#359): per file [label] and its name, then its text as code. None
+    on a doc without them — most, and every one from before #359."""
+    out = []
+    for f in raw if isinstance(raw, list) else []:
+        if not isinstance(f, dict) or not isinstance(f.get("name"), str):
+            continue
+        content = f.get("content") if isinstance(f.get("content"), str) else ""
+        out.append(f"  {'':<9} {label} {f['name']}:" + ("" if content else " (leeg)"))
+        out += _code(content)
+    return out
+
+
 def _signal_line(s: dict) -> str:
     signal = SIGNAL_NL.get(s.get("signal"), s.get("signal"))
     strength = STRENGTH_NL.get(s.get("strength"), s.get("strength"))
@@ -1935,6 +1950,7 @@ def _render_trace_row(r: dict) -> list[str]:
         if q:
             out += _block("vraag", q.get("text", ""))
             out += _code(q.get("code"))
+            out += _files("bestand", q.get("files"))
             if q.get("options"):
                 key = f" — sleutel: {q['correctOption']}" if q.get("correctOption") else ""
                 out.append(f"  {'':<9} opties: {' · '.join(q['options'])}{key}")
@@ -1944,6 +1960,7 @@ def _render_trace_row(r: dict) -> list[str]:
         if "code" in a:
             out.append("  antwoord  code:")
             out += _code(a["code"])
+            out += _files("weggeschreven", a.get("writtenFiles"))
         elif "picked" in a:
             out.append(f"  antwoord  gekozen: {a['picked']}")
         elif "text" in a:
