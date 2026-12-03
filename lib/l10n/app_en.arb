@@ -861,6 +861,14 @@
   "@session_lo_rose_notRight": {
     "description": "In the popup of one segment of the subgoal bar (#325): why the number of right answers still needed went up — a question on this learning objective was not answered right."
   },
+  "session_lo_rose_followUp": "Went up after your answer to the follow-up question.",
+  "@session_lo_rose_followUp": {
+    "description": "In the popup of one segment of the subgoal bar (#361): why the number went up — the follow-up question on this learning objective was not answered right."
+  },
+  "session_lo_rightStillCounts": "Your right answer to the exercise itself still counts.",
+  "@session_lo_rightStillCounts": {
+    "description": "In the popup of one segment of the subgoal bar (#361), on the line under 'Went up after your answer to the follow-up question.' when the exercise that follow-up belongs to was answered right (or finished right in an earlier follow-up): that right answer still counts towards mastering the learning objective."
+  },
   "session_lo_rose_lowerLevel": "Went up: your questions are easier now, and a right answer counts for less there.",
   "@session_lo_rose_lowerLevel": {
     "description": "In the popup of one segment of the subgoal bar (#325): why the number went up — the tutor now asks easier questions, where a right answer weighs less."

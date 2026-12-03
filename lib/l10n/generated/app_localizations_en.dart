@@ -1435,6 +1435,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Went up after an answer that was not right.';
 
   @override
+  String get session_lo_rose_followUp =>
+      'Went up after your answer to the follow-up question.';
+
+  @override
+  String get session_lo_rightStillCounts =>
+      'Your right answer to the exercise itself still counts.';
+
+  @override
   String get session_lo_rose_lowerLevel =>
       'Went up: your questions are easier now, and a right answer counts for less there.';
 

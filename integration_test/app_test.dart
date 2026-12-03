@@ -45,6 +45,7 @@ import 'flows/explain_poll_steady.dart' as explain_poll_steady;
 import 'flows/follow_up_after_partial.dart' as follow_up_after_partial;
 import 'flows/follow_up_code_answer.dart' as follow_up_code_answer;
 import 'flows/follow_up_lapse.dart' as follow_up_lapse;
+import 'flows/follow_up_rise_reason.dart' as follow_up_rise_reason;
 import 'flows/garbled_reply_retry.dart' as garbled_reply_retry;
 import 'flows/goal_delete_undo.dart' as goal_delete_undo;
 import 'flows/goal_language.dart' as goal_language;
@@ -201,6 +202,7 @@ void main() {
   follow_up_after_partial.main();
   follow_up_lapse.main();
   follow_up_code_answer.main();
+  follow_up_rise_reason.main();
   leerpad_demonstrated.main();
   leerpad_pick_up.main();
   leerpad_subgoal_wrap.main();

@@ -1,6 +1,6 @@
 # Hoe kom je aan je punt?
 
-*Bij versie 1.1.4 van de puntenformule. De app rekent met formule 1.1.3:
+*Bij versie 1.1.5 van de puntenformule. De app rekent met formule 1.1.3:
 dat nummer staat ook in Mijn rapporten.*
 
 ## Wat telt er voor je punt?

@@ -7151,7 +7151,8 @@ void main() {
       );
 
       expect(toGo(f)['lo-a'], 1);
-      expect(entry(f, 'lo-a').rose, LoDisplayRise.notRight);
+      // #361: the follow-up's reason, after an own question that was right.
+      expect(entry(f, 'lo-a').rose, LoDisplayRise.followUpAfterRight);
       expect(entry(f, 'lo-a').demonstrated, isTrue);
     });
 
@@ -7256,7 +7257,9 @@ void main() {
       );
 
       expect(toGo(f), {'lo-a': 2, 'lo-b': 0});
-      expect(entry(f, 'lo-a').rose, LoDisplayRise.notRight);
+      // #361: the follow-up's reason; its own question did not count as
+      // right.
+      expect(entry(f, 'lo-a').rose, LoDisplayRise.followUp);
     });
 
     test('an answer that is not wrong never raises the count: a right '
@@ -7292,6 +7295,185 @@ void main() {
       expect(fresh(f, 'lo-a'), 2);
       expect(toGo(f)['lo-a'], 1);
       expect(entry(f, 'lo-a').rose, isNull);
+    });
+
+    group('#361 a follow-up that is not right says so, and whether the '
+        'right answer it follows keeps counting', () {
+      /// lo-b mastered, so every question is on lo-a.
+      Future<Conductor> onLoA(_Fakes f) async {
+        seed(f, 'lo-b', 9, 1, firstMasteredAt: DateTime.now().toUtc());
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        return c;
+      }
+
+      Future<void> followUp(
+        Conductor c,
+        QuestionPlan plan,
+        AnswerQuality quality,
+        List<GradedSignal> signals, {
+        int chainDepth = 1,
+      }) => c.integrateAnswer(
+        plan: plan,
+        answer: GradedAnswer(
+          overallQuality: quality,
+          isFollowUp: true,
+          chainDepth: chainDepth,
+          signals: signals,
+        ),
+      );
+
+      final weakNegative = [
+        sig('lo-a', LoSignalKind.negative, LoSignalStrength.weak),
+      ];
+
+      int ownRight(_Fakes f) =>
+          f.beliefs[f._key('s1', 'lo-a')]!.ownQuestionsRight!;
+
+      test('a right own question, then a wrong follow-up: the count goes '
+          'back to where it was, for the follow-up, after a right answer — '
+          'which keeps counting', () async {
+        final f = onHard();
+        final c = await onLoA(f);
+        expect(toGo(f)['lo-a'], 2);
+
+        final plan = await ask(c, 'lo-a', AnswerQuality.correct, [
+          sig('lo-a', LoSignalKind.positive),
+        ]);
+        expect(toGo(f)['lo-a'], 1);
+        expect(entry(f, 'lo-a').rose, isNull);
+        expect(ownRight(f), 1);
+
+        await followUp(c, plan, AnswerQuality.wrong, weakNegative);
+
+        expect(toGo(f)['lo-a'], 2);
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.followUpAfterRight);
+        // Display only: the right own question still counts.
+        expect(ownRight(f), 1);
+      });
+
+      test('a follow-up that is partial with a negative on the LO is not '
+          'right either', () async {
+        final f = onHard();
+        final c = await onLoA(f);
+        final plan = await ask(c, 'lo-a', AnswerQuality.correct, [
+          sig('lo-a', LoSignalKind.positive),
+        ]);
+
+        await followUp(c, plan, AnswerQuality.partial, weakNegative);
+
+        expect(toGo(f)['lo-a'], 2);
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.followUpAfterRight);
+      });
+
+      test('a wrong own question keeps the old reason; a wrong follow-up on '
+          'it gives the follow-up\'s, without a right answer', () async {
+        final f = onHard();
+        // One right own question on record, one right answer away: the
+        // wrong own question takes it to 2, the wrong follow-up to 3.
+        seed(f, 'lo-a', 3.8, 1, right: 1, nonMcq: 1);
+        final c = await onLoA(f);
+        expect(toGo(f)['lo-a'], 1);
+
+        final plan = await ask(c, 'lo-a', AnswerQuality.wrong, [
+          sig('lo-a', LoSignalKind.negative),
+        ]);
+        expect(toGo(f)['lo-a'], 2);
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.notRight);
+
+        await followUp(c, plan, AnswerQuality.wrong, weakNegative);
+
+        expect(toGo(f)['lo-a'], 3);
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.followUp);
+        // The right own question from before this one still counts; it is
+        // not this chain's.
+        expect(ownRight(f), 1);
+      });
+
+      test('a partial own question finished right in a follow-up (#326), '
+          'then a wrong second follow-up: after a right answer', () async {
+        final f = onHard();
+        // Over the bar on its belief, with one right own question on record:
+        // the own question counted right in its follow-up masters lo-a
+        // (condition 4). lo-b higher, never right at the student's level:
+        // not mastered, so the subgoal stays, and the question is on lo-a.
+        seed(f, 'lo-a', 9, 1, right: 1, nonMcq: 1);
+        seed(f, 'lo-b', 12, 1, atCalibration: false);
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        expect(toGo(f)['lo-a'], 1);
+
+        final plan = await ask(c, 'lo-a', AnswerQuality.partial, [
+          sig('lo-a', LoSignalKind.positive, LoSignalStrength.moderate),
+        ]);
+        expect(ownRight(f), 1);
+        await followUp(c, plan, AnswerQuality.correct, [
+          sig('lo-a', LoSignalKind.positive),
+        ]);
+        expect(ownRight(f), 2);
+        expect(toGo(f)['lo-a'], 0);
+
+        await followUp(
+          c,
+          plan,
+          AnswerQuality.wrong,
+          weakNegative,
+          chainDepth: 2,
+        );
+
+        expect(toGo(f)['lo-a'], greaterThan(0));
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.followUpAfterRight);
+        expect(ownRight(f), 2);
+      });
+
+      test('a new own question starts a new chain: a right answer before it '
+          'does not carry over to its follow-up', () async {
+        final f = onHard();
+        final c = await onLoA(f);
+        final first = await ask(c, 'lo-a', AnswerQuality.correct, [
+          sig('lo-a', LoSignalKind.positive),
+        ]);
+        await followUp(c, first, AnswerQuality.correct, [
+          sig('lo-a', LoSignalKind.positive, LoSignalStrength.weak),
+        ]);
+
+        final second = await ask(c, 'lo-a', AnswerQuality.wrong, [
+          sig('lo-a', LoSignalKind.negative),
+        ]);
+        final afterOwn = toGo(f)['lo-a']!;
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.notRight);
+
+        await followUp(c, second, AnswerQuality.wrong, weakNegative);
+
+        expect(toGo(f)['lo-a'], greaterThan(afterOwn));
+        expect(entry(f, 'lo-a').rose, LoDisplayRise.followUp);
+      });
+
+      test(
+        'a negative from a follow-up on another LO keeps its own reason',
+        () async {
+          final f = onHard();
+          // lo-b one right answer from mastery, over lo-a at the prior: the
+          // question is on lo-a, and a weak negative from the side raises
+          // lo-b.
+          seed(f, 'lo-b', 3.8, 1, right: 1, nonMcq: 1);
+          final c = Conductor(deps: _buildDeps(f));
+          await c.setTarget();
+          final plan = await ask(c, 'lo-a', AnswerQuality.correct, [
+            sig('lo-a', LoSignalKind.positive),
+          ]);
+          final lobBefore = toGo(f)['lo-b']!;
+
+          await followUp(c, plan, AnswerQuality.correct, [
+            sig('lo-a', LoSignalKind.positive, LoSignalStrength.weak),
+            sig('lo-b', LoSignalKind.negative, LoSignalStrength.weak),
+          ]);
+
+          expect(toGo(f)['lo-b'], greaterThan(lobBefore));
+          expect(entry(f, 'lo-b').rose, LoDisplayRise.otherQuestion);
+          expect(entry(f, 'lo-a').rose, isNull);
+        },
+      );
     });
 
     test('a lower level raises the count, and says why', () async {

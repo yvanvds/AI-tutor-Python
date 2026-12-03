@@ -2377,6 +2377,18 @@ abstract class AppLocalizations {
   /// **'Went up after an answer that was not right.'**
   String get session_lo_rose_notRight;
 
+  /// In the popup of one segment of the subgoal bar (#361): why the number went up — the follow-up question on this learning objective was not answered right.
+  ///
+  /// In en, this message translates to:
+  /// **'Went up after your answer to the follow-up question.'**
+  String get session_lo_rose_followUp;
+
+  /// In the popup of one segment of the subgoal bar (#361), on the line under 'Went up after your answer to the follow-up question.' when the exercise that follow-up belongs to was answered right (or finished right in an earlier follow-up): that right answer still counts towards mastering the learning objective.
+  ///
+  /// In en, this message translates to:
+  /// **'Your right answer to the exercise itself still counts.'**
+  String get session_lo_rightStillCounts;
+
   /// In the popup of one segment of the subgoal bar (#325): why the number went up — the tutor now asks easier questions, where a right answer weighs less.
   ///
   /// In en, this message translates to:

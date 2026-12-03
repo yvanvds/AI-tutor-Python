@@ -105,9 +105,18 @@ double loSegmentFill(int toGo, {required int newLoToGo}) {
 
 /// Why a segment's number went up.
 enum LoDisplayRise {
-  /// A question on the LO itself — or a follow-up on it — was not answered
-  /// right.
+  /// A question on the LO itself was not answered right.
   notRight,
+
+  /// A follow-up on the LO was not answered right (#361), and the question
+  /// it follows did not count as right.
+  followUp,
+
+  /// A follow-up on the LO was not answered right (#361), after the question
+  /// it follows counted as right: answered right, or finished right in a
+  /// follow-up before it (#326). That right answer keeps counting (§4.1
+  /// condition 4); only the belief went down.
+  followUpAfterRight,
 
   /// The app asks the LO a level lower now: the student's level went down,
   /// or a rule of §2.3 asks it a notch lower. A right answer there weighs
@@ -141,14 +150,14 @@ class LoDisplayReading {
 /// ([toGo], counted at [askedAt] and [calibration]).
 ///
 /// The number follows the belief, both ways. It goes up for a reason:
-/// [turnRise], what this turn did to the LO (a question on it not answered
-/// right, a negative on it from another question), or else a lower level
-/// than the reading before. Without one it does not go up: an answer that
-/// is not wrong never sets the count back. Forgetting (§3.4) can do that
-/// on its own — a light right answer (a weak signal, a follow-up, a pick)
-/// adds less than it forgets of an LO with much evidence — as it could
-/// take away mastery before the guard of #311; a strong right answer at
-/// the level asked never does.
+/// [turnRise], what this turn did to the LO (a question or a follow-up on
+/// it not answered right, a negative on it from another question), or else
+/// a lower level than the reading before. Without one it does not go up:
+/// an answer that is not wrong never sets the count back. Forgetting
+/// (§3.4) can do that on its own — a light right answer (a weak signal, a
+/// follow-up, a pick) adds less than it forgets of an LO with much
+/// evidence — as it could take away mastery before the guard of #311; a
+/// strong right answer at the level asked never does.
 ///
 /// The reason stays while the number does; it goes when the number drops.
 LoDisplayReading nextLoDisplayReading({

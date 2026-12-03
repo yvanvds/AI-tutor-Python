@@ -269,6 +269,56 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('#361 after a follow-up that was not right the popup says so, '
+      'and that a right answer to the exercise itself still counts when '
+      'there was one; the screen-reader label follows, in English and in '
+      'Dutch', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final display = _bar(
+      [2, 3, 1],
+      rose: {
+        0: LoDisplayRise.followUpAfterRight,
+        1: LoDisplayRise.followUp,
+        2: LoDisplayRise.notRight,
+      },
+      current: 0,
+    );
+    await mount(tester, display: display);
+
+    final en = [
+      '${_statements[0]}\n2 more right answers\n'
+          'Went up after your answer to the follow-up question.\n'
+          'Your right answer to the exercise itself still counts.\n'
+          'Your current exercise is about this.',
+      '${_statements[1]}\n3 more right answers\n'
+          'Went up after your answer to the follow-up question.',
+      // A question on the LO that was not right keeps its own text.
+      '${_statements[2]}\n1 more right answer\n'
+          'Went up after an answer that was not right.',
+    ];
+    for (final popup in en) {
+      expect(find.byTooltip(popup), findsOneWidget, reason: popup);
+      expect(find.bySemanticsLabel(popup), findsOneWidget, reason: popup);
+    }
+
+    await mount(tester, locale: const Locale('nl'), display: display);
+    final nl = [
+      '${_statements[0]}\nNog 2 juiste antwoorden\n'
+          'Gestegen na je antwoord op de vervolgvraag.\n'
+          'Je juiste antwoord op de oefening zelf blijft meetellen.\n'
+          'Je huidige oefening gaat hierover.',
+      '${_statements[1]}\nNog 3 juiste antwoorden\n'
+          'Gestegen na je antwoord op de vervolgvraag.',
+      '${_statements[2]}\nNog 1 juist antwoord\n'
+          'Gestegen na een antwoord dat niet juist was.',
+    ];
+    for (final popup in nl) {
+      expect(find.byTooltip(popup), findsOneWidget, reason: popup);
+      expect(find.bySemanticsLabel(popup), findsOneWidget, reason: popup);
+    }
+    semantics.dispose();
+  });
+
   testWidgets('…and in Dutch, with a lower level as the reason', (
     tester,
   ) async {

@@ -2235,9 +2235,20 @@ from the side). After a wrong answer, a negative from the side or decay
 between two sessions the segment shows what the belief says, also when
 it was full. It goes up for a reason, and the popup names it:
 
-- **not right**: the question on the LO itself — or a follow-up on it —
-  was not answered right (a `partial` included), or carried a negative
-  on it;
+- **not right**: the question on the LO itself was not answered right
+  (a `partial` included), or carried a negative on it;
+- **the follow-up** (#361): a follow-up on the LO was not answered right
+  (a `partial` included), or carried a negative on it. When the own
+  question it follows counted as right — answered right (#279), or
+  finished right in a follow-up before it (#326, 6.2) — the popup adds
+  that this right answer keeps counting: it stays a right own question
+  (4.1 condition 4), only the belief went down. The conductor keeps the
+  chain's right own question for this, next to the partial one #326
+  keeps; any answer that is no follow-up starts a new chain. Until #361 a
+  follow-up gave the reason of the question itself: in the lesson of
+  2026-12-02 a student whose number went back up after a right answer
+  and a small mistake in its follow-up read "after an answer that was not
+  right" as his right answer no longer counting;
 - **another question**: a negative on the LO from a question about
   another one (2.4), a warm-up review or a recheck included;
 - **a lower level**: the student's calibration went down (5.2), or a
