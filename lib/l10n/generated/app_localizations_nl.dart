@@ -1446,6 +1446,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Gestegen na een antwoord dat niet juist was.';
 
   @override
+  String get session_lo_rose_followUp =>
+      'Gestegen na je antwoord op de vervolgvraag.';
+
+  @override
+  String get session_lo_rightStillCounts =>
+      'Je juiste antwoord op de oefening zelf blijft meetellen.';
+
+  @override
   String get session_lo_rose_lowerLevel =>
       'Gestegen: je vragen zijn nu makkelijker, en daar telt een juist antwoord minder.';
 

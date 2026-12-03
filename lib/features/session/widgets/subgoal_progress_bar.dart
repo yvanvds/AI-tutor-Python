@@ -106,7 +106,9 @@ String subgoalBarLabel(AppLocalizations l, SubgoalLoDisplay display) {
 /// the LO's "Je kan …" sentence ([statement], in the app language), its
 /// state — the right answers to go, or mastered, and whether it is
 /// demonstrated — why the number went up, when it did, and that the
-/// exercise on screen is about it ([current]).
+/// exercise on screen is about it ([current]). After a follow-up that was
+/// not right on an exercise that counted as right, a line under the reason
+/// says that right answer keeps counting (#361).
 String loSegmentPopup(
   AppLocalizations l, {
   required String? statement,
@@ -120,12 +122,17 @@ String loSegmentPopup(
   return [
     if (statement != null && statement.trim().isNotEmpty) statement.trim(),
     state,
-    if (entry.rose != null)
-      switch (entry.rose!) {
-        LoDisplayRise.notRight => l.session_lo_rose_notRight,
-        LoDisplayRise.lowerLevel => l.session_lo_rose_lowerLevel,
-        LoDisplayRise.otherQuestion => l.session_lo_rose_otherQuestion,
-      },
+    ...switch (entry.rose) {
+      null => const <String>[],
+      LoDisplayRise.notRight => [l.session_lo_rose_notRight],
+      LoDisplayRise.followUp => [l.session_lo_rose_followUp],
+      LoDisplayRise.followUpAfterRight => [
+        l.session_lo_rose_followUp,
+        l.session_lo_rightStillCounts,
+      ],
+      LoDisplayRise.lowerLevel => [l.session_lo_rose_lowerLevel],
+      LoDisplayRise.otherQuestion => [l.session_lo_rose_otherQuestion],
+    },
     if (current) l.session_lo_current,
   ].join('\n');
 }

@@ -639,6 +639,14 @@ class Conductor {
   /// to the session in between, so this is not reset with it.
   ({String subgoalId, String loId})? _partialOwnQuestion;
 
+  /// The own question of the follow-up chain under way, once it counted as
+  /// right (§4.1 condition 4): answered right (#279), or finished right in
+  /// a follow-up (#326). A follow-up on it that is not right raises its
+  /// segment with a reason that says this right answer keeps counting
+  /// (#361, §4.5). Only the display reads it. Any answer that is no
+  /// follow-up starts a new chain, as for [_partialOwnQuestion].
+  ({String subgoalId, String loId})? _rightOwnQuestion;
+
   /// Called on session entry / when the active subgoal changes externally.
   /// Picks the next subgoal if needed and resets per-subgoal state.
   ///
@@ -1788,7 +1796,10 @@ class Conductor {
     // #326: a follow-up continues the chain of the own question before it,
     // which may still count as right; any other answer starts a new chain.
     final partialOwn = answer.isFollowUp ? _partialOwnQuestion : null;
-    if (!answer.isFollowUp) _partialOwnQuestion = null;
+    if (!answer.isFollowUp) {
+      _partialOwnQuestion = null;
+      _rightOwnQuestion = null;
+    }
 
     final events = <TurnSignalEvent>[];
     // Every signal of this turn that does not count, with why (#228): the
@@ -2171,6 +2182,10 @@ class Conductor {
           answer.overallQuality == AnswerQuality.partial) {
         _partialOwnQuestion = (subgoalId: signalSubgoalId, loId: sig.loId);
       }
+      // #361: for the bar's popup, should a follow-up on it not be right.
+      if (ownRight) {
+        _rightOwnQuestion = (subgoalId: signalSubgoalId, loId: sig.loId);
+      }
       if (followUpOnPartial && ownRight) {
         // Once per own question, in a chain too (§6.4).
         _partialOwnQuestion = null;
@@ -2538,19 +2553,28 @@ class Conductor {
     // question; after an advance it is the next subgoal's bar, read
     // afresh. A segment's number goes up for what this turn did to its LO:
     // a question on it — or a follow-up on it — not answered right, or a
-    // negative on it from a question about another LO.
+    // negative on it from a question about another LO. A follow-up has a
+    // reason of its own, which says too whether the question it follows
+    // counted as right and keeps counting (#361).
     if (advanced) {
       await _publishActiveLoDisplay(calibration: calibrationAfter);
     } else {
       final askedLoId = plan.isOffSubgoal ? null : targetLo?.id;
+      final rightOwn = _rightOwnQuestion;
+      final askedRise = !answer.isFollowUp
+          ? LoDisplayRise.notRight
+          : rightOwn != null &&
+                rightOwn.subgoalId == subgoal.id &&
+                rightOwn.loId == askedLoId
+          ? LoDisplayRise.followUpAfterRight
+          : LoDisplayRise.followUp;
       final turnRises = <String, LoDisplayRise>{
         for (final sig in answer.signals)
           if (sig.subgoalId == subgoal.id && sig.kind == LoSignalKind.negative)
             sig.loId: sig.loId == askedLoId
-                ? LoDisplayRise.notRight
+                ? askedRise
                 : LoDisplayRise.otherQuestion,
-        if (askedLoId != null && !answeredRight)
-          askedLoId: LoDisplayRise.notRight,
+        if (askedLoId != null && !answeredRight) askedLoId: askedRise,
       };
       _publishLoDisplay(
         subgoal,

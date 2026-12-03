@@ -382,6 +382,24 @@ void main() {
       expect(held.toGo, 2);
       expect(held.rose, LoDisplayRise.otherQuestion);
     });
+
+    test('#361 a follow-up that raises it again gives its own reason; one '
+        'that leaves it keeps the reason before', () {
+      final own = read(read(null, 1), 2, turn: LoDisplayRise.notRight);
+      final left = read(own, 2, turn: LoDisplayRise.followUp);
+      expect(left.rose, LoDisplayRise.notRight);
+      final raised = read(own, 3, turn: LoDisplayRise.followUp);
+      expect(raised.toGo, 3);
+      expect(raised.rose, LoDisplayRise.followUp);
+
+      final afterRight = read(
+        read(null, 1),
+        2,
+        turn: LoDisplayRise.followUpAfterRight,
+      );
+      expect(afterRight.toGo, 2);
+      expect(afterRight.rose, LoDisplayRise.followUpAfterRight);
+    });
   });
 
   group('the bar', () {
