@@ -130,9 +130,9 @@
       "optional": false,
       "contentId": null,
       "teachingTips": [
-        "For `choose_test_cases`: Probe whether the student tests only the happy path — push for 0, negative numbers and boundary values as test cases.",
+        "For `choose_test_cases`: Probe whether the student tests only the happy path. Good test cases fit this program: a normal case plus at least one edge case where its behaviour changes (the boundary of a condition, 0, a negative number, a value just above or below the boundary). Which edge cases matter depends on the code: sensible edge cases with a short reason per case are enough, also without 0 or a negative number.",
         "For `predict_testcase_output`: Have the student predict the output for a test case before running it; the mismatch between prediction and actual output is the teaching moment.",
-        "For `diagnose_from_error`: Distinguish syntax errors, runtime errors and logic errors — probe with one example of each on similar code.",
+        "For `diagnose_from_error`: Ask where the program fails (the line or statement) and why (the cause behind the error message, not only its name). Vary syntax, runtime and logic errors across questions, but do not ask for the kind of error as a separate part: the right place and cause make a complete answer.",
         "Use programs with conditions and loops from earlier subgoals as debugging material. Python: only what goals 1 to 3 introduced — `print`, variables, arithmetic, `input` with `int`/`float`, `if`/`elif`/`else`, `and`/`or`/`not`, `for` with `range`, `while`, `+=`/`-=` and turtle. Not seen yet: functions (`def`, `return`), lists and tuples (so no list of test cases either), indexing, `len`, string methods, `break`, f-strings and `try`/`except`. A test case is a different input on a new run, or a different start value for a variable at the top of the program; to cover several test cases in one exercise, name the values in the question text or run the code inside a `for` loop over a `range`."
       ],
       "allowChains": true,
