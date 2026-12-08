@@ -1,6 +1,6 @@
 # Hoe kom je aan je punt?
 
-*Bij versie 1.1.5 van de puntenformule. De app rekent met formule 1.1.3:
+*Bij versie 1.1.6 van de puntenformule. De app rekent met formule 1.1.3:
 dat nummer staat ook in Mijn rapporten.*
 
 ## Wat telt er voor je punt?
@@ -84,8 +84,8 @@ moeilijk je oefening is.
 ## Telt werk in de les anders dan thuis?
 
 Een antwoord in de les telt iets zwaarder: × 1,25. Dat geldt van 10 minuten
-voor tot 10 minuten na een lesuur van je klas, waar je ook zit. Thuiswerk
-telt gewoon mee, nooit minder.
+voor tot 10 minuten na een lesuur van je klas, waar je ook zit, en altijd in
+een klas zonder lesuren. Thuiswerk telt gewoon mee, nooit minder.
 
 ## Komt oude leerstof terug?
 

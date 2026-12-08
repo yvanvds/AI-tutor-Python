@@ -1,6 +1,6 @@
 # How do you get your grade?
 
-*Goes with version 1.1.5 of the grade formula. The app computes with
+*Goes with version 1.1.6 of the grade formula. The app computes with
 formula 1.1.3: that number is also in My reports.*
 
 ## What counts for your grade?
@@ -78,14 +78,14 @@ mistake on one weighs less, though. So a higher level doesn't
 make demonstrating harder.
 
 The tutor finds your level itself: when it goes well, the questions get
-harder; when it often doesn't, easier. At the top you see how hard your
-exercise is.
+harder; when it often doesn't, easier. At the top you see each exercise's
+level.
 
 ## Does class work count differently from homework?
 
-An answer in class counts a little more: × 1.25. From 10 minutes before to
-10 minutes after a lesson of your class, wherever you are.
-Homework counts normally, never less.
+An answer in class counts × 1.25: from 10 minutes before to 10 minutes
+after a lesson of your class, wherever you are; in a class without lessons,
+always. Homework never counts less.
 
 ## Does old material come back?
 

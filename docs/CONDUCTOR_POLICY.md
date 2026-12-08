@@ -1491,6 +1491,14 @@ network check, and a sick student practising at home during the lesson
 counts as lesson time. Everything else is `home`: outside the lessons, a
 student without a class, a class without lessons, or a timetable that
 cannot be read (fail-safe: no extra weight). There is no manual toggle.
+One exception is set per class, never per answer (#365): a class without
+lesson hours whose oefeningen all count as lesson (`alwaysLesson` on its
+entry in `config/classes`, a tick on the Classes page — the middenjury's
+students always work at home). Every answer of its students is
+`supervised`, at any moment; its stored lessons no longer count, and since
+nothing is measured the source is not wired for it
+(`SupervisionSource.isWiredFor`), so no supervised/home split reaches the
+proposal pane or the justification prompt.
 The factor is symmetric in
 positive and negative (unlike difficulty since #169: provenance changes
 how *hard* the evidence is, not which way it points), applies to follow-up signals
