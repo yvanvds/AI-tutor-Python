@@ -23,6 +23,13 @@
 //
 // Since #355 a class also names the traject it follows (`trajectId`, see
 // `lib/services/traject/traject.dart`); without one it follows the default.
+//
+// Since #365 a class can have no lesson hours at all and still count every
+// oefening as work in the lesson (`alwaysLesson`): the students of the
+// middenjury always work at home, and the teacher gives that work the full
+// weight. For such a class every moment is lesson time, its stored lessons
+// aside, and a moment's time no longer tells anything apart
+// ([SchoolClass.timetableDecides]).
 
 import 'package:flutter/foundation.dart';
 
@@ -149,6 +156,7 @@ class SchoolClass {
     required this.name,
     this.lessons = const [],
     this.trajectId,
+    this.alwaysLesson = false,
     this.extra = const {},
   });
 
@@ -162,10 +170,25 @@ class SchoolClass {
   /// `null` is the default traject, as is an id that is not in that list.
   final String? trajectId;
 
+  /// Every oefening of the class counts as work in the lesson, at any
+  /// moment (#365): a class without lesson hours, whose students always
+  /// work at home and get the full weight for it. Its [lessons] stay
+  /// stored, but no longer count. Stored as `alwaysLesson: true`; a missing
+  /// field, or anything but `true`, is a class whose lessons decide.
+  final bool alwaysLesson;
+
   /// Fields on the stored entry this build does not know. Written back as
   /// they were, so a later build's field survives an edit made with this
   /// one.
   final Map<String, dynamic> extra;
+
+  /// The fields this build models; every other one goes to [extra].
+  static const Set<String> _known = {
+    'name',
+    'lessons',
+    'trajectId',
+    'alwaysLesson',
+  };
 
   /// `null` for an entry without a name.
   static SchoolClass? fromMap(Object? map) {
@@ -184,10 +207,10 @@ class SchoolClass {
       trajectId: trajectId is String && trajectId.trim().isNotEmpty
           ? trajectId.trim()
           : null,
+      alwaysLesson: map['alwaysLesson'] == true,
       extra: {
         for (final entry in map.entries)
-          if (!const {'name', 'lessons', 'trajectId'}.contains(entry.key))
-            '${entry.key}': entry.value,
+          if (!_known.contains(entry.key)) '${entry.key}': entry.value,
       },
     );
   }
@@ -197,12 +220,23 @@ class SchoolClass {
     'name': name,
     'lessons': [for (final lesson in lessons) lesson.toMap()],
     if (trajectId != null) 'trajectId': trajectId,
+    if (alwaysLesson) 'alwaysLesson': true,
   };
 
   /// Whether [at] falls in one of this class's lessons; see
-  /// [LessonSlot.contains].
+  /// [LessonSlot.contains]. Always `true` for a class that counts every
+  /// oefening as lesson ([alwaysLesson], #365).
   bool isDuringLesson(DateTime at, {Duration margin = Duration.zero}) =>
+      alwaysLesson ||
       lessons.any((lesson) => lesson.contains(at, margin: margin));
+
+  /// Whether the moment of an answer decides if it is lesson time: the
+  /// class has lessons and does not count everything as lesson. Only then
+  /// can its students' oefeningen come out either way, so only then is a
+  /// split between lesson and home a measurement (#160, #173): a class
+  /// without lessons has only home work, an [alwaysLesson] class only
+  /// lesson work, both by construction.
+  bool get timetableDecides => !alwaysLesson && lessons.isNotEmpty;
 
   /// [trajectId] sets the traject; [clearTrajectId] puts the class back on
   /// the default traject.
@@ -211,6 +245,7 @@ class SchoolClass {
     List<LessonSlot>? lessons,
     String? trajectId,
     bool clearTrajectId = false,
+    bool? alwaysLesson,
   }) => SchoolClass(
     name: name ?? this.name,
     lessons: lessons == null
@@ -219,6 +254,7 @@ class SchoolClass {
             <LessonSlot>[...lessons]..sort(LessonSlot.compare),
           ),
     trajectId: clearTrajectId ? null : (trajectId ?? this.trajectId),
+    alwaysLesson: alwaysLesson ?? this.alwaysLesson,
     extra: extra,
   );
 
@@ -231,10 +267,12 @@ class SchoolClass {
       other.name == name &&
       listEquals(other.lessons, lessons) &&
       other.trajectId == trajectId &&
+      other.alwaysLesson == alwaysLesson &&
       mapEquals(other.extra, extra);
 
   @override
-  int get hashCode => Object.hash(name, Object.hashAll(lessons), trajectId);
+  int get hashCode =>
+      Object.hash(name, Object.hashAll(lessons), trajectId, alwaysLesson);
 }
 
 /// Every class the school has: the `classes` doc in the `config` container.
@@ -314,13 +352,28 @@ class ClassList {
   }
 
   /// The weekly lessons of class [className]; none for a class that is not
-  /// in the list, or that has no lessons.
+  /// in the list, or that has no lessons. Whether they count is
+  /// [isDuringLesson]'s to say: an [SchoolClass.alwaysLesson] class keeps
+  /// its lessons but is in a lesson at every moment.
   List<LessonSlot> lessonsOf(String className) =>
       byName(className)?.lessons ?? const [];
 
+  /// Whether class [className] counts every oefening as lesson
+  /// ([SchoolClass.alwaysLesson], #365); `false` for a class that is not in
+  /// the list.
+  bool isAlwaysLesson(String className) =>
+      byName(className)?.alwaysLesson ?? false;
+
+  /// [SchoolClass.timetableDecides] for class [className]; `false` for a
+  /// class that is not in the list.
+  bool timetableDecides(String className) =>
+      byName(className)?.timetableDecides ?? false;
+
   /// Whether [at] falls in a lesson of class [className], [margin] before
   /// and after each lesson included. `false` for a student without a class
-  /// (`''`), a class that is not in the list, or one without lessons.
+  /// (`''`), a class that is not in the list, or one without lessons;
+  /// `true` at any moment for a class that counts every oefening as lesson
+  /// ([SchoolClass.alwaysLesson], #365).
   bool isDuringLesson(
     String className,
     DateTime at, {

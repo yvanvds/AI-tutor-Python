@@ -4,7 +4,8 @@
 // list, delete only for an empty class, rename moving the students along,
 // and a class's lessons — weekday from a list, times from the time picker.
 // Since #356 a class also follows a traject, chosen from a list next to its
-// lessons.
+// lessons. Since #365 a tick makes every oefening of a class count as work
+// in the lesson: its lessons are put away, not deleted.
 
 import 'package:ai_tutor_python/features/classes/classes_page.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
@@ -355,6 +356,68 @@ void main() {
     );
   });
 
+  testWidgets('the tick of a class without lesson hours: every oefening '
+      'counts as lesson, its lessons are put away and come back (#365)', (
+    tester,
+  ) async {
+    await mount(tester);
+
+    // A class without lessons, the middenjury's case.
+    await select(tester, '5A');
+    CheckboxListTile tick() => tester.widget<CheckboxListTile>(
+      find.byKey(const Key('class-always-lesson')),
+    );
+    expect(tick().value, isFalse);
+    expect(
+      find.text('No lesson hours: every exercise counts as work in the lesson'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('lesson-add')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('class-always-lesson')));
+    await settle(tester);
+    expect(storedClasses().firstWhere((c) => c['name'] == '5A'), {
+      'name': '5A',
+      'lessons': [],
+      'alwaysLesson': true,
+    });
+    expect(tick().value, isTrue);
+    expect(find.byKey(const Key('class-always-lesson-note')), findsOneWidget);
+    expect(find.byKey(const Key('lesson-add')), findsNothing);
+    expect(find.text('No lessons yet.'), findsNothing);
+    // 6EWI is untouched.
+    expect(
+      storedClasses()
+          .firstWhere((c) => c['name'] == '6EWI')
+          .containsKey('alwaysLesson'),
+      isFalse,
+    );
+
+    // A class with a lesson: it is kept, and the note says so.
+    await select(tester, '6EWI');
+    await tester.tap(find.byKey(const Key('class-always-lesson')));
+    await settle(tester);
+    expect(find.byKey(const Key('lesson-weekday-0')), findsNothing);
+    expect(
+      find.text('The stored lesson counts again once you untick this.'),
+      findsOneWidget,
+    );
+    expect(storedLessons('6EWI'), [
+      {'weekday': 2, 'start': '10:50', 'end': '11:40'},
+    ]);
+
+    await tester.tap(find.byKey(const Key('class-always-lesson')));
+    await settle(tester);
+    expect(
+      storedClasses()
+          .firstWhere((c) => c['name'] == '6EWI')
+          .containsKey('alwaysLesson'),
+      isFalse,
+    );
+    expect(find.byKey(const Key('lesson-weekday-0')), findsOneWidget);
+    expect(find.text('Tuesday'), findsOneWidget);
+  });
+
   testWidgets('in Dutch the weekdays and counts are Dutch', (tester) async {
     await mount(tester, locale: const Locale('nl'));
 
@@ -368,5 +431,9 @@ void main() {
     expect(find.text('Op accounts, nog niet in de lijst'), findsOneWidget);
     await select(tester, '6EWI');
     expect(find.text('Dinsdag'), findsOneWidget);
+    expect(
+      find.text('Geen lesuren: alle oefeningen tellen als werk in de les'),
+      findsOneWidget,
+    );
   });
 }

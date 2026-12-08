@@ -183,6 +183,21 @@ class ClassesService extends Notifier<ClassList?> {
         ]);
       });
 
+  /// Sets whether class [name] counts every oefening as work in the lesson
+  /// (#365, [SchoolClass.alwaysLesson]). Its lessons stay as they are: they
+  /// count again once [alwaysLesson] is off.
+  ///
+  /// Throws [UnknownClassException] when [name] is not in the list.
+  Future<void> setAlwaysLesson(String name, bool alwaysLesson) =>
+      _update((current) {
+        final key = name.trim();
+        if (!current.contains(key)) throw UnknownClassException(key);
+        return ClassList.sorted([
+          for (final c in current.classes)
+            if (c.name == key) c.copyWith(alwaysLesson: alwaysLesson) else c,
+        ]);
+      });
+
   static void _checkName(ClassList list, String name, {String? except}) {
     if (name.isEmpty) throw ClassNameException(name, taken: false);
     if (list.clashWith(name, except: except) != null) {

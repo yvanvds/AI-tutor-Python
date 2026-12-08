@@ -91,7 +91,13 @@ BadgeFacts _facts(
   List<PersistedTurnRecord> records, {
   List<Goal>? goals,
   LessonTimeCheck? inLesson,
-}) => BadgeFacts.from(records: records, goals: goals, inLesson: inLesson);
+  bool alwaysLesson = false,
+}) => BadgeFacts.from(
+  records: records,
+  goals: goals,
+  inLesson: inLesson,
+  alwaysLesson: alwaysLesson,
+);
 
 void main() {
   setUp(() => _n = 0);
@@ -151,6 +157,38 @@ void main() {
       ], inLesson: lessonHour);
       expect(f.homeOefeningen, 2);
       expect(f.lessonWeeks, 2);
+    });
+
+    test('a class without lesson hours whose oefeningen all count as lesson '
+        '(#365): every week with an oefening is a lesson week, and there is '
+        'no home work to count', () {
+      final records = [
+        // Week 1: an evening and a Saturday, both `home` on the record.
+        _rec(at: DateTime(2026, 9, 16, 19)),
+        _rec(at: DateTime(2026, 9, 19, 14)),
+        // Week 2: a recorded supervised one.
+        _rec(
+          at: DateTime(2026, 9, 22, 21),
+          provenance: EvidenceProvenance.supervised,
+        ),
+        // Week 3: only a follow-up, no oefening.
+        _rec(at: DateTime(2026, 9, 29, 20), followUp: true),
+        // Week 4.
+        _rec(at: DateTime(2026, 10, 6, 22, 30)),
+      ];
+      final f = _facts(records, alwaysLesson: true);
+      expect(f.lessonWeeks, 3);
+      expect(f.homeOefeningen, isNull);
+      expect(f.oefeningen, 4);
+
+      // Whatever a lesson check would say about those hours.
+      final checked = _facts(
+        records,
+        inLesson: (_) => false,
+        alwaysLesson: true,
+      );
+      expect(checked.lessonWeeks, 3);
+      expect(checked.homeOefeningen, isNull);
     });
 
     test('ISO weeks: Monday to Sunday, across the clock change and the new '

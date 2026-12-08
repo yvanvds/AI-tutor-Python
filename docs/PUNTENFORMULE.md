@@ -1,8 +1,8 @@
 # Puntenformule — hoe je rapportcijfer tot stand komt
 
-**Versie 1.1.5** — formule 1.1.3, van kracht vanaf de eerste build na
+**Versie 1.1.6** — formule 1.1.3, van kracht vanaf de eerste build na
 v2.15.0; formule 1.1 sinds 9 november 2026 (v2.13.0+30).
-Laatste wijziging: 2026-12-03.
+Laatste wijziging: 2026-12-08.
 
 Dit document legt exact uit hoe de AI-tutor jouw kennis meet en hoe daaruit
 een **puntvoorstel** voor het rapport wordt berekend. Het is de
@@ -555,7 +555,24 @@ Je leerkracht houdt de lesuren van elke klas bij in de app. Er is geen
 knop per antwoord; het tijdstip van je antwoord bepaalt het automatisch.
 Waar je zit, speelt geen rol: oefen je ziek thuis op het lesuur, dan telt
 dat ook als lestijd. Al het andere is thuiswerk: 's avonds, in het
-weekend, of zolang je klas in de app geen lesuren heeft.
+weekend, of zolang je klas in de app geen lesuren heeft — behalve in een
+klas zonder lesuren die alles als les laat tellen (hieronder).
+
+**Een klas zonder lesuren** (sinds v1.1.6). Werk je altijd thuis omdat je
+klas geen lesuren heeft, zoals wie zijn diploma via de middenjury haalt,
+dan kan je leerkracht voor je klas instellen dat **al je oefeningen tellen
+als werk in de les**. Elk antwoord is dan onder toezicht, op elk moment,
+en weegt × s, in beide richtingen; een nieuw leerdoel vraagt zo op
+gemiddeld twee juiste antwoorden in plaats van drie (§1.5). De lesuren die
+voor je klas misschien nog in de app staan, tellen dan niet meer. De
+telling op het voorstel en de evaluatie buiten de app lezen ook je
+oefeningen van vóór die instelling zo; je overtuigingen zelf worden niet
+vanzelf herschreven. Wat hieronder over thuiswerk staat — de bevestiging
+door later werk in de les en de melding bij een verschil tussen thuis en
+de les — valt voor zo'n klas weg: er is geen thuiswerk om te vergelijken.
+Het voorstel en de verantwoording noemen daarom ook geen telling in de les
+en thuis; bij het voorstel staat "klas zonder lesuren: alles telt als
+les".
 
 Thuiskrediet is daarbij **voorlopig in de goede zin**: het telt meteen
 volledig mee (thuis doorwerken loont), maar het wordt bevestigd — of
@@ -922,6 +939,7 @@ waarden uit de app; bijlage A somt ze op met hun vindplaats in de code.
 | 1.1.3 | 2026-11-20 | Geen structuurwijziging aan M of P, maar de metingen eronder veranderen: formule 1.1.3. §1.5, voorwaarde 4: **een half juist antwoord met een juiste vervolgvraag erop telt als een juist beantwoorde vraag over het leerdoel zelf**, en als geen meerkeuzevraag als de vraag er geen was. Eén keer per vraag, ook als er twee vervolgvragen na elkaar komen; zonder beperking per leerdoel. Het gewicht van de vervolgvraag (0,5, §1.2), het vergeten van §1.4 en de bewaking van v1.1.2, een vervolgvraag na een juist of fout antwoord en de lat van twee juiste vragen waarvan één geen meerkeuzevraag veranderen niet. Reden: een vervolgvraag na "deels juist" is er net om je antwoord te laten afmaken, maar ze kon een leerdoel nooit opleveren, terwijl een foute vervolgvraag een leerdoel wel onder de grens kon duwen. In de klasdata van 10 tot 20 november kreeg 71% van de half juiste antwoorden een vervolgvraag, en daarvan was 79% juist. Op de herspeling van die oefeningen tellen 68 vervolgvragen mee; 17 stempels vallen vroeger, geen enkele later of niet meer. De leerkracht koos op 2026-11-20 de regel zonder beperking per leerdoel: met hoogstens één per leerdoel veranderde er niets, want de lat blijft twee en μ ≥ 0,80 blijft de rem. De regel geldt vanaf de build die hem brengt (de eerste na v2.15.0); bestaande tellingen worden niet herrekend, een stempel van vóór deze versie blijft staan (§2.2). De evaluatie buiten de app herspeelt elke oefening met de regels van de app die ze schreef. De korte uitleg voor leerlingen zegt het bij de voorwaarden voor aangetoond (#326). |
 | 1.1.4 | 2026-11-20 | Geen wijziging aan M, P of de metingen eronder: de formule houdt haar nummer 1.1.3. §1.7: het balkje tijdens het oefenen toont per leerdoel **hoeveel juiste antwoorden je nog nodig hebt** om het te beheersen, als getal in het stuk, geteld op het niveau waarop de tutor het leerdoel vraagt; de vulling volgt dat getal (een nieuw leerdoel leeg, 0 vol). Een vastgelopen leerdoel is niet langer vol, een vol stuk blijft niet langer vol en een half stuk wordt niet langer vastgehouden: het getal volgt je overtuiging, en stijgt na een fout of half juist antwoord op het leerdoel, na een fout erop in een vraag over iets anders of bij makkelijkere vragen — nooit na een antwoord dat niet fout is. De stempel van §1.5 krijgt een eigen vinkje dat blijft als de vulling zakt, het leerdoel van je huidige oefening een kader, en elk stuk een uitleg met de "Je kan …"-zin, het getal in woorden en waarom het steeg. Doorschuiven met een vastgelopen leerdoel gebeurt nog altijd zonder melding. Reden: in de les van 20 november zag een leerling een bijna vol balkje dat niet meer bewoog terwijl hij juist antwoordde — een vastgelopen leerdoel stond vol, de tutor bleef het vragen (12 van de 26 oefeningen), en vol bleef vol. Juiste informatie frustreert minder dan een balkje dat niet klopt met de vragen; op het Leerpad zie je de stempels al (#325). |
 | 1.1.5 | 2026-12-03 | Geen wijziging aan M, P of de metingen eronder: de formule houdt haar nummer 1.1.3. §1.7: stijgt het getal in een stuk door een **vervolgvraag** die niet juist was, dan zegt de uitleg bij dat stuk dat, in plaats van dezelfde tekst als voor een vraag over het leerdoel zelf. Was het antwoord op de oefening zelf juist, of telde het als juist doordat een vervolgvraag het afmaakte (§1.5), dan zegt de uitleg ook dat dat juiste antwoord blijft meetellen. Het getal zelf verandert niet: het volgt je overtuiging zoals sinds v1.1.4, en een vervolgvraag die niet juist is, kan het nog altijd terugzetten tot waar het vóór het juiste antwoord stond. Reden: in de les van 6EWI op 2 december maakte een leerling twee keer een kleine fout in de vervolgvraag na een juist antwoord; het getal ging terug naar waar het stond, met "Gestegen na een antwoord dat niet juist was", en hij las dat als: mijn juiste antwoord telt niet meer. Het telde wel: het bleef een juist beantwoorde vraag over het leerdoel zelf, alleen de overtuiging zakte. De leerkracht liet de regel op 3 december staan; alleen de uitleg verandert. De korte uitleg voor leerlingen noemt het nieuwe versienummer; aan haar tekst verandert niets (#361). |
+| 1.1.6 | 2026-12-08 | Geen wijziging aan M, P of de metingen eronder: de formule houdt haar nummer 1.1.3. Alleen de bron van "onder toezicht" (§2.7) krijgt er een geval bij: **een klas zonder lesuren** kan van de leerkracht een vinkje krijgen, waarna al haar oefeningen tellen als werk in de les, op elk moment. Elk antwoord van die leerlingen weegt dan × s (× 1,25), in beide richtingen, zoals een antwoord in de les; een nieuw leerdoel vraagt zo op gemiddeld twee juiste antwoorden in plaats van drie (§1.5). De lesuren die voor die klas nog in de app staan, tellen dan niet meer. De telling op het voorstel en de evaluatie buiten de app lezen ook de oefeningen van vóór het vinkje zo; opgeslagen overtuigingen worden niet vanzelf herschreven. De bevestiging door later werk in de les en de melding bij een verschil tussen thuis en de les (§2.7) vallen voor zo'n klas weg: er is geen thuiswerk. Het voorstel, de rapporten en de verantwoording noemen geen telling in de les en thuis, maar zeggen "klas zonder lesuren: alles telt als les". Reden: de leerlingen die hun diploma via de middenjury halen (het traject van #355 en #356), hebben geen lesuren en werken altijd thuis. Met alleen thuiswerk wogen hun antwoorden × 1,0, vroeg een nieuw leerdoel gemiddeld drie juiste antwoorden, en konden ze nooit doen wat een leerling met lessen doet: in de les werken. De leerkracht wil dat hun werk thuis telt als werk in de les. Een vinkje per klas, niet per traject: de lesuren staan per klas, en een traject zegt alleen wat er geleerd wordt. De korte uitleg voor leerlingen zegt het bij werk in de les (#365). |
 
 ---
 
@@ -942,7 +960,7 @@ in de code staan. Eén bronmodule bevat ze allemaal:
 | moeilijkheidsfactor, negatief signaal | 1,4 / 1,0 / 0,6 | makkelijk / gemiddeld / moeilijk — het spiegelbeeld, sinds v1.0.14 (§1.2) |
 | vervolgvraag-cap | 0,5, als "gemiddeld" | maximumgewicht vervolgvragen (§1.2) |
 | meerkeuzefactor | × 0,5 op een positief signaal (sinds v1.1) | een juist antwoord op een meerkeuzevraag, sleutel of taalmodel, ook van opzij; niet op een fout antwoord of een vervolgvraag (§1.2) |
-| toezichtfactor s | × 1,25 (voorlopig, §4) | bewijs binnen de lestijd van de klas, 10 minuten marge; thuis × 1,0 (§2.7) |
+| toezichtfactor s | × 1,25 (voorlopig, §4) | bewijs binnen de lestijd van de klas, 10 minuten marge, en elk bewijs in een klas zonder lesuren die alles als les laat tellen (sinds v1.1.6); thuis × 1,0 (§2.7) |
 | verschil thuis/les | 42 dagen; ≥ 3 antwoorden thuis en ≥ 3 in de les daarna; thuis meer dan de helft juist, in de les minder; aandeel juist ≥ 0,4 uit elkaar — met ≥ 6 per kant en ≥ 0,6 uit elkaar ook een badge | melding voor de leerkracht, niets aan het getal (§2.7, sinds v1.0.20) |
 | transfer-krediet | 0,5 (zwak, als gemiddeld) × s, op α na het vergeten van §1.4 (voorlopig, §4) | eerder beheerst leerdoel uit een ander subdoel, correct gebruikt in een juiste oplossing (§2.8) |
 | opfrisdrempel | 30 dagen zonder schrijving (voorlopig, §4) | wanneer een eerder beheerst leerdoel uit een ander subdoel een opfrisvraag krijgt — een leerdoel dat voor controle gemarkeerd is (`regressedAt`, zie onder) komt eerder aan de beurt; hoogstens één per sessie (§2.8) |
@@ -1107,7 +1125,14 @@ s weegt mee), en sinds v1.0.19 ook de bron: de lesuren per klas
 (`ScheduleSupervisionSource` in
 `lib/services/supervision/supervision_source.dart`). Tot dan telde elke
 beurt als thuis en veranderde s niets; de telling *onder toezicht / thuis*
-op het voorstel leest die oudere beurten met hetzelfde lesrooster. De
+op het voorstel leest die oudere beurten met hetzelfde lesrooster. Sinds
+v1.1.6 kan een klas in `config/classes` het veld `alwaysLesson: true`
+dragen (het vinkje "Geen lesuren" op de tab Klassen): dan is elk moment
+lestijd voor die klas (`SchoolClass.isDuringLesson`), haar opgeslagen
+lessen buiten beschouwing, en is de bron voor haar niet *gekoppeld*
+(`SupervisionSource.isWiredFor`), zodat de verantwoording en het
+voorstel geen telling onder toezicht/thuis tonen; de evaluatie buiten de
+app leest de vlag met `rules.always_lesson` en `rules.supervision_of`. De
 melding aan de leerkracht van §2.7 staat sinds v1.0.20 in
 `lib/services/supervision/provenance_gap.dart`: ze telt per leerdoel de
 signalen op de vragen erover (de richting van elke wijziging aan de

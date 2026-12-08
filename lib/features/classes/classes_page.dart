@@ -11,6 +11,11 @@
 // trajecten next to its lessons. A student follows the traject of their
 // class; there is no traject per student.
 //
+// A class without lesson hours can count every oefening as work in the
+// lesson (#365, `alwaysLesson`): a tick above the lessons. While it is on,
+// the lessons are put away rather than deleted — a note says how many are
+// kept — and come back when the tick goes.
+//
 // The name is the key (see `school_class.dart`): renaming a class rewrites
 // `className` on each of its students' accounts, one `setClassName` per
 // account like the bulk assignment on the Students page (#91), and a class
@@ -225,6 +230,9 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
       id == trajecten.defaultTrajectId ? null : id,
     ),
   );
+
+  Future<void> _setAlwaysLesson(SchoolClass schoolClass, bool on) =>
+      _run(() => _service.setAlwaysLesson(schoolClass.name, on));
 
   Future<void> _addLesson(SchoolClass schoolClass) {
     final lessons = schoolClass.lessons;
@@ -538,23 +546,48 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
           style: Theme.of(context).textTheme.labelLarge,
         ),
         const SizedBox(height: AppSpacing.s),
-        if (schoolClass.lessons.isEmpty)
+        CheckboxListTile(
+          key: const Key('class-always-lesson'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: schoolClass.alwaysLesson,
+          title: Text(l.classes_alwaysLesson_label),
+          onChanged: _busy
+              ? null
+              : (on) => _setAlwaysLesson(schoolClass, on ?? false),
+        ),
+        const SizedBox(height: AppSpacing.s),
+        if (schoolClass.alwaysLesson) ...[
           Text(
-            l.classes_lessons_empty,
+            l.classes_alwaysLesson_note,
+            key: const Key('class-always-lesson-note'),
             style: TextStyle(color: AppColors.fgFaint),
           ),
-        for (var i = 0; i < schoolClass.lessons.length; i++)
-          _buildLessonRow(l, schoolClass, i),
-        const SizedBox(height: AppSpacing.s),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('lesson-add'),
-            onPressed: _busy ? null : () => _addLesson(schoolClass),
-            icon: const Icon(Icons.add),
-            label: Text(l.classes_lesson_add),
+          if (schoolClass.lessons.isNotEmpty)
+            Text(
+              l.classes_alwaysLesson_kept(schoolClass.lessons.length),
+              style: TextStyle(color: AppColors.fgFaint),
+            ),
+        ] else ...[
+          if (schoolClass.lessons.isEmpty)
+            Text(
+              l.classes_lessons_empty,
+              style: TextStyle(color: AppColors.fgFaint),
+            ),
+          for (var i = 0; i < schoolClass.lessons.length; i++)
+            _buildLessonRow(l, schoolClass, i),
+          const SizedBox(height: AppSpacing.s),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('lesson-add'),
+              onPressed: _busy ? null : () => _addLesson(schoolClass),
+              icon: const Icon(Icons.add),
+              label: Text(l.classes_lesson_add),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

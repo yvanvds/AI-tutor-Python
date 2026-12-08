@@ -702,7 +702,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final theme = Theme.of(context);
     // The timetable source answers from the polled class list (#219):
     // watching it redraws the pane when a lesson is added to the class.
-    ref.watch(classesServiceProvider);
+    final classes = ref.watch(classesServiceProvider);
+    // A class that counts every oefening as lesson (#365): every turn is
+    // supervised by construction, so the tally would say "in the lesson"
+    // about work done at home. The line says what the class is instead.
+    final alwaysLesson = classes?.isAlwaysLesson(student.className) ?? false;
     final supervisionWired = ref
         .watch(supervisionSourceProvider)
         .isWiredFor(student.className);
@@ -842,9 +846,15 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           // construction (#219), and "0 supervised" says nothing about
           // anyone. The counts stay on the doc; only what the pane shows
           // changes, and the tally comes back on its own once the class has
-          // lessons.
+          // lessons. A class without lesson hours whose oefeningen all count
+          // as lesson (#365) gets no tally either, but a line that says so.
           Text(
-            supervisionWired
+            alwaysLesson
+                ? l.reports_grade_reliability_alwaysLesson(
+                    p.staleLoCount,
+                    p.neverProbedCount,
+                  )
+                : supervisionWired
                 ? l.reports_grade_reliability(
                     p.staleLoCount,
                     p.neverProbedCount,

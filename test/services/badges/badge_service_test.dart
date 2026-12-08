@@ -416,6 +416,26 @@ void main() {
       await until(() => storedBadges() != null);
       expect(EarnedBadges.fromDoc(accounts.docs[_uid]!)!.tierOf('homeWork'), 1);
     });
+
+    test('a class without lesson hours whose oefeningen all count as lesson '
+        '(#365): lesson weeks for every week with an oefening, no home '
+        'work', () async {
+      seedAccount(className: 'MJ');
+      classes = const ClassList([SchoolClass(name: 'MJ', alwaysLesson: true)]);
+      seedTurns([for (var i = 0; i < 100; i++) _turn(i)]);
+      start();
+      await until(() => pc.read(badgeServiceProvider)?.facts != null);
+      final facts = pc.read(badgeServiceProvider)!.facts!;
+      expect(facts.lessonWeeks, 1);
+      expect(facts.homeOefeningen, isNull);
+      await until(() => storedBadges() != null);
+      expect(storedBadges()!.containsKey('homeWork'), isFalse);
+      final board = pc.read(badgeBoardProvider)!;
+      final home = board.tiers.firstWhere((t) => t.badge.id == 'homeWork');
+      expect(home.value, isNull);
+      final weeks = board.tiers.firstWhere((t) => t.badge.id == 'lessonWeeks');
+      expect(weeks.value, 1);
+    });
   });
 
   test('a teacher gets no badges: nothing read, nothing written', () async {

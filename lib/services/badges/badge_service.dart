@@ -95,6 +95,13 @@ final badgeClassListReaderProvider = Provider<Future<ClassList> Function()>(
       () => safeCosmos(() => ClassesService.readOnce()),
 );
 
+/// The lesson time of the student's class, as the badges count it: the
+/// check of a class with lessons (#219), or [alwaysLesson] for a class that
+/// counts every oefening as lesson (#365). Neither: no lesson badge.
+typedef _LessonTime = ({LessonTimeCheck? inLesson, bool alwaysLesson});
+
+const _LessonTime _noLessonTime = (inLesson: null, alwaysLesson: false);
+
 class BadgeService extends Notifier<BadgeSnapshot?> {
   /// The student the history in memory belongs to.
   String? _uid;
@@ -105,7 +112,7 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
   /// Graded turns that came in while the history was still loading.
   final Map<String, PersistedTurnRecord> _pending = {};
   List<Goal>? _goals;
-  LessonTimeCheck? _inLesson;
+  _LessonTime _lessonTime = _noLessonTime;
 
   /// The medals of the class podium the student holds (#221), by badge id:
   /// read at start, and won since.
@@ -158,7 +165,7 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
     _records = const [];
     _pending.clear();
     _goals = null;
-    _inLesson = null;
+    _lessonTime = _noLessonTime;
     _podium = const {};
     _toClaim.clear();
     _teacherAnnounced.clear();
@@ -242,7 +249,7 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
           .read(turnHistoryServiceProvider)
           .listForBadges(uid);
       final goals = await _readGoals();
-      final inLesson = await _readLessons(account.className);
+      final lessonTime = await _readLessons(account.className);
       final podium = await _readPodium(uid);
       if (_uid != uid) return;
       _records = _merged(records, _pending.values);
@@ -251,7 +258,7 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
       }
       _pending.clear();
       _goals = goals;
-      _inLesson = inLesson;
+      _lessonTime = lessonTime;
       _podium = {...podium, ..._podium};
       _loaded = true;
       await _claimPodium();
@@ -325,23 +332,32 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
     }
   }
 
-  /// The lesson time of [className] (#219), `null` when it has no lessons
-  /// or they could not be read: then no lesson badge is counted — every
-  /// oefening would look like home work, and a badge once given stays.
-  Future<LessonTimeCheck?> _readLessons(String className) async {
+  /// The lesson time of [className] (#219). No check when it has no
+  /// lessons or they could not be read: then no lesson badge is counted —
+  /// every oefening would look like home work, and a badge once given
+  /// stays. A class that counts every oefening as lesson (#365) needs no
+  /// check: every week with an oefening is a lesson week, and there is no
+  /// home work to count.
+  Future<_LessonTime> _readLessons(String className) async {
     final name = className.trim();
-    if (name.isEmpty) return null;
+    if (name.isEmpty) return _noLessonTime;
     try {
       final classes = await ref.read(badgeClassListReaderProvider)();
-      if (classes.lessonsOf(name).isEmpty) return null;
-      return (at) => classes.isDuringLesson(
-        name,
-        at,
-        margin: ScheduleSupervisionSource.margin,
+      if (classes.isAlwaysLesson(name)) {
+        return (inLesson: null, alwaysLesson: true);
+      }
+      if (classes.lessonsOf(name).isEmpty) return _noLessonTime;
+      return (
+        inLesson: (at) => classes.isDuringLesson(
+          name,
+          at,
+          margin: ScheduleSupervisionSource.margin,
+        ),
+        alwaysLesson: false,
       );
     } catch (e) {
       debugPrint('BadgeService: lessons not read, no lesson badges: $e');
-      return null;
+      return _noLessonTime;
     }
   }
 
@@ -361,7 +377,8 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
     final facts = BadgeFacts.from(
       records: _records,
       goals: goals,
-      inLesson: _inLesson,
+      inLesson: _lessonTime.inLesson,
+      alwaysLesson: _lessonTime.alwaysLesson,
     );
     final all = goals ?? const <Goal>[];
     final roots = all.where((g) => g.parentId == null).toList()

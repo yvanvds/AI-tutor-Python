@@ -138,7 +138,10 @@ def cmd_draft(args) -> None:
     period_start = _period_start(milestone)
     # Supervised = in the lesson time of the class (#219), also for the
     # oefeningen from before the app read it so: one rule over the year.
-    supervised = rules.by_timetable(rules.lessons_of(cosmos.classes(), args.klas))
+    # A class without lesson hours can count them all as lesson (#365).
+    classes_doc = cosmos.classes()
+    supervised = rules.supervision_of(classes_doc, args.klas)
+    always = rules.always_lesson(classes_doc, args.klas)
 
     per_student = []
     all_turns = {}
@@ -216,7 +219,7 @@ def cmd_draft(args) -> None:
     base = f"{now.strftime('%Y%m%d')}-{_slug(args.klas)}-{_slug(milestone['title'])}"
     md_path = out_dir / f"{base}.md"
     json_path = out_dir / f"{base}.json"
-    md_path.write_text(_render_md(milestone, args.klas, per_student, now, json_path, period_start), encoding="utf-8")
+    md_path.write_text(_render_md(milestone, args.klas, per_student, now, json_path, period_start, always_lesson=always), encoding="utf-8")
     json_path.write_text(json.dumps(_render_json(milestone, args.klas, per_student, now), ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"concept : {md_path}")
     print(f"sidecar : {json_path}")
@@ -306,7 +309,7 @@ def _last_answers(ev: dict) -> str:
     return text
 
 
-def _render_md(milestone, klas, per_student, now, json_path, period_start) -> str:
+def _render_md(milestone, klas, per_student, now, json_path, period_start, always_lesson: bool = False) -> str:
     since = f"sinds {period_start.date().isoformat()}" if period_start else "sinds de eerste oefening (de mijlpaal heeft geen begin van de periode)"
     L = []
     L.append(f"# Evaluatie — {milestone['title']} — {klas}")
@@ -317,6 +320,9 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start) -> st
     L.append("")
     L.append("**Zo is het getal gemaakt.** Elke oefening uit `turn_history` is herspeeld met de regels van v1.1. Drie daarvan zijn op 23-09 met de leerkracht beslist: een fout op `hard` weegt ×0,6 en op `easy` ×1,4 (#169); een leerdoel dat ooit aan de drie beheersingsvoorwaarden voldeed blijft aangetoond (#168); een opmerking van de grader over een eerder subdoel telt niet als negatief bewijs (#167). Een oefening onder toezicht — in de lestijd van de klas, 10 minuten ervoor en erna inbegrepen, ook van vóór de app dat zo bijhield (#219) — weegt ×1,25, een oefening thuis ×1,0. Een leerdoel is aangetoond vanaf twee juiste antwoorden (bewijs ≥ 5,75, en alleen een vraag over het leerdoel zelf toont het aan) voor een oefening van een build vanaf 2.12.0; daarvoor volstond bewijs 4, zoals de app toen stempelde (#276). Voor een oefening van een build vanaf 2.13.0 krimpt vóór elk nieuw antwoord wat een leerdoel aan bewijs heeft met 0,7: oude antwoorden wegen minder naarmate er meer volgen, juist en fout (#278). Een opfris- of controlevraag telt zoals in de app: als rechtstreekse vraag over haar eigen leerdoel, en de andere signalen van die oefening tegenover het subdoel waar de leerling toen mee bezig was. Kern = aangetoond én hoogste niveau (waarop het doel juist beantwoord werd) ≥ verwacht niveau van de mijlpaal. `M = 50·k + 50·k·(0,6·u + 0,4·d)`, en het punt is `P = M`, zonder groeiterm (v1.0.16). Een oefening die de leerkracht markeerde als niet meetellend (bijvoorbeeld een antwoord uit een chatbot, #342) blijft in de tijdlijn en het profiel, maar geeft geen bewijs: geen μ, geen stempel, geen hoogste niveau.")
     L.append("")
+    if always_lesson:
+        L.append(f"**{klas} is een klas zonder lesuren** (#365): elke oefening telt als werk in de les en weegt ×1,25, op elk moment, ook die van vóór de leerkracht dat zo instelde. Op het voorstel staan ze dus allemaal onder toezicht; de app toont die telling niet, maar zegt 'klas zonder lesuren: alles telt als les'.")
+        L.append("")
     L.append("**Wat hieronder géén invloed heeft op het getal:** alles onder *diagnostiek*. Dat is er om de leerkracht te informeren. Een aanpassing van het punt is een beslissing van de leerkracht en krijgt een reden in het vak *Aanpassing*; die reden gaat mee naar het rapport.")
     L.append("")
     L.append(f"**Mee op het voorstel, naast het getal** (de app toont ze bij het voorstel; ze raken het getal niet): *verouderd* telt de leerdoelen van de mijlpaal waarover de app langer dan {rules.WARM_UP_STALE_AFTER_DAYS} dagen vóór dit concept niets meer noteerde (ook een neutraal oordeel op een rechtstreekse vraag telt, al is het geen bewijs; een neutraal oordeel van opzij niet), of nog nooit iets — de drempel van de app, een andere vraag dan de fossielen in de diagnostiek. *Oefeningen deze periode* telt de beoordeelde oefeningen {since}, onder toezicht (in de lestijd van de klas, 10 minuten marge) of thuis, met dezelfde regel als de app (#219); heeft de klas geen lessen in de app, dan is elke oefening 'thuis' en toont de app die telling niet (#173), maar ze staat wel op het voorstel.")
@@ -379,7 +385,11 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start) -> st
             L.append(f"Nog **+{p['needed'][0]} kernleerdoel(en)** nodig om te slagen (→ {p['needed'][1]}).")
         L.append("")
         rel = p["reliability"]
-        L.append(f"**Mee op het voorstel:** verouderd {rel.stale_lo_count} leerdoel(en) (nooit bevraagd: {sc.never_probed}) · oefeningen deze periode: {rel.supervised_turns} onder toezicht, {rel.home_turns} thuis.")
+        if always_lesson:
+            tally = f"{rel.supervised_turns + rel.home_turns} (klas zonder lesuren: alles telt als les)"
+        else:
+            tally = f"{rel.supervised_turns} onder toezicht, {rel.home_turns} thuis"
+        L.append(f"**Mee op het voorstel:** verouderd {rel.stale_lo_count} leerdoel(en) (nooit bevraagd: {sc.never_probed}) · oefeningen deze periode: {tally}.")
         L.append("")
         if p["excluded"]:
             n = sum(p["excluded"].values())
@@ -1415,7 +1425,9 @@ def lowered_bars(
 def _class_at_work(students: list[dict], klas: str) -> list[str]:
     """Why a write to `lo_beliefs` now would race the class: its lesson time
     by the timetable (#219, the 10-minute margin included), or a student
-    active in the last minutes, as `apply` refuses."""
+    active in the last minutes, as `apply` refuses. The lessons as stored,
+    not `always_lesson` (#365): a class without lesson hours has no hour to
+    wait out, and the second check still sees a student at work."""
     reasons = []
     if rules.during_lesson(rules.lessons_of(cosmos.classes(), klas), _now()):
         reasons.append(f"{klas} heeft nu les volgens het lesrooster")
@@ -1939,7 +1951,7 @@ def cmd_what_if(args) -> None:
     exp = milestone["expectedDifficulty"]
     a = _pick_student(cosmos.accounts(args.klas), args.leerling, args.klas)
     counted = _pick_los(los, args.tel)
-    supervised = rules.by_timetable(rules.lessons_of(cosmos.classes(), args.klas))
+    supervised = rules.supervision_of(cosmos.classes(), args.klas)
     st = rules.replay([t for t in cosmos.turns(a["uid"]) if not rules.is_audit(t)], goals, supervised=supervised)
     now = rules.score(los, st, exp)
     then = rules.score_counting(los, st, exp, [lo.key for lo in counted])

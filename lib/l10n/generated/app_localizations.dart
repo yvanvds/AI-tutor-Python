@@ -655,6 +655,12 @@ abstract class AppLocalizations {
   /// **'Stale: {stale} LOs (never probed: {never}).'**
   String reports_grade_reliability_unwired(int stale, int never);
 
+  /// The reliability line for a student whose class counts every exercise as lesson work (#365): no supervised/home tally
+  ///
+  /// In en, this message translates to:
+  /// **'Stale: {stale} LOs (never probed: {never}). Class without lesson hours: everything counts as lesson.'**
+  String reports_grade_reliability_alwaysLesson(int stale, int never);
+
   /// No description provided for @reports_grade_formulaVersion.
   ///
   /// In en, this message translates to:
@@ -5367,6 +5373,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A lesson has to end after it starts.'**
   String get classes_lesson_endBeforeStart;
+
+  /// The tick on a class that counts every exercise as lesson work, at any moment: a class without lesson hours, such as the middenjury's (#365)
+  ///
+  /// In en, this message translates to:
+  /// **'No lesson hours: every exercise counts as work in the lesson'**
+  String get classes_alwaysLesson_label;
+
+  /// No description provided for @classes_alwaysLesson_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Every exercise of this class counts as work in the lesson, at any moment.'**
+  String get classes_alwaysLesson_note;
+
+  /// Under the note of a ticked class that still has lessons stored: they are kept, not deleted (#365)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The stored lesson counts again once you untick this.} other{The {count} stored lessons count again once you untick this.}}'**
+  String classes_alwaysLesson_kept(int count);
 
   /// No description provided for @classes_dialog_new_title.
   ///

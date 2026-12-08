@@ -1,5 +1,5 @@
 // End-to-end (#99, #148, #149, #150, #160, #166, #168, #170, #173, #200,
-// #219): the
+// #219, #365): the
 // periodic grade proposal, teacher side, now as a class-wide workflow that
 // ends in a published report.
 //
@@ -30,7 +30,11 @@
 //      detail pane's reliability line follows the same rule (#173): the
 //      staleness counts always, the turn tally only for a class with
 //      lessons — counted as oefeningen, the teacher's word, in Dutch as in
-//      English (#200). The teacher then walks the class in the detail pane,
+//      English (#200). A class without lesson hours whose oefeningen all
+//      count as lesson (#365) has every oefening supervised on the doc, but
+//      the pane and the prompt do not say "in the lesson" about work done
+//      at home: the pane says what the class is, the prompt leaves the
+//      split out. The teacher then walks the class in the detail pane,
 //      adjusts a grade with a note and signs off.
 //   3. The justification is the teacher's to rewrite (#149), before signing
 //      and after: a recompute that moves the number drops AI prose but
@@ -735,6 +739,73 @@ void main() {
     expect(prompt, contains('"supervisedTurnsInPeriod":1'));
     expect(prompt, contains('"homeTurnsInPeriod":1'));
     expect(llm.sentInstructions.single, contains('no supervised work'));
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('a class without lesson hours whose oefeningen all count as '
+      'lesson: every oefening supervised on the doc, and neither the pane nor '
+      'the prompt calls that work in the lesson (#365)', (tester) async {
+    // An evening, twice, both recorded home before the tick.
+    final day = DateTime.now().subtract(const Duration(days: 3));
+    DateTime at(int hour) =>
+        DateTime(day.year, day.month, day.day, hour).toUtc();
+    Map<String, dynamic> turn(DateTime when) => {
+      'id': '${when.toIso8601String()}_seed',
+      'type': 'turn_history',
+      'uid': kStudentUid,
+      'turnAt': when.toIso8601String(),
+      'subgoalId': 's1',
+      'questionType': 'completeCodeQuestion',
+      'overallQuality': 'correct',
+      'provenance': 'home',
+    };
+    final llm = ScriptedLlm([kJustification]);
+    final harness = AppHarness(
+      identity: teacherIdentity,
+      llm: llm,
+      extraDocs: {
+        ..._gradedClass(),
+        'turn_history': [turn(at(20)), turn(at(22))],
+        'config': [
+          {
+            'id': 'classes',
+            'type': 'config',
+            'classes': [
+              {'name': '5A', 'lessons': [], 'alwaysLesson': true},
+            ],
+          },
+        ],
+      },
+    );
+    await harness.boot(tester);
+
+    await openReports(tester);
+    await pumpUntilFound(tester, find.byKey(Key('reports-row-$kStudentUid')));
+    await tester.tap(find.byKey(Key('reports-row-$kStudentUid')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('reports-run-one')));
+    await pumpUntilFound(tester, find.text(kJustification));
+
+    // Both count as lesson: the class says so.
+    final stored = harness.cosmos['grade_proposals'].docs['${kStudentUid}_m1']!;
+    expect(stored['supervisedTurns'], 2);
+    expect(stored['homeTurns'], 0);
+    // The pane says what the class is, not "2 supervised".
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('reports-detail-reliability')))
+          .data,
+      'Stale: ${stored['staleLoCount']} LOs '
+      '(never probed: ${stored['neverProbedCount']}). '
+      'Class without lesson hours: everything counts as lesson.',
+    );
+    expect(find.textContaining('supervised'), findsNothing);
+    // The split is set, not measured: the model does not get it.
+    final prompt = llm.sentInputs.single;
+    expect(prompt, isNot(contains('supervisedTurnsInPeriod')));
+    expect(prompt, isNot(contains('homeTurnsInPeriod')));
+    expect(llm.sentInstructions.single, isNot(contains('no supervised work')));
 
     await harness.dispose(tester);
   });

@@ -130,6 +130,11 @@ recorded as `supervised` stays supervised. That makes the weight and the
 tally on the proposal the same over the whole year, without rewriting
 `turn_history`. M and P can move: a supervised answer weighs more, both
 ways. `validate` keeps the recorded provenance — what the app weighed.
+A class without lesson hours can count every oefening as lesson
+(`alwaysLesson` on its entry, #365, the middenjury): then `by_timetable`
+makes every turn supervised, also the ones from before the teacher set
+that, as the app reads a new one. No new rule set: a class without the
+flag replays as before.
 
 `eval5` (#204) follows the conductor in skipping an *incidental*
 neutral (an LO of an earlier subgoal, CONDUCTOR_POLICY §2.4): nobody asked
@@ -307,37 +312,56 @@ class Lesson(NamedTuple):
     end: int
 
 
-def lessons_of(classes_doc: dict | None, class_name: str) -> list[Lesson]:
-    """The lessons of [class_name] in the `config/classes` doc (#218), read
-    as the app reads them (`ClassList.fromDoc`): a name matches exactly,
-    spaces around it aside, the first entry of a name counts, and a lesson
-    that cannot be one — a weekday outside 1–7, a time that is not `HH:MM`,
-    an end not after the start — is left out. No doc, no class or no lessons:
-    none."""
+def _class_entry(classes_doc: dict | None, class_name: str) -> dict | None:
+    """The entry of [class_name] in the `config/classes` doc (#218), found
+    as the app finds it (`ClassList.fromDoc`): a name matches exactly,
+    spaces around it aside, and the first entry of a name counts. `None`
+    without a doc or a class."""
     key = (class_name or "").strip()
     if not key or not isinstance(classes_doc, dict):
-        return []
+        return None
     for entry in classes_doc.get("classes") or []:
         if not isinstance(entry, dict):
             continue
         name = entry.get("name")
-        if not isinstance(name, str) or not name.strip() or name.strip() != key:
+        if isinstance(name, str) and name.strip() and name.strip() == key:
+            return entry
+    return None
+
+
+def lessons_of(classes_doc: dict | None, class_name: str) -> list[Lesson]:
+    """The lessons of [class_name] in the `config/classes` doc (#218), read
+    as the app reads them (`ClassList.fromDoc`): the entry as
+    `_class_entry` finds it, and a lesson that cannot be one — a weekday
+    outside 1–7, a time that is not `HH:MM`, an end not after the start — is
+    left out. No doc, no class or no lessons: none. Whether they count is
+    `always_lesson`'s to say too (#365)."""
+    entry = _class_entry(classes_doc, class_name)
+    if entry is None:
+        return []
+    out = []
+    for raw in entry.get("lessons") or []:
+        if not isinstance(raw, dict):
             continue
-        out = []
-        for raw in entry.get("lessons") or []:
-            if not isinstance(raw, dict):
-                continue
-            day = raw.get("weekday")
-            start, end = _clock_minute(raw.get("start")), _clock_minute(raw.get("end"))
-            if isinstance(day, bool) or not isinstance(day, (int, float)):
-                continue
-            if isinstance(day, float) and not day.is_integer():
-                continue
-            if not 1 <= int(day) <= 7 or start is None or end is None or end <= start:
-                continue
-            out.append(Lesson(int(day), start, end))
-        return sorted(out)
-    return []
+        day = raw.get("weekday")
+        start, end = _clock_minute(raw.get("start")), _clock_minute(raw.get("end"))
+        if isinstance(day, bool) or not isinstance(day, (int, float)):
+            continue
+        if isinstance(day, float) and not day.is_integer():
+            continue
+        if not 1 <= int(day) <= 7 or start is None or end is None or end <= start:
+            continue
+        out.append(Lesson(int(day), start, end))
+    return sorted(out)
+
+
+def always_lesson(classes_doc: dict | None, class_name: str) -> bool:
+    """Whether [class_name] counts every oefening as work in the lesson
+    (#365, `SchoolClass.alwaysLesson`): `alwaysLesson: true` on its entry,
+    exactly `true`, as the app reads it. A class without lesson hours, such
+    as the middenjury's; its stored lessons then no longer count."""
+    entry = _class_entry(classes_doc, class_name)
+    return entry is not None and entry.get("alwaysLesson") is True
 
 
 def during_lesson(lessons: list[Lesson], at: dt.datetime, margin_minutes: int = LESSON_MARGIN_MINUTES) -> bool:
@@ -360,18 +384,27 @@ def recorded_supervised(turn: dict) -> bool:
     return turn.get("provenance") == "supervised"
 
 
-def by_timetable(lessons: list[Lesson]) -> Callable[[dict], bool]:
+def by_timetable(lessons: list[Lesson], always: bool = False) -> Callable[[dict], bool]:
     """Whether a turn counts as supervised by the rule since #219: the app
     recorded it as `supervised`, or its `turnAt` falls in one of [lessons]
     (`during_lesson`). The turns from before #219 are all `home` on the
     record; this reads them as the app reads a new one. An oefening the app
     recorded as `supervised` stays so even when its lesson has since moved:
-    the record is what the app weighed."""
+    the record is what the app weighed. With [always] — a class that counts
+    every oefening as lesson (#365, `always_lesson`) — every turn is
+    supervised, the ones from before the teacher set that included."""
 
     def supervised(turn: dict) -> bool:
-        return recorded_supervised(turn) or during_lesson(lessons, parse_at(turn["turnAt"]))
+        return always or recorded_supervised(turn) or during_lesson(lessons, parse_at(turn["turnAt"]))
 
     return supervised
+
+
+def supervision_of(classes_doc: dict | None, class_name: str) -> Callable[[dict], bool]:
+    """The rule `draft` and `what-if` replay class [class_name] with, as
+    the app reads it (`ScheduleSupervisionSource.provenanceAt`):
+    `by_timetable` over the lessons of the class and its `always_lesson`."""
+    return by_timetable(lessons_of(classes_doc, class_name), always_lesson(classes_doc, class_name))
 
 
 def build_version(turn: dict) -> tuple[int, ...] | None:

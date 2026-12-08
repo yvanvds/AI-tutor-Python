@@ -216,6 +216,60 @@ void main() {
     );
   });
 
+  testWidgets('a class without lesson hours whose oefeningen all count as '
+      'lesson says so instead of a tally (#365)', (tester) async {
+    await mount(
+      tester,
+      config: [
+        {
+          'id': 'classes',
+          'type': 'config',
+          'classes': [
+            {
+              'name': '5A',
+              'lessons': [
+                {'weekday': 2, 'start': '10:50', 'end': '11:40'},
+              ],
+              'alwaysLesson': true,
+            },
+          ],
+        },
+      ],
+    );
+
+    expect(
+      reliability(tester),
+      'Stale: 2 LOs (never probed: 1). '
+      'Class without lesson hours: everything counts as lesson.',
+    );
+    expect(find.textContaining('supervised'), findsNothing);
+  });
+
+  testWidgets('the Dutch line for a class without lesson hours (#365)', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      locale: const Locale('nl'),
+      config: [
+        {
+          'id': 'classes',
+          'type': 'config',
+          'classes': [
+            {'name': '5A', 'alwaysLesson': true},
+          ],
+        },
+      ],
+    );
+
+    expect(
+      reliability(tester),
+      'Verouderd: 2 leerdoelen (nooit bevraagd: 1). '
+      'Klas zonder lesuren: alles telt als les.',
+    );
+    expect(find.textContaining('onder toezicht'), findsNothing);
+  });
+
   testWidgets('the Dutch line follows the same rule', (tester) async {
     await mount(tester, locale: const Locale('nl'));
 
