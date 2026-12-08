@@ -9987,6 +9987,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T11:44:53.550352Z",
+      "difficulty": "hard",
+      "id": "geneste-lussen_447d25518d9e999781243695b892cef4",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "woorden = [\"maan\", \"ster\", \"wolk\", \"zon\"]\n\nfor i in range(len(woorden)):\n    for j in range(i + 1, len(woorden)):\n        print(woorden[i], woorden[j])",
+        "prompt": "Wat doet deze code?\n\nLeg daarna vooral uit **waarom** elk duo precies één keer verschijnt: waarom krijg je bijvoorbeeld niet zowel `maan ster` als `ster maan`, en ook nooit `maan maan`?\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "geneste-lussen",
+      "targetLOIds": [
+        "reason_unique_pairs"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-13T09:49:37.311594Z",
       "difficulty": "medium",
       "id": "geneste-lussen_44df869c5317fd5622543330cf8e7844",
@@ -12298,6 +12319,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T11:38:35.628309Z",
+      "difficulty": "hard",
+      "id": "geneste-lussen_b5ebab470d123dc2eacb498e23715cec",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma voor een festivalplanner.\n\nJe krijgt deze lijst met speelduur in minuten:\n\n`duren = [35, 50, 20, 45, 30]`\n\nVergelijk **elk uniek paar** uit de lijst precies één keer.  \nDus `(35, 50)` mag wel, maar niet ook nog eens `(50, 35)`, en een duur mag niet met zichzelf vergeleken worden.\n\nVoor elk paar waarvan de som **minstens 70** is, druk je deze twee duren af op één regel.\n\nGebruik dus een geneste lus om de paren te vergelijken.\n\nVerwachte uitvoer bij deze lijst:\n\n- `35 50`\n- `35 45`\n- `35 30`\n- `50 20`\n- `50 45`\n- `50 30`\n- `20 45`\n- `45 30`\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "geneste-lussen",
+      "targetLOIds": [
+        "write_all_pairs"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-13T09:40:53.322541Z",
       "difficulty": "hard",
       "id": "geneste-lussen_b6b0747b4badb170a6e2375df76374b1",
@@ -12505,6 +12546,49 @@
       "subgoalId": "geneste-lussen",
       "targetLOIds": [
         "write_all_pairs"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T11:28:40.117688Z",
+      "difficulty": "hard",
+      "id": "geneste-lussen_c56ab5ffda1f4bef7c1acbb45cda8bd0",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "rood\nblauw\nklaar\ngroen\nklaar\ngeel\npaars\nklaar",
+          "quality": "correct",
+          "text": "Goed gezien. De buitenste lus neemt telkens één binnenlijst, de binnenste lus print alle kleuren uit die lijst, en pas daarna wordt `klaar` één keer geprint. Daarom krijg je per rij eerst alle kleuren en daarna `klaar`.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "vakken = [[\"rood\", \"blauw\"], [\"groen\"], [\"geel\", \"paars\"]]\n\nfor vak in vakken:\n    for kleur in vak:\n        print(kleur)\n    print(\"klaar\")",
+        "correct": "rood\nblauw\nklaar\ngroen\nklaar\ngeel\npaars\nklaar",
+        "options": [
+          {
+            "option": "rood\nblauw\nklaar\ngroen\nklaar\ngeel\npaars\nklaar"
+          },
+          {
+            "option": "rood\nklaar\nblauw\nklaar\ngroen\nklaar\ngeel\nklaar\npaars\nklaar"
+          },
+          {
+            "option": "rood\nblauw\ngroen\ngeel\npaars\nklaar"
+          },
+          {
+            "option": "klaar\nrood\nblauw\nklaar\ngroen\nklaar\ngeel\npaars"
+          }
+        ],
+        "prompt": "Wat zal deze code afdrukken?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "geneste-lussen",
+      "targetLOIds": [
+        "predict_nested_loop_output"
       ],
       "type": "question"
     },
@@ -12985,6 +13069,27 @@
       "subgoalId": "geneste-lussen",
       "targetLOIds": [
         "predict_grid_index"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T11:29:30.074560Z",
+      "difficulty": "hard",
+      "id": "geneste-lussen_f0a8c81dc11d6b50bc7e991bc1524730",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "smaken = [\"munt\", \"limoen\", \"gember\", \"kers\"]\n\nfor i in range(len(smaken)):\n    ___",
+        "prompt": "Vul het ontbrekende blok in zodat de code elk **uniek paar** uit de lijst precies één keer afdrukt, zonder een element met zichzelf te combineren.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "geneste-lussen",
+      "targetLOIds": [
+        "write_all_pairs"
       ],
       "type": "question"
     },
@@ -65098,6 +65203,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T11:22:06.226923Z",
+      "difficulty": "hard",
+      "id": "tuples_0b556de4c633e2e73fa22e69922f39a2",
+      "language": "en",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "sizes = [(12, 8), (5, 9), (7, 7)]\n\nfor size in sizes:\n    ___\n    print(width, height)",
+        "prompt": "Complete the missing block so the program prints each photo size in portrait order: the smaller side first, then the larger side.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "tuples",
+      "targetLOIds": [
+        "write_tuple_unpacking"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-18T08:58:51.755427Z",
       "difficulty": "medium",
       "id": "tuples_0ba3a4d1d18035117888d731f9e2f4e5",
@@ -65727,6 +65853,49 @@
       "subgoalId": "tuples",
       "targetLOIds": [
         "predict_immutable_error"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T11:08:39.659945Z",
+      "difficulty": "hard",
+      "id": "tuples_1e25639f326194188964381036c8c377",
+      "language": "en",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "[4, 8]",
+          "quality": "correct",
+          "text": "Correct. The key idea is that `b = a` does not make a new list: `b` and `a` refer to the same list, so `b.pop()` also changes `a`. But `c = a[:]` makes a separate copy, so `c.append(16)` does not affect `a`.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "a = [4, 8, 15]\nb = a\nc = a[:]\n\nb.pop()\nc.append(16)\n\nprint(a)",
+        "correct": "[4, 8]",
+        "options": [
+          {
+            "option": "[4, 8]"
+          },
+          {
+            "option": "[4, 8, 15]"
+          },
+          {
+            "option": "[4, 8, 15, 16]"
+          },
+          {
+            "option": "Error"
+          }
+        ],
+        "prompt": "What will this program print?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "tuples",
+      "targetLOIds": [
+        "predict_list_aliasing"
       ],
       "type": "question"
     },
@@ -67198,6 +67367,27 @@
       "subgoalId": "tuples",
       "targetLOIds": [
         "write_tuple_unpacking"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T11:05:26.601421Z",
+      "difficulty": "hard",
+      "id": "tuples_5d6fe33108087e60f63d322f1cbf782a",
+      "language": "en",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "punten = [(3, 1), (0, 4), (5, 2)]\n\n___",
+        "prompt": "Complete the missing block so the program goes through each coordinate pair and prints the sum of the two numbers on its own line.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "lijsten-tuples",
+      "status": "active",
+      "subgoalId": "tuples",
+      "targetLOIds": [
+        "write_loop_over_pairs"
       ],
       "type": "question"
     },
