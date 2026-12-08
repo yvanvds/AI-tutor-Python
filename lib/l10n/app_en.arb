@@ -174,6 +174,11 @@
   "@reports_grade_reliability_unwired": {
     "placeholders": { "stale": { "type": "int" }, "never": { "type": "int" } }
   },
+  "reports_grade_reliability_alwaysLesson": "Stale: {stale} LOs (never probed: {never}). Class without lesson hours: everything counts as lesson.",
+  "@reports_grade_reliability_alwaysLesson": {
+    "description": "The reliability line for a student whose class counts every exercise as lesson work (#365): no supervised/home tally",
+    "placeholders": { "stale": { "type": "int" }, "never": { "type": "int" } }
+  },
   "reports_grade_formulaVersion": "Formula v{version}, computed {ts}",
   "@reports_grade_formulaVersion": {
     "placeholders": { "version": { "type": "String" }, "ts": { "type": "String" } }
@@ -1883,6 +1888,16 @@
   "classes_lesson_end_tooltip": "End",
   "classes_lesson_delete_tooltip": "Delete lesson",
   "classes_lesson_endBeforeStart": "A lesson has to end after it starts.",
+  "classes_alwaysLesson_label": "No lesson hours: every exercise counts as work in the lesson",
+  "@classes_alwaysLesson_label": {
+    "description": "The tick on a class that counts every exercise as lesson work, at any moment: a class without lesson hours, such as the middenjury's (#365)"
+  },
+  "classes_alwaysLesson_note": "Every exercise of this class counts as work in the lesson, at any moment.",
+  "classes_alwaysLesson_kept": "{count, plural, =1{The stored lesson counts again once you untick this.} other{The {count} stored lessons count again once you untick this.}}",
+  "@classes_alwaysLesson_kept": {
+    "description": "Under the note of a ticked class that still has lessons stored: they are kept, not deleted (#365)",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "classes_dialog_new_title": "New class",
   "classes_dialog_rename_title": "Rename class",
   "classes_dialog_name_label": "Class name",

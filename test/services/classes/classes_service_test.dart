@@ -271,6 +271,70 @@ void main() {
     );
   });
 
+  test(
+    'setAlwaysLesson ticks a class whose oefeningen all count as lesson, '
+    'keeps its lessons and the rest of the doc, and unticks it (#365)',
+    () async {
+      setUpWith([
+        _global,
+        {
+          ..._classesDoc([
+            {
+              'name': '6EWI',
+              'lessons': [_tuesday.toMap()],
+              'trajectId': 'examen',
+              'colour': 'green',
+            },
+            {'name': 'MJ', 'lessons': []},
+          ]),
+          'note': 'kept',
+        },
+      ]);
+
+      await service().setAlwaysLesson('MJ', true);
+
+      final stored = config['classes']!;
+      expect(stored['note'], 'kept');
+      expect(stored['classes'], [
+        {
+          'colour': 'green',
+          'name': '6EWI',
+          'lessons': [_tuesday.toMap()],
+          'trajectId': 'examen',
+        },
+        {'name': 'MJ', 'lessons': [], 'alwaysLesson': true},
+      ]);
+      expect(config['global'], _global);
+      final published = container.read(classesServiceProvider)!;
+      expect(published.isAlwaysLesson('MJ'), isTrue);
+      expect(published.isDuringLesson('MJ', DateTime(2026, 10, 6, 20)), isTrue);
+
+      // On a class with lessons: they stay stored, and come back when the
+      // tick goes.
+      await service().setAlwaysLesson('6EWI', true);
+      final ewi = (config['classes']!['classes'] as List).first as Map;
+      expect(ewi['alwaysLesson'], isTrue);
+      expect(ewi['lessons'], [_tuesday.toMap()]);
+      expect(ewi['trajectId'], 'examen');
+
+      await service().setAlwaysLesson('6EWI', false);
+      final back = (config['classes']!['classes'] as List).first as Map;
+      expect(back.containsKey('alwaysLesson'), isFalse);
+      expect(back['lessons'], [_tuesday.toMap()]);
+      expect(
+        container
+            .read(classesServiceProvider)!
+            .isDuringLesson('6EWI', DateTime(2026, 10, 6, 20)),
+        isFalse,
+      );
+
+      await expectLater(
+        service().setAlwaysLesson('7A', true),
+        throwsA(isA<UnknownClassException>()),
+      );
+    },
+  );
+
   group('renameClass', () {
     late List<(String, String)> moved;
 

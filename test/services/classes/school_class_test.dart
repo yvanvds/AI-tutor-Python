@@ -166,6 +166,50 @@ void main() {
       expect(c == none, isFalse);
     });
 
+    test('a class without lesson hours counts every moment as lesson '
+        '(#365)', () {
+      final c = SchoolClass.fromMap({
+        'name': 'MJ',
+        'lessons': [],
+        'alwaysLesson': true,
+      })!;
+      expect(c.alwaysLesson, isTrue);
+      expect(c.extra, isEmpty);
+      expect(c.toMap(), {'name': 'MJ', 'lessons': [], 'alwaysLesson': true});
+      // Any moment: a Saturday night, a Tuesday morning.
+      expect(c.isDuringLesson(DateTime(2026, 10, 10, 23, 30)), isTrue);
+      expect(c.isDuringLesson(DateTime(2026, 10, 6, 11, 0)), isTrue);
+      // Every oefening is lesson: the moment decides nothing.
+      expect(c.timetableDecides, isFalse);
+
+      // Only `true` is the flag; a class without it is stored without it.
+      for (final value in <Object?>[false, 'true', 1, null]) {
+        final off = SchoolClass.fromMap({'name': 'MJ', 'alwaysLesson': value})!;
+        expect(off.alwaysLesson, isFalse, reason: '$value');
+        expect(off.toMap().containsKey('alwaysLesson'), isFalse);
+        expect(off.isDuringLesson(DateTime(2026, 10, 6, 11, 0)), isFalse);
+      }
+    });
+
+    test('with the flag the stored lessons stay but no longer decide; '
+        'without it they do again (#365)', () {
+      final withLessons = SchoolClass(name: '6EWI', lessons: const [_tuesday]);
+      expect(withLessons.timetableDecides, isTrue);
+      final evening = DateTime(2026, 10, 6, 20, 0);
+      expect(withLessons.isDuringLesson(evening), isFalse);
+
+      final ticked = withLessons.copyWith(alwaysLesson: true);
+      expect(ticked.lessons, [_tuesday]);
+      expect(ticked.isDuringLesson(evening), isTrue);
+      expect(ticked.timetableDecides, isFalse);
+      expect(ticked == withLessons, isFalse);
+      expect(ticked.copyWith(name: '6EWI-A').alwaysLesson, isTrue);
+
+      final unticked = ticked.copyWith(alwaysLesson: false);
+      expect(unticked, withLessons);
+      expect(unticked.isDuringLesson(evening), isFalse);
+    });
+
     test('copyWith keeps the lessons in week order', () {
       const c = SchoolClass(name: '6EWI');
       final next = c.copyWith(
@@ -195,12 +239,13 @@ void main() {
         },
         {'name': '6EWI', 'lessons': []},
         {'name': '5A'},
+        {'name': 'MJ', 'alwaysLesson': true},
         'garbage',
       ],
     });
 
     test('reads the doc: sorted by name, a name only once', () {
-      expect(list.names, ['5A', '6EWI', '6WEWI']);
+      expect(list.names, ['5A', '6EWI', '6WEWI', 'MJ']);
       // The first entry of a name wins.
       expect(list.lessonsOf('6EWI'), [_tuesday]);
     });
@@ -248,6 +293,20 @@ void main() {
       expect(list.isDuringLesson('', tuesdayEleven), isFalse);
       expect(list.isDuringLesson('7A', tuesdayEleven), isFalse);
       expect(list.isDuringLesson('5A', tuesdayEleven), isFalse);
+      // A class without lesson hours that counts everything as lesson
+      // (#365): always, also on a Sunday evening.
+      expect(list.isDuringLesson('MJ', tuesdayEleven), isTrue);
+      expect(list.isDuringLesson('MJ', DateTime(2026, 10, 11, 21)), isTrue);
+    });
+
+    test('isAlwaysLesson and timetableDecides per class name (#365)', () {
+      expect(list.isAlwaysLesson('MJ'), isTrue);
+      expect(list.isAlwaysLesson('6EWI'), isFalse);
+      expect(list.isAlwaysLesson('7A'), isFalse);
+      expect(list.timetableDecides('6EWI'), isTrue);
+      expect(list.timetableDecides('5A'), isFalse);
+      expect(list.timetableDecides('MJ'), isFalse);
+      expect(list.timetableDecides('7A'), isFalse);
     });
 
     test('compares by value: two reads of the same doc are equal', () {

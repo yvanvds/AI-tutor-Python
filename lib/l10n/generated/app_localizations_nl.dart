@@ -331,6 +331,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String reports_grade_reliability_alwaysLesson(int stale, int never) {
+    return 'Verouderd: $stale leerdoelen (nooit bevraagd: $never). Klas zonder lesuren: alles telt als les.';
+  }
+
+  @override
   String reports_grade_formulaVersion(String version, String ts) {
     return 'Formule v$version, berekend $ts';
   }
@@ -3304,6 +3309,26 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get classes_lesson_endBeforeStart =>
       'Een les moet eindigen na haar begin.';
+
+  @override
+  String get classes_alwaysLesson_label =>
+      'Geen lesuren: alle oefeningen tellen als werk in de les';
+
+  @override
+  String get classes_alwaysLesson_note =>
+      'Elke oefening van deze klas telt als werk in de les, op elk moment.';
+
+  @override
+  String classes_alwaysLesson_kept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De $count bewaarde lessen tellen weer als je het vinkje weghaalt.',
+      one: 'De bewaarde les telt weer als je het vinkje weghaalt.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get classes_dialog_new_title => 'Nieuwe klas';

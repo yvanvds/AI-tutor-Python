@@ -330,6 +330,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String reports_grade_reliability_alwaysLesson(int stale, int never) {
+    return 'Stale: $stale LOs (never probed: $never). Class without lesson hours: everything counts as lesson.';
+  }
+
+  @override
   String reports_grade_formulaVersion(String version, String ts) {
     return 'Formula v$version, computed $ts';
   }
@@ -3274,6 +3279,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get classes_lesson_endBeforeStart =>
       'A lesson has to end after it starts.';
+
+  @override
+  String get classes_alwaysLesson_label =>
+      'No lesson hours: every exercise counts as work in the lesson';
+
+  @override
+  String get classes_alwaysLesson_note =>
+      'Every exercise of this class counts as work in the lesson, at any moment.';
+
+  @override
+  String classes_alwaysLesson_kept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count stored lessons count again once you untick this.',
+      one: 'The stored lesson counts again once you untick this.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get classes_dialog_new_title => 'New class';

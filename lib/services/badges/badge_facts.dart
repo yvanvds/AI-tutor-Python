@@ -16,7 +16,9 @@
 //     `tooling/xp/backfill.py` counts before it;
 //   - lesson time: the rule of #219 — recorded `supervised`, or in a lesson
 //     of the student's class, 10 minutes before and after included. An old
-//     `home` record in lesson time counts as lesson.
+//     `home` record in lesson time counts as lesson. For a class that counts
+//     every oefening as lesson (#365) every moment is lesson time, the
+//     oefeningen from before the teacher set that included.
 //
 // Times of day are the laptop's local time, as the lessons are (#218).
 
@@ -88,11 +90,14 @@ class BadgeFacts {
 
   /// Oefeningen outside lesson time; `null` when the student's class has no
   /// lessons (or they are not known): then nobody can tell, and nothing is
-  /// awarded on it.
+  /// awarded on it. `null` too for a class that counts every oefening as
+  /// lesson (#365): it has no home work.
   final int? homeOefeningen;
 
   /// Weeks (ISO, local time) with at least one oefening in lesson time, not
-  /// necessarily one after the other; `null` as for [homeOefeningen].
+  /// necessarily one after the other; `null` when the student's class has
+  /// no lessons (or they are not known). For a class that counts every
+  /// oefening as lesson (#365): every week with an oefening.
   final int? lessonWeeks;
 
   /// Oefeningen on `hard` answered right.
@@ -188,11 +193,13 @@ class BadgeFacts {
   /// Counts the facts in [records] — any order, audit stubs and all; only
   /// the graded ones count. [goals] (every goal, roots and subgoals) gives
   /// the "Kenner van …" progress; [inLesson] the lesson time of the
-  /// student's class, `null` when it has none.
+  /// student's class, `null` when it has none. [alwaysLesson]: the class
+  /// counts every oefening as lesson (#365), whatever [inLesson] says.
   factory BadgeFacts.from({
     required Iterable<PersistedTurnRecord> records,
     List<Goal>? goals,
     LessonTimeCheck? inLesson,
+    bool alwaysLesson = false,
   }) {
     final graded =
         records.where((r) => r.questionType.isNotEmpty).toList(growable: false)
@@ -257,6 +264,7 @@ class BadgeFacts {
         oefeningen++;
         final local = r.turnAt.toLocal();
         final lesson =
+            alwaysLesson ||
             r.provenance == EvidenceProvenance.supervised ||
             (inLesson?.call(r.turnAt) ?? false);
         if (lesson) {
@@ -334,8 +342,8 @@ class BadgeFacts {
     return BadgeFacts(
       oefeningen: oefeningen,
       correctOefeningen: correct,
-      homeOefeningen: inLesson == null ? null : home,
-      lessonWeeks: inLesson == null ? null : weeks.length,
+      homeOefeningen: inLesson == null || alwaysLesson ? null : home,
+      lessonWeeks: inLesson == null && !alwaysLesson ? null : weeks.length,
       hardCorrect: hard,
       bestStreak: bestStreak,
       correctByType: Map.unmodifiable(byType),

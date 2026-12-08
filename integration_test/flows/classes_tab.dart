@@ -20,7 +20,10 @@
 //      students along and keeps the lesson;
 //   4. a new class without students can be deleted;
 //   5. on the Students page the account with the typo shows its class with
-//      a warning, and picking 6WEWI from the class list fixes it.
+//      a warning, and picking 6WEWI from the class list fixes it;
+//   6. (#365) 6WEWI gets the tick of a class without lesson hours: every
+//      moment is lesson time for the app's own provider, its lesson
+//      controls are put away, and unticking brings them back.
 //
 // Run (all flows, one app process — see app_test.dart):
 //   flutter test integration_test -d windows
@@ -87,6 +90,13 @@ void main() {
         if ((c as Map)['name'] == name) return c['lessons'] as List;
       }
       return const [];
+    }
+
+    Map<dynamic, dynamic>? classEntry(String name) {
+      for (final c in (config['classes']?['classes'] as List?) ?? const []) {
+        if ((c as Map)['name'] == name) return c;
+      }
+      return null;
     }
 
     await tester.tap(find.byTooltip('Classes'));
@@ -273,6 +283,45 @@ void main() {
       tester,
       find.byKey(const Key('class-unlisted-it-dave')),
     );
+
+    // 6. Back on Classes: 6WEWI, a class without lessons, counts every
+    // oefening as work in the lesson (#365).
+    await tester.tap(find.byTooltip('Classes'));
+    await pumpUntilFound(tester, find.byKey(const Key('class-row-6WEWI')));
+    await tester.tap(find.byKey(const Key('class-row-6WEWI')));
+    await pumpUntilFound(tester, find.byKey(const Key('class-always-lesson')));
+    expect(find.byKey(const Key('lesson-add')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('class-always-lesson')));
+    await pumpUntil(
+      tester,
+      () => classEntry('6WEWI')?['alwaysLesson'] == true,
+      reason: 'the tick should be written to config/classes',
+    );
+    await pumpUntilFound(
+      tester,
+      find.byKey(const Key('class-always-lesson-note')),
+    );
+    expect(find.byKey(const Key('lesson-add')), findsNothing);
+    // The other class and global are as they were.
+    expect(classEntry('6EWI-A')!.containsKey('alwaysLesson'), isFalse);
+    expect(lessonsOf('6EWI-A').single['start'], '10:50');
+    expect(config['global']?['Model'], 'gpt-4o');
+    // What the tutor asks, answered by the app's own provider: a Saturday
+    // night is lesson time for 6WEWI, still not for 6EWI-A.
+    final ticked = ProviderScope.containerOf(
+      tester.element(find.byType(ClassesPage)),
+    ).read(classesServiceProvider)!;
+    final saturdayNight = DateTime(2026, 10, 10, 22, 30);
+    expect(ticked.isDuringLesson('6WEWI', saturdayNight), isTrue);
+    expect(ticked.isDuringLesson('6EWI-A', saturdayNight), isFalse);
+
+    await tester.tap(find.byKey(const Key('class-always-lesson')));
+    await pumpUntil(
+      tester,
+      () => classEntry('6WEWI')?.containsKey('alwaysLesson') == false,
+      reason: 'unticking should take the flag off the class',
+    );
+    await pumpUntilFound(tester, find.byKey(const Key('lesson-add')));
 
     await harness.dispose(tester);
   });

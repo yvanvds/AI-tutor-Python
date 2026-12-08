@@ -34,6 +34,10 @@ const _wednesday = LessonSlot(
 final ClassList _classes = ClassList.sorted([
   const SchoolClass(name: '6EWI', lessons: [_tuesday, _wednesday]),
   const SchoolClass(name: '6WEWI'),
+  // The middenjury's class (#365): no lesson hours, every oefening lesson.
+  const SchoolClass(name: 'MJ', alwaysLesson: true),
+  // Ticked on a class that still has its lessons stored.
+  const SchoolClass(name: '5B', lessons: [_tuesday], alwaysLesson: true),
 ]);
 
 /// The UTC instant of a local wall-clock time.
@@ -174,6 +178,36 @@ void main() {
       expect(_Lookups(cached: _classes).source.isWiredFor('5C'), isFalse);
       expect(_Lookups(cached: _classes).source.isWiredFor(''), isFalse);
       expect(_Lookups().source.isWiredFor('6EWI'), isFalse);
+    });
+
+    test('a class without lesson hours whose oefeningen all count as lesson '
+        'is supervised at any moment (#365)', () async {
+      final lookups = _Lookups(classOf: const {'u1': 'MJ', 'u2': '5B'});
+      // In the evening, on a Saturday, on a weekday morning.
+      for (final at in [
+        _at(10, 6, 20, 15),
+        _at(10, 10, 11, 0),
+        _at(10, 8, 9, 0),
+      ]) {
+        expect(await lookups.at(at), _supervised, reason: '$at');
+        // Its stored lessons no longer decide either.
+        expect(await lookups.at(at, uid: 'u2'), _supervised, reason: '$at');
+      }
+      expect(
+        await lookups.source.provenancesFor(
+          uid: 'u1',
+          ats: [_at(10, 6, 11, 0), _at(10, 6, 23, 0)],
+        ),
+        [_supervised, _supervised],
+      );
+    });
+
+    test('a class whose oefeningen all count as lesson is not wired: its '
+        '"all supervised" is set, not measured (#365)', () {
+      final source = _Lookups(cached: _classes).source;
+      expect(source.isWiredFor('MJ'), isFalse);
+      expect(source.isWiredFor('5B'), isFalse);
+      expect(source.isWiredFor('6EWI'), isTrue);
     });
   });
 

@@ -20,6 +20,14 @@
 // one question per graded turn and keeps no toggle of its own, so nobody can
 // forget to switch supervision off before the evening's homework.
 //
+// One exception the teacher sets per class (#365): a class without lesson
+// hours whose oefeningen all count as work in the lesson
+// (`SchoolClass.alwaysLesson`, a tick on the Classes page). The students of
+// the middenjury always work at home; the teacher gives that work the full
+// weight. For such a class every answer is `supervised`, at any moment, and
+// its stored lessons no longer count. The split is then no measurement
+// either, so [SupervisionSource.isWiredFor] says `false` for it.
+//
 // The signal was once to come from Anchor's focus sessions (#106); the
 // timetable replaced that. [NoSupervisionSource] is the source without a
 // registry — every turn `home`, and it says so through
@@ -46,7 +54,9 @@ abstract class SupervisionSource {
   /// the split out and does not ask the model to name it, and the Reports
   /// pane leaves the tally off its reliability line (#173). The timetable
   /// source answers `true` once the class has lessons, and the split is
-  /// back without anyone having to remember it.
+  /// back without anyone having to remember it. A class whose oefeningen
+  /// all count as lesson (#365) is not wired either: there every turn is
+  /// `supervised` by construction.
   bool isWiredFor(String className);
 
   /// Provenance of evidence produced by [uid] at [at].
@@ -109,8 +119,10 @@ class ScheduleSupervisionSource extends SupervisionSource {
   final ClassList? Function() cachedClasses;
 
   /// The rule itself: `supervised` when [at] falls in a lesson of class
-  /// [className] in [classes], [margin] included. A student without a class,
-  /// a class that is not in the list or one without lessons is `home`.
+  /// [className] in [classes], [margin] included, or at any moment when the
+  /// class counts every oefening as lesson (#365). A student without a
+  /// class, a class that is not in the list or one without lessons is
+  /// `home`.
   static EvidenceProvenance provenanceAt(
     ClassList classes,
     String className,
@@ -119,12 +131,13 @@ class ScheduleSupervisionSource extends SupervisionSource {
       ? EvidenceProvenance.supervised
       : EvidenceProvenance.home;
 
-  /// A class with lessons: its students' turns can come out either way.
-  /// Before the list is known it is not wired — the split is left out
-  /// rather than claimed.
+  /// A class with lessons that does not count everything as lesson: its
+  /// students' turns can come out either way
+  /// ([SchoolClass.timetableDecides]). Before the list is known it is not
+  /// wired — the split is left out rather than claimed.
   @override
   bool isWiredFor(String className) =>
-      cachedClasses()?.lessonsOf(className).isNotEmpty ?? false;
+      cachedClasses()?.timetableDecides(className) ?? false;
 
   @override
   Future<EvidenceProvenance> provenanceFor({

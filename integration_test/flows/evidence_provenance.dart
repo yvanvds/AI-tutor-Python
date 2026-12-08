@@ -5,7 +5,9 @@
 // moves α by 2.0 × s (PUNTENFORMULE §2.7); outside the lessons, or for a
 // class without lessons, it moves α by 2.0 and the turn is recorded as home
 // work. Both facts land in Cosmos: the `turn_history` doc names the
-// provenance and the `lo_beliefs` doc carries the weighted α.
+// provenance and the `lo_beliefs` doc carries the weighted α. A class
+// without lesson hours whose oefeningen all count as lesson (#365) makes
+// every answer supervised, at any moment.
 //
 // Real app, real navigation, real practice view and editor, real
 // TutorService → conductor → belief math → Cosmos services, and the real
@@ -86,6 +88,26 @@ Map<String, List<Map<String, dynamic>>> classWithLesson({
     ],
   };
 }
+
+/// The student in class 6TEST, a class without lesson hours whose
+/// oefeningen all count as work in the lesson (#365). [lessons] stays
+/// stored but no longer counts.
+Map<String, List<Map<String, dynamic>>> classWithoutLessonHours({
+  List<Map<String, dynamic>> lessons = const [],
+}) => {
+  'accounts': [
+    {...accountDoc(studentIdentity), 'className': '6TEST'},
+  ],
+  'config': [
+    {
+      'id': 'classes',
+      'type': 'config',
+      'classes': [
+        {'name': '6TEST', 'lessons': lessons, 'alwaysLesson': true},
+      ],
+    },
+  ],
+};
 
 /// One graded turn: the exercise on mount, the grade for the submitted code
 /// (a clean strong positive on the seeded LO), and the exercise the app asks
@@ -251,6 +273,33 @@ void main() {
 
     final belief = singleBelief(harness);
     expect(belief['alpha'], closeTo(PolicyConstants.prior + 2.0, 1e-9));
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('a class without lesson hours whose oefeningen all count as '
+      'lesson: the answer is supervised at any moment and weighted by the '
+      'supervised factor (#365)', (tester) async {
+    // Its one stored lesson is the day after tomorrow: it no longer counts.
+    final dayAfterTomorrow = (DateTime.now().weekday + 1) % 7 + 1;
+    final harness = AppHarness(
+      llm: ScriptedLlm(gradedTurnScript()),
+      extraDocs: classWithoutLessonHours(
+        lessons: [
+          {'weekday': dayAfterTomorrow, 'start': '00:00', 'end': '23:59'},
+        ],
+      ),
+    );
+    await answerOnce(tester, harness);
+
+    const s = PolicyConstants.supervisedWeightFactor;
+    final turn = singleTurn(harness);
+    expect(turn['provenance'], 'supervised');
+    expect(appliedAlpha(turn), closeTo(2.0 * s, 1e-9));
+
+    final belief = singleBelief(harness);
+    expect(belief['alpha'], closeTo(PolicyConstants.prior + 2.0 * s, 1e-9));
+    expect(belief['beta'], closeTo(PolicyConstants.prior, 1e-9));
 
     await harness.dispose(tester);
   });
