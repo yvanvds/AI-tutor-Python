@@ -1915,6 +1915,184 @@
           "en": "You can explain how the sum of narrow pieces is connected to the definite integral from math class, and why more pieces give a better approximation."
         }
       ]
+    },
+    {
+      "id": "dictionaries",
+      "parentId": null,
+      "nl": {
+        "title": "Dictionaries en gestructureerde data",
+        "description": "Je kan gegevens bewaren en opvragen met een naam in plaats van een positie: een dictionary aanmaken en aanpassen, ze doorlopen en ermee tellen, tabellen bewaren als lijst van dictionaries en de weg vinden in geneste structuren, en echte data in JSON uit een bestand of van het web inlezen, verkennen, verwerken en tekenen."
+      },
+      "en": {
+        "title": "Dictionaries and structured data",
+        "description": "You can store and look up data by a name instead of a position: create and change a dictionary, loop over it and count with it, store tables as a list of dictionaries and find your way in nested structures, and read, explore, process and draw real data in JSON from a file or from the web."
+      }
+    },
+    {
+      "id": "dictionary",
+      "parentId": "dictionaries",
+      "nl": {
+        "title": "Een dictionary: waarden met een naam",
+        "description": "Je kan een dictionary aanmaken, een waarde opvragen, toevoegen en aanpassen via haar sleutel, voorspellen wanneer een sleutel die niet bestaat een fout geeft en dat vermijden met in of get, en uitleggen wanneer een dictionary beter past dan een lijst."
+      },
+      "en": {
+        "title": "A dictionary: values with a name",
+        "description": "You can create a dictionary, get, add and change a value by its key, predict when a key that doesn't exist gives an error and avoid that with in or get, and explain when a dictionary fits better than a list."
+      },
+      "objectives": [
+        {
+          "id": "predict_lookup",
+          "nl": "Je kan voorspellen wat het opvragen van een sleutel, len() en in opleveren voor een gegeven dictionary.",
+          "en": "You can predict what getting a key, len() and in give for a given dictionary."
+        },
+        {
+          "id": "write_add_and_update",
+          "nl": "Je kan een dictionary aanmaken en met d[sleutel] = waarde een paar toevoegen of een waarde aanpassen.",
+          "en": "You can create a dictionary and add a pair or change a value with d[key] = value."
+        },
+        {
+          "id": "predict_key_error",
+          "nl": "Je kan herkennen wanneer het opvragen van een sleutel een KeyError geeft, ook door een hoofdletter of een getal als tekst.",
+          "en": "You can recognize when getting a key gives a KeyError, also because of a capital letter or a number written as text."
+        },
+        {
+          "id": "write_safe_lookup",
+          "nl": "Je kan een waarde veilig opvragen met in of met get en een standaardwaarde.",
+          "en": "You can get a value safely with in or with get and a default value."
+        },
+        {
+          "id": "reason_dict_vs_list",
+          "nl": "Je kan uitleggen wanneer je gegevens beter in een dictionary bewaart dan in een lijst.",
+          "en": "You can explain when data is better stored in a dictionary than in a list."
+        }
+      ]
+    },
+    {
+      "id": "dictionary-doorlopen",
+      "parentId": "dictionaries",
+      "nl": {
+        "title": "Een dictionary doorlopen en ermee tellen",
+        "description": "Je kan alle sleutels en waarden van een dictionary doorlopen, in een dictionary tellen hoe vaak elke waarde voorkomt, de sleutel met de grootste waarde zoeken, en zo'n telling tonen als staafdiagram."
+      },
+      "en": {
+        "title": "Looping over a dictionary and counting with it",
+        "description": "You can loop over all keys and values of a dictionary, count in a dictionary how often each value occurs, find the key with the largest value, and show such a count as a bar chart."
+      },
+      "objectives": [
+        {
+          "id": "predict_loop_over_dict",
+          "nl": "Je kan voorspellen wat een for-lus over een dictionary of over haar items als uitvoer geeft.",
+          "en": "You can predict what a for loop over a dictionary or over its items gives as output."
+        },
+        {
+          "id": "write_loop_items",
+          "nl": "Je kan met for sleutel, waarde in d.items() alle paren van een dictionary verwerken, bijvoorbeeld om een totaal te berekenen of te filteren.",
+          "en": "You can process all pairs of a dictionary with for key, value in d.items(), for example to calculate a total or to filter."
+        },
+        {
+          "id": "write_count_with_dict",
+          "nl": "Je kan in een dictionary tellen hoe vaak elke waarde in een lijst of string voorkomt.",
+          "en": "You can count in a dictionary how often each value occurs in a list or string."
+        },
+        {
+          "id": "write_key_of_largest_value",
+          "nl": "Je kan de sleutel zoeken die bij de grootste of de kleinste waarde hoort.",
+          "en": "You can find the key that goes with the largest or the smallest value."
+        },
+        {
+          "id": "write_plot_frequency",
+          "nl": "Je kan een telling in een dictionary tonen als staafdiagram, met de sleutels als staven.",
+          "en": "You can show a count in a dictionary as a bar chart, with the keys as bars."
+        }
+      ]
+    },
+    {
+      "id": "geneste-structuren",
+      "parentId": "dictionaries",
+      "nl": {
+        "title": "Lijsten van dictionaries en geneste data",
+        "description": "Je kan een tabel met gegevens bewaren als lijst van dictionaries, in een geneste structuur de weg naar een waarde voorspellen en schrijven, records filteren en één eigenschap eruit halen als lijst, en die gegevens tekenen."
+      },
+      "en": {
+        "title": "Lists of dictionaries and nested data",
+        "description": "You can store a table of data as a list of dictionaries, predict and write the path to a value in a nested structure, filter records and take one property out of them as a list, and draw that data."
+      },
+      "objectives": [
+        {
+          "id": "predict_nested_access",
+          "nl": "Je kan voorspellen welke waarde een pad zoals data[\"stations\"][0][\"naam\"] oplevert in een geneste structuur.",
+          "en": "You can predict which value a path such as data[\"stations\"][0][\"naam\"] gives in a nested structure."
+        },
+        {
+          "id": "write_nested_path",
+          "nl": "Je kan het pad schrijven dat in een geneste structuur naar een gevraagde waarde leidt.",
+          "en": "You can write the path that leads to a requested value in a nested structure."
+        },
+        {
+          "id": "write_filter_records",
+          "nl": "Je kan uit een lijst van dictionaries de records halen die aan een voorwaarde voldoen.",
+          "en": "You can take the records that meet a condition out of a list of dictionaries."
+        },
+        {
+          "id": "write_extract_column",
+          "nl": "Je kan uit een lijst van dictionaries één eigenschap van elk record in een lijst verzamelen.",
+          "en": "You can collect one property of every record of a list of dictionaries in a list."
+        },
+        {
+          "id": "write_plot_records",
+          "nl": "Je kan twee eigenschappen van een lijst van records tegenover elkaar tekenen of één eigenschap per record als staafdiagram.",
+          "en": "You can draw two properties of a list of records against each other, or one property per record as a bar chart."
+        },
+        {
+          "id": "reason_structure_fits_data",
+          "nl": "Je kan voor een beschreven situatie uitleggen welke combinatie van lijsten en dictionaries past.",
+          "en": "You can explain for a described situation which combination of lists and dictionaries fits."
+        }
+      ]
+    },
+    {
+      "id": "json",
+      "parentId": "dictionaries",
+      "nl": {
+        "title": "JSON: data uit een bestand en van het web",
+        "description": "Je kan JSON herkennen als tekst die een structuur van lijsten en dictionaries beschrijft, een JSON-bestand inlezen of dezelfde data van een webadres ophalen, de structuur verkennen voor je code schrijft, voorspellen welk type een waarde heeft na het inlezen, en de ingelezen data verwerken en tekenen."
+      },
+      "en": {
+        "title": "JSON: data from a file and from the web",
+        "description": "You can recognize JSON as text that describes a structure of lists and dictionaries, read a JSON file or fetch the same data from a web address, explore the structure before you write code, predict which type a value has after reading it in, and process and draw the data you read."
+      },
+      "objectives": [
+        {
+          "id": "predict_json_types",
+          "nl": "Je kan voorspellen welk Python-type een waarde uit een JSON-tekst heeft na het inlezen, ook bij een getal dat als tekst geschreven is.",
+          "en": "You can predict which Python type a value from a JSON text has after reading it in, also for a number that is written as text."
+        },
+        {
+          "id": "write_load_json_file",
+          "nl": "Je kan een JSON-bestand inlezen met open en json.load.",
+          "en": "You can read a JSON file with open and json.load."
+        },
+        {
+          "id": "write_explore_structure",
+          "nl": "Je kan de structuur van ingelezen data verkennen met type, len, keys en het eerste element, voor je verder code schrijft.",
+          "en": "You can explore the structure of data you read with type, len, keys and the first element, before you write more code."
+        },
+        {
+          "id": "write_process_json",
+          "nl": "Je kan ingelezen JSON-data verwerken: records filteren, een eigenschap verzamelen of tellen per categorie.",
+          "en": "You can process JSON data you read: filter records, collect a property or count per category."
+        },
+        {
+          "id": "write_plot_json",
+          "nl": "Je kan gegevens uit een JSON-bestand tekenen, zoals posities als puntenwolk of waarden als histogram.",
+          "en": "You can draw data from a JSON file, such as positions as a scatter plot or values as a histogram."
+        },
+        {
+          "id": "write_request_json",
+          "nl": "Je kan met requests.get(url).json() data van een webadres ophalen als Python-structuur.",
+          "en": "You can fetch data from a web address as a Python structure with requests.get(url).json()."
+        }
+      ]
     }
   ]
 }

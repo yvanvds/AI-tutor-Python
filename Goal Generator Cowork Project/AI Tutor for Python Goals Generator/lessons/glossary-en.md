@@ -280,6 +280,33 @@ Pythons eigen namen (`t.pencolor`). De leerling wordt aangesproken met
 | afgelegde weg | distance covered |
 | debiet, vermogen, omzet | flow, power, revenue |
 
+## Dictionaries en JSON
+
+| Nederlands | Engels |
+|---|---|
+| dictionary (in de naslag: woordenboek) | dictionary |
+| sleutel, waarde, paar | key, value, pair |
+| opvragen (een waarde via haar sleutel) | get / look up |
+| accolades | curly braces |
+| standaardwaarde (van `get`) | default value |
+| telling, teller per waarde | count, a counter per value |
+| record, eigenschap | record, property |
+| tabel, rij, kolom | table, row, column |
+| geneste structuur | nested structure |
+| pad (naar een waarde) | path |
+| inlezen, verkennen, verwerken | read in, explore, process |
+| bestand, databestand | file, data file |
+| webadres | web address |
+| aardbeving, magnitude | earthquake, magnitude |
+| lengtegraad, breedtegraad | longitude, latitude |
+| wisselkoers, munt | exchange rate, currency |
+| voorraad, mandje | stock, basket |
+| bloedgroep | blood group |
+| omlooptijd, maan | orbital period, moon |
+
+De bestandsnamen van de vaste databronnen (`bevingen.json`, `weer.json`, ...)
+blijven in het Engels dezelfde: de AI gebruikt ze in beide talen.
+
 ## Namen in de code
 
 Nederlandse variabelenamen, strings en commentaar in de voorbeelden zijn mee
@@ -342,6 +369,13 @@ Dries) blijven.
 | `epidemie(gezond, ziek, besmetting, herstel, dagen, dt)` | `epidemic(healthy, sick, infection, recovery, days, dt)` | `valtijd(hoogte, weerstand, dt)` | `fall_time(height, resistance, dt)` |
 | `versnelling`, `daling`, `snelheid` (van een voorwerp) | `acceleration`, `drop`, `speed` | `oppervlakte(f, a, b, aantal)` | `area(f, a, b, count)` |
 | `breedte`, `som` (van stukjes) | `width`, `total` | `linkerkanten` | `left_edges` |
+| `atoommassa` | `atomic_mass` | `prijzen`, `mandje`, `totaal(prijzen, mandje)` | `prices`, `basket`, `total(prices, basket)` |
+| `voorraad` | `stock` | `tel(reeks)`, `aantal`, `telling` | `count_items(sequence)`, `count`, `counts` |
+| `bloedgroepen` | `blood_groups` | `meest_voorkomend`, `beste_sleutel`, `beste_waarde` | `most_common`, `best_key`, `best_value` |
+| `planeten`, `planeet`, `afstand`, `omlooptijd`, `manen` | `planets`, `planet`, `distance`, `period`, `moons` | `weer` | `weather` |
+| `met_manen`, `kolom(records, sleutel)` | `with_moons`, `column(records, key)` | `tekst`, `bestand` | `text`, `file` |
+| `zware_bevingen(bevingen, grens)`, `beving`, `plaatsen` | `strong_quakes(quakes, limit)`, `quake`, `places` | `lengtes`, `breedtes`, `coordinaten` | `longitudes`, `latitudes`, `coordinates` |
+| `koersen`, `munt`, `koers` | `rates`, `currency`, `rate` | `"bemand"`, `"lading"`, `"hoogte"`, `"positie"` | `"crewed"`, `"cargo"`, `"altitude"`, `"position"` |
 | `kaart`, `stapel` | `card`, `deck` | `"regen"`, `"droog"` | `"rain"`, `"dry"` |
 
 Zo wordt `rooster[r][k]` in de Engelse les en doeltekst `grid[r][c]`.

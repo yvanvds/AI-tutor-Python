@@ -135,3 +135,16 @@ Je kan een situatie die in de tijd verandert nabootsen met een model: een toesta
   - LOs: `write_coupled_step`, `predict_update_order`, `write_falling_object`, `write_plot_two_quantities`, `reason_changes_from_old_state`
 - **Een oppervlakte als som van stukjes** (`oppervlakte-als-som`)
   - LOs: `predict_rectangle_sum`, `write_rectangle_sum`, `write_trapezium_sum`, `write_distance_from_speed`, `write_plot_rectangles`, `reason_sum_is_integral`
+
+### 10. Dictionaries en gestructureerde data (`dictionaries`)
+
+Je kan gegevens bewaren en opvragen met een naam in plaats van een positie: een dictionary aanmaken en aanpassen, ze doorlopen en ermee tellen, tabellen bewaren als lijst van dictionaries en de weg vinden in geneste structuren, en echte data in JSON uit een bestand of van het web inlezen, verkennen, verwerken en tekenen.
+
+- **Een dictionary: waarden met een naam** (`dictionary`)
+  - LOs: `predict_lookup`, `write_add_and_update`, `predict_key_error`, `write_safe_lookup`, `reason_dict_vs_list`
+- **Een dictionary doorlopen en ermee tellen** (`dictionary-doorlopen`)
+  - LOs: `predict_loop_over_dict`, `write_loop_items`, `write_count_with_dict`, `write_key_of_largest_value`, `write_plot_frequency`
+- **Lijsten van dictionaries en geneste data** (`geneste-structuren`)
+  - LOs: `predict_nested_access`, `write_nested_path`, `write_filter_records`, `write_extract_column`, `write_plot_records`, `reason_structure_fits_data`
+- **JSON: data uit een bestand en van het web** (`json`)
+  - LOs: `predict_json_types`, `write_load_json_file`, `write_explore_structure`, `write_process_json`, `write_plot_json`, `write_request_json`

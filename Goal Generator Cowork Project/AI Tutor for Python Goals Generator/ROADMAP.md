@@ -35,7 +35,7 @@ Drie keuzes lopen door alle doelen:
 | 7 | Grafieken maken (`grafieken`) | live sinds 16 november 2026 |
 | 8 | Vergelijkingen oplossen door te zoeken (`vergelijkingen-oplossen`) | live sinds 18 november 2026 |
 | 9 | De wereld in tijdstappen (`tijdstappen`) | live sinds 8 december 2026 |
-| 10 | Dictionaries en gestructureerde data | idee |
+| 10 | Dictionaries en gestructureerde data (`dictionaries`) | doelbestand en lessen geschreven, nog niet live (#369) |
 | 11 | Echte data onderzoeken | idee |
 
 ### 5. Functies
@@ -127,8 +127,19 @@ De dictionary, lijsten van dictionaries, tellen met een dictionary
 (de positie van het ISS, aardbevingen).
 
 - **Uit de oude cursus:** module 4, "Werken met JSON".
-- **Let op:** een oefening kan niet afhangen van live data. De oefeningen
-  werken op letterlijke voorbeeldstructuren; de ISS-tracker is beleving.
+- **JSON uit bestanden en van het web.** Sinds een oefening databestanden
+  kan meebrengen (#357) leest de leerling echte JSON in. Het subdoel over
+  JSON werkt met een vaste set van zes bronnen, elk met een bestandsnaam,
+  een webadres en een vorm: aardbevingen, de positie van het ISS, wie er in
+  de ruimte is, wisselkoersen, het weer in Brussel en het inkomen per
+  inwoner. Ze staan in `goals/data/10-dictionaries/` (met een README) en in
+  de teachingTips van het subdoel; een test houdt die gelijk.
+- **Let op:** geen oefening hangt af van de waarden van vandaag. Een
+  oefening over `requests` vraagt de code die de data ophaalt en verwerkt,
+  nooit een uitkomst die alleen live te kennen is.
+- **Uitgewerkt met vier subdoelen** (de dictionary, doorlopen en tellen,
+  lijsten van dictionaries en geneste data, JSON), 22 leerdoelen. Geen
+  stringmethodes: woorden tellen in een tekst komt hier niet voor.
 
 ### 11. Echte data onderzoeken
 
@@ -215,11 +226,11 @@ oefening te combineren. Zonder die afspraak stapelde de AI alle valkuilen
 van een subdoel in één vraag, ook op easy. Zie LO_AUTHORING_RUBRIC.md
 (checklist punt 16).
 
-### Nog niet gezien na doel 9
+### Nog niet gezien na doel 10
 
 f-strings, `break`, `range` met een stap, stringmethodes,
 `try`/`except`, `global`, recursie, `lambda`, list comprehensions,
-dictionaries, sets, pandas, scipy.
+sets, pandas, scipy, en bestanden schrijven.
 
 Wel gezien, naast doel 1 tot 4 (daarin ook `+=` en `-=`, sinds de les over
 `for` in doel 3): `def` en `return`, standaardwaarden,
@@ -237,6 +248,17 @@ die twee waarden teruggeeft en in het hoofdscript uitgepakt wordt.
 Uit doel 9: de benoemde argumenten `width=` en `align="edge"` van `plt.bar`;
 verder niets nieuws in de taal. `math.exp` en `math.log` zijn nog niet
 gezien.
+Uit doel 10: dictionaries (`d[sleutel]`, `in`, `len`, `.get`, `.keys()`,
+`.values()`, `.items()`), `list(...)`, `sorted(x)` zonder `key=`, `type(x)`,
+`import json` met `json.loads` en `json.load`, `with open(naam) as bestand:`
+om te lezen, en `requests.get(url).json()`.
+
+Een les die een databestand of een webadres gebruikt, wordt door de
+vertaalcontrole uitgevoerd in de map met de databestanden van haar doel
+(`goals/data/<doel>/`), en `requests.get` geeft daar het bestand dat bij het
+adres hoort: geen les wordt tegen het echte web gecontroleerd. In de app
+kan een les zelf nog geen databestand meebrengen, dus zulke voorbeelden
+staan er als gewone codeblokken met hun uitvoer.
 
 Een les kan figuren bevatten (zie "Figuren in de lessen"). De
 vertaalcontrole draait hun code op een nagebootste `matplotlib.pyplot` die

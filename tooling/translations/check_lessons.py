@@ -40,6 +40,7 @@ import contextlib
 import html
 import io
 import math
+import os
 import random
 import re
 import sys
@@ -47,7 +48,7 @@ import types
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from translations import lessons  # noqa: E402
+from translations import GENERATOR, lessons  # noqa: E402
 
 _PRE = re.compile(r"<pre><code>([\s\S]*?)</code></pre>")
 _TAG = re.compile(r"<[^>]+>")
@@ -146,6 +147,11 @@ CASES: dict[str, dict[int, dict]] = {
     "tijdstap": {2: {"plot": {"lines": 2, "points": [7, 301], "legend": True, "texts": ["xlabel", "ylabel"]}}},
     "gekoppelde-grootheden": {2: {"plot": {"lines": 3, "points": [601, 601, 601], "legend": True, "texts": ["xlabel", "ylabel"]}}},
     "oppervlakte-als-som": {2: {"plot": {"bars": 1, "lines": 1, "texts": ["xlabel", "ylabel"]}}},
+    # Goal 10: errors the lessons show, and the graphs of the data.
+    "dictionary": {2: {"error": "KeyError"}},
+    "dictionary-doorlopen": {4: {"plot": {"bars": 1, "texts": ["xlabel", "ylabel"]}}},
+    "geneste-structuren": {2: {"error": "TypeError"}, 4: {"plot": {"scatter": 1, "texts": ["xlabel", "ylabel"]}}},
+    "json": {4: {"plot": {"scatter": 1, "texts": ["xlabel", "ylabel"]}}},
 }
 
 # Inline code whose result the prose states, run in the lesson's namespace
@@ -440,6 +446,67 @@ def has_numpy() -> bool:
     return True
 
 
+# ---- data files and the web -------------------------------------------------------
+
+# A lesson that reads a data file runs in the folder of its goal's data files
+# (`goals/data/<folder>/`), and `requests.get(url).json()` gives the file that
+# goes with the URL there: no lesson is checked against the live web.
+LESSON_DATA = {"json": "10-dictionaries"}
+URL_FILES = {
+    "https://earthquake.usgs.gov/earthquakes/feed/": "bevingen.json",
+    "http://api.open-notify.org/iss-now.json": "iss.json",
+    "http://api.open-notify.org/astros.json": "astronauten.json",
+    "https://api.frankfurter.dev/v1/latest": "wisselkoersen.json",
+    "https://api.open-meteo.com/v1/forecast": "weer.json",
+    "https://api.worldbank.org/v2/country/BE/indicator/NY.GDP.PCAP.CD": "bbp.json",
+}
+
+
+def _utf8_open(file, mode="r", *args, **kw):
+    """`open` as in the app, which runs Python in UTF-8 mode."""
+    if "b" not in mode and "encoding" not in kw and len(args) < 2:
+        kw["encoding"] = "utf-8"
+    return builtins.open(file, mode, *args, **kw)
+
+
+def _requests_module() -> types.ModuleType:
+    m = types.ModuleType("requests")
+
+    class Response:
+        def __init__(self, name):
+            self._name = name
+
+        def json(self):
+            import json as _json
+
+            with builtins.open(self._name, encoding="utf-8") as f:
+                return _json.load(f)
+
+    def get(url, **kw):
+        for start, name in URL_FILES.items():
+            if url.startswith(start):
+                return Response(name)
+        raise ValueError(f"the lessons only fetch the URLs of the goal's data files, not {url}")
+
+    m.get = get
+    return m
+
+
+@contextlib.contextmanager
+def lesson_environment(lid: str):
+    """The folder and the web a lesson's code runs in."""
+    folder = LESSON_DATA.get(lid)
+    here = os.getcwd()
+    if folder:
+        os.chdir(GENERATOR / "goals" / "data" / folder)
+        sys.modules["requests"] = _requests_module()
+    try:
+        yield
+    finally:
+        os.chdir(here)
+        sys.modules.pop("requests", None)
+
+
 # ---- running -----------------------------------------------------------------
 
 
@@ -466,6 +533,7 @@ def _run(code: str, ns: dict, stdin: list[str], max_lines: int = 2000) -> tuple[
 
     ns["input"] = fake_input
     ns["print"] = fake_print
+    ns["open"] = _utf8_open
     err = None
     try:
         exec(compile(code, "<lesson>", "exec"), ns)
@@ -513,6 +581,11 @@ def split_blocks(body: str) -> list[dict]:
 
 def check_lesson(lid: str, body: str, lang: str, verbose: bool = False) -> tuple[int, list[str]]:
     """Runs the blocks of one lesson. Returns (blocks run, failures)."""
+    with lesson_environment(lid):
+        return _check_lesson(lid, body, lang, verbose)
+
+
+def _check_lesson(lid: str, body: str, lang: str, verbose: bool = False) -> tuple[int, list[str]]:
     failures: list[str] = []
     ns: dict = {"__name__": "__lesson__"}
     state: dict = {}

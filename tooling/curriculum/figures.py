@@ -479,6 +479,102 @@ def _rectangles(lang):
     return p.svg()
 
 
+# ---- goal 10: dictionaries ----------------------------------------------------------
+
+
+def _cell(p, x, y, w, text, colour="fg", mono=True, fill=None):
+    """A box of width w centred on (x, y) with a text in it."""
+    if fill:
+        p.bar(x - w / 2, x + w / 2, y, fill, thickness=30, opacity=0.28)
+    p.text(x, y, text, colour, dy=5, mono=mono, size=14)
+
+
+def _list_or_dictionary(lang):
+    t = {
+        "nl": ("Een lijst vindt een waarde via een positie, een dictionary via een sleutel", "lijst", "dictionary", "positie", "sleutel", "waarde"),
+        "en": ("A list finds a value by a position, a dictionary by a key", "list", "dictionary", "position", "key", "value"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=250, left=10, right=10, top=10, bottom=10)
+    p.text(2.3, 4.5, t[1], "mute", size=14)
+    p.text(7.5, 4.5, t[2], "mute", size=14)
+    p.text(1.2, 3.7, t[3], "faint", size=12)
+    p.text(3.4, 3.7, t[5], "faint", size=12)
+    p.text(6.2, 3.7, t[4], "faint", size=12)
+    p.text(8.8, 3.7, t[5], "faint", size=12)
+    rows = (("H", "1.008"), ("C", "12.011"), ("O", "15.999"))
+    for i, (key, value) in enumerate(rows):
+        y = 2.9 - i * 1.0
+        _cell(p, 1.2, y, 1.0, str(i), "yellow", fill="yellow")
+        p.segment(1.85, y, 2.55, y, "faint", 1.5)
+        _cell(p, 3.4, y, 1.5, value, "fg", fill="blue")
+        _cell(p, 6.2, y, 1.2, f'"{key}"', "accent", fill="accent")
+        p.segment(6.95, y, 7.85, y, "faint", 1.5)
+        _cell(p, 8.8, y, 1.5, value, "fg", fill="blue")
+    p.segment(5, 0.4, 5, 4.7, "line", 1)
+    return p.svg()
+
+
+def _blood_group_count(lang):
+    t = {
+        "nl": ("De telling als staafdiagram: de sleutels zijn de staven, de waarden de hoogtes", "bloedgroep", "aantal"),
+        "en": ("The count as a bar chart: the keys are the bars, the values the heights", "blood group", "count"),
+    }[lang]
+    counts = (("A", 3), ("O", 4), ("B", 1), ("AB", 1))
+    p = Plot(0, 4, 0, 4.6, t[0], bottom=50)
+    for i, (name, n) in enumerate(counts):
+        p.column(i + 0.15, i + 0.85, n)
+        p.text(i + 0.5, n, str(n), "fg", dy=-8, mono=True)
+        p.text(i + 0.5, 0, name, "accent", dy=20, mono=True)
+    p.axes(yticks=(1, 2, 3, 4))
+    p.text(2, 0, t[1], "mute", dy=42, size=13)
+    p.text(0, 4.6, t[2], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _nested_path(lang):
+    t = {
+        "nl": ("Een pad lees je stap voor stap: elke stap geeft een dictionary, een lijst of een waarde", "dictionary", "dictionary", "lijst", "waarde"),
+        "en": ("You read a path step by step: every step gives a dictionary, a list or a value", "dictionary", "dictionary", "list", "value"),
+    }[lang]
+    p = Plot(0, 10, 0, 4, t[0], height=210, left=10, right=10, top=10, bottom=10)
+    steps = (("weer", t[1], "fg"), ('["hourly"]', t[2], "accent"), ('["temperature_2m"]', t[3], "accent"), ("[2]", t[4], "yellow"))
+    xs = (0.9, 3.0, 6.0, 9.0)
+    widths = (1.2, 2.0, 3.2, 1.0)
+    for (code, kind, colour), x, w in zip(steps, xs, widths):
+        _cell(p, x, 2.9, w, code, colour, fill="blue" if colour == "fg" else colour)
+        p.text(x, 1.9, kind, "mute", size=13)
+    for a, b in ((1.6, 1.9), (4.1, 4.3), (7.7, 8.4)):
+        p.segment(a, 2.9, b, 2.9, "faint", 1.5)
+    p.text(0.9, 1.1, "{...}", "faint", mono=True, size=13)
+    p.text(3.0, 1.1, '{"time": [...], ...}', "faint", mono=True, size=13)
+    p.text(6.0, 1.1, "[4.1, 3.2, 7.5, 5.9]", "faint", mono=True, size=13)
+    p.text(9.0, 1.1, "7.5", "yellow", mono=True, size=14)
+    return p.svg()
+
+
+def _earthquake_map(lang):
+    t = {
+        "nl": ("De zes aardbevingen als punten: lengtegraad horizontaal, breedtegraad verticaal", "lengtegraad", "breedtegraad", "evenaar"),
+        "en": ("The six earthquakes as points: longitude horizontal, latitude vertical", "longitude", "latitude", "equator"),
+    }[lang]
+    import json as _json
+
+    data = _json.loads((ROOT / "Goal Generator Cowork Project" / "AI Tutor for Python Goals Generator" / "goals" / "data" / "10-dictionaries" / "bevingen.json").read_text(encoding="utf-8"))
+    p = Plot(-180, 180, -90, 90, t[0], bottom=50)
+    p.axes(xticks=(-180, -90, 0, 90, 180), yticks=(-90, -45, 45, 90), grid=True)
+    p.segment(-180, 0, 180, 0, "faint", 1.5, dashed=True)
+    for f in data["features"]:
+        lon, lat = f["geometry"]["coordinates"][:2]
+        p.point(lon, lat, "red", 6)
+    first = data["features"][0]
+    lon, lat = first["geometry"]["coordinates"][:2]
+    p.text(lon, lat, f"{first['properties']['mag']}", "red", anchor="start", dx=10, dy=4, mono=True, size=13)
+    p.text(178, 0, t[3], "faint", anchor="end", dy=-6, size=12)
+    p.text(0, -90, t[1], "mute", dy=42, size=13)
+    p.text(-180, 90, t[2], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
 FIGURES = {
     "lijngrafiek": _line_graph,
     "puntenwolk": _scatter,
@@ -496,6 +592,10 @@ FIGURES = {
     "tijdstap-vergelijking": _time_step_comparison,
     "epidemie": _epidemic,
     "rechthoeken": _rectangles,
+    "lijst-of-dictionary": _list_or_dictionary,
+    "telling": _blood_group_count,
+    "pad": _nested_path,
+    "bevingenkaart": _earthquake_map,
 }
 
 

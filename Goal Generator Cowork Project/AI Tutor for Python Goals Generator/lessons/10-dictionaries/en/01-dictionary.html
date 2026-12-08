@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A dictionary: values with a name</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>In a list you find a value by its position. Often a name is handier than a number: you look up the mass of carbon under "C", not at position 1. That is what a <em>dictionary</em> is for.</p>
+
+<h2>Keys and values</h2>
+
+<svg viewBox="0 0 640 250" width="100%" role="img">
+<title>A list finds a value by a position, a dictionary by a key</title>
+<text x="152.6" y="33.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="14">list</text>
+<text x="475.0" y="33.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="14">dictionary</text>
+<text x="84.4" y="69.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="12">position</text>
+<text x="220.8" y="69.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="12">value</text>
+<text x="394.4" y="69.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="12">key</text>
+<text x="555.6" y="69.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="12">value</text>
+<rect x="53.4" y="91.6" width="62.0" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="84.4" y="111.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">0</text>
+<line x1="124.7" y1="106.6" x2="168.1" y2="106.6" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="174.3" y="91.6" width="93.0" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="220.8" y="111.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1.008</text>
+<rect x="357.2" y="91.6" width="74.4" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="394.4" y="111.6" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">"H"</text>
+<line x1="440.9" y1="106.6" x2="496.7" y2="106.6" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="509.1" y="91.6" width="93.0" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="555.6" y="111.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1.008</text>
+<rect x="53.4" y="137.6" width="62.0" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="84.4" y="157.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">1</text>
+<line x1="124.7" y1="152.6" x2="168.1" y2="152.6" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="174.3" y="137.6" width="93.0" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="220.8" y="157.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">12.011</text>
+<rect x="357.2" y="137.6" width="74.4" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="394.4" y="157.6" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">"C"</text>
+<line x1="440.9" y1="152.6" x2="496.7" y2="152.6" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="509.1" y="137.6" width="93.0" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="555.6" y="157.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">12.011</text>
+<rect x="53.4" y="183.6" width="62.0" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="84.4" y="203.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">2</text>
+<line x1="124.7" y1="198.6" x2="168.1" y2="198.6" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="174.3" y="183.6" width="93.0" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="220.8" y="203.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">15.999</text>
+<rect x="357.2" y="183.6" width="74.4" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="394.4" y="203.6" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">"O"</text>
+<line x1="440.9" y1="198.6" x2="496.7" y2="198.6" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="509.1" y="183.6" width="93.0" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="555.6" y="203.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">15.999</text>
+<line x1="320.0" y1="221.6" x2="320.0" y2="23.8" stroke="var(--ink-4)" stroke-width="1"/>
+</svg>
+
+<pre><code>atomic_mass = {"H": 1.008, "C": 12.011, "O": 15.999}
+print(atomic_mass["C"])
+print(len(atomic_mass))
+print("O" in atomic_mass)
+print(12.011 in atomic_mass)</code></pre>
+<p>Output:</p>
+<pre><code>12.011
+3
+True
+False</code></pre>
+
+<p>You write a dictionary with curly braces. Each pair consists of a <em>key</em>, a colon and a <em>value</em>. You get a value with its key in square brackets, just as you use an index with a list. <code>len</code> counts the pairs.</p>
+
+<p><code>in</code> only looks at the keys: "O" is in it, 12.011 is not, even though that is a value.</p>
+
+<h2>Adding and changing</h2>
+
+<pre><code>atomic_mass["Fe"] = 55.845
+atomic_mass["H"] = 1.01
+print(atomic_mass)</code></pre>
+<p>Output:</p>
+<pre><code>{'H': 1.01, 'C': 12.011, 'O': 15.999, 'Fe': 55.845}</code></pre>
+
+<p>The same assignment does two things. If the key doesn't exist yet, a pair is added; if it does, the value is replaced. A dictionary has no <code>append</code>, and every key occurs only once.</p>
+
+<h2>A key that isn't there</h2>
+
+<pre><code>print(atomic_mass["fe"])</code></pre>
+<p>Output:</p>
+<pre><code>KeyError: 'fe'</code></pre>
+
+<div class="callout warn"><p>Getting a key that doesn't exist gives a <code>KeyError</code> with the key in it. Keys have to match exactly: "fe" is not "Fe", and the text "1" is not the number 1.</p></div>
+
+<pre><code>if "Au" in atomic_mass:
+    print(atomic_mass["Au"])
+else:
+    print("unknown")
+print(atomic_mass.get("Au", 0))
+print(atomic_mass.get("Au"))
+print(atomic_mass.get("C", 0))</code></pre>
+<p>Output:</p>
+<pre><code>unknown
+0
+None
+12.011</code></pre>
+
+<p>There are two ways to avoid that error. You test first with <code>in</code>, or you use <code>get</code>: it gives the value when the key exists, and otherwise the default value you pass. Without a default value <code>get</code> gives <code>None</code>. The dictionary itself doesn't change because of it: "Au" is not added.</p>
+
+<h2>Dictionary or list?</h2>
+
+<pre><code>def total(prices, basket):
+    amount = 0
+    for product in basket:
+        amount += prices[product]
+    return amount
+
+prices = {"bread": 2.80, "milk": 1.15, "cheese": 4.50}
+print(round(total(prices, ["bread", "cheese", "cheese"]), 2))</code></pre>
+<p>Output:</p>
+<pre><code>11.8</code></pre>
+
+<p>The prices are in a dictionary, the basket is a list. That is no coincidence. A list fits a row of similar things in an order: the products in a basket, the scores of a class, the steps of a model. A dictionary fits when you find each value by a name: the price per product, the mass per element, the properties of one thing.</p>
+
+<p>With two lists, one with names and one with prices, you would first have to search for the position of the name with a loop for every product. In a dictionary it is one lookup.</p>
+
+<p>With a dictionary you give every value a name, and find it again without searching.</p>
+</body>
+</html>

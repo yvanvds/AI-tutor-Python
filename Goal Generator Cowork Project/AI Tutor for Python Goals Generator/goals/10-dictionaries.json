@@ -1,0 +1,262 @@
+{
+  "goal": {
+    "id": "dictionaries",
+    "type": "goal",
+    "moduleId": "python-basics",
+    "title": "Dictionaries en gestructureerde data",
+    "description": "Je kan gegevens bewaren en opvragen met een naam in plaats van een positie: een dictionary aanmaken en aanpassen, ze doorlopen en ermee tellen, tabellen bewaren als lijst van dictionaries en de weg vinden in geneste structuren, en echte data in JSON uit een bestand of van het web inlezen, verkennen, verwerken en tekenen.",
+    "order": 10000,
+    "optional": false,
+    "parentId": null
+  },
+  "subgoals": [
+    {
+      "id": "dictionary",
+      "type": "goal",
+      "parentId": "dictionaries",
+      "title": "Een dictionary: waarden met een naam",
+      "description": "Je kan een dictionary aanmaken, een waarde opvragen, toevoegen en aanpassen via haar sleutel, voorspellen wanneer een sleutel die niet bestaat een fout geeft en dat vermijden met in of get, en uitleggen wanneer een dictionary beter past dan een lijst.",
+      "order": 1000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Present a dictionary as a list whose positions have names instead of numbers: `atoommassa[\"Fe\"]` instead of `massa[25]`. A key leads to a value, as a word in a real dictionary leads to its meaning; keys in this goal are strings (or whole numbers), and every key occurs once.",
+        "For `predict_lookup`: Give a small dictionary and ask what a lookup, a `len` or an `in` test gives. `in` looks at the keys only: `3 in {\"a\": 3}` is False.",
+        "For `write_add_and_update`: The same assignment adds or changes: `d[key] = value` creates the key when it is new and overwrites the value when it exists — there is no `append`. Probe a student who writes `d.append(...)` or who expects two entries with the same key.",
+        "For `predict_key_error`: A lookup of a key that is not there raises `KeyError`, with the key in the message; keys are case-sensitive (`\"fe\"` is not `\"Fe\"`) and `\"1\"` is not `1`. An assignment to a new key never fails.",
+        "For `write_safe_lookup`: Two guards: test first with `if key in d:`, or use `d.get(key, default)`, which gives the default instead of an error. Probe `d.get(key)` without a default returning None, and that `get` does not add the key.",
+        "For `reason_dict_vs_list`: A list fits a row of similar things in an order (the marks of a class, the steps of a model); a dictionary fits when each value is found by a name (the price per product, the properties of one thing). Looking a product up in two parallel lists needs a search loop; in a dictionary it is one lookup.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. In this subgoal every dictionary is flat: one level, with numbers, strings or booleans as values.",
+        "Python: goals 1 to 9. New in this subgoal: the dictionary literal `{key: value}`, lookup and assignment with `d[key]`, `in`, `len`, `.get`. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. Looping over a dictionary and `.items()` come in the next subgoal; nested structures and JSON after that. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_lookup",
+          "statement": "Je kan voorspellen wat het opvragen van een sleutel, len() en in opleveren voor een gegeven dictionary.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_add_and_update",
+          "statement": "Je kan een dictionary aanmaken en met d[sleutel] = waarde een paar toevoegen of een waarde aanpassen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_key_error",
+          "statement": "Je kan herkennen wanneer het opvragen van een sleutel een KeyError geeft, ook door een hoofdletter of een getal als tekst.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_safe_lookup",
+          "statement": "Je kan een waarde veilig opvragen met in of met get en een standaardwaarde.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_dict_vs_list",
+          "statement": "Je kan uitleggen wanneer je gegevens beter in een dictionary bewaart dan in een lijst.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "dictionary-doorlopen",
+      "type": "goal",
+      "parentId": "dictionaries",
+      "title": "Een dictionary doorlopen en ermee tellen",
+      "description": "Je kan alle sleutels en waarden van een dictionary doorlopen, in een dictionary tellen hoe vaak elke waarde voorkomt, de sleutel met de grootste waarde zoeken, en zo'n telling tonen als staafdiagram.",
+      "order": 2000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "For `predict_loop_over_dict`: `for sleutel in d:` gives the keys, in the order in which they were added; the value is `d[sleutel]`. Ask what a loop prints, or how many times it runs.",
+        "For `write_loop_items`: `for sleutel, waarde in d.items():` gives the key and the value together — it is the tuple unpacking of the loop over pairs from the lists goal. Use it for a total, a filter (which products cost more than 10) or a printed table; `for naam in sorted(d):` goes through the keys in alphabetical order.",
+        "For `write_count_with_dict`: The frequency table is the counter pattern with a dictionary of counters: `aantal[x] = aantal.get(x, 0) + 1`, or the `if x in aantal:` version with an `else` that starts at 1. Probe `aantal[x] = aantal[x] + 1` on an empty dictionary, which is a KeyError at the first new value. It replaces the list of counters from the simulation goal when the outcomes are not small whole numbers.",
+        "For `write_key_of_largest_value`: The manual-maximum pattern from the lists goal, kept on two variables: the best key and its value, compared inside a loop over the items. Do not use `max(d, key=d.get)`.",
+        "For `write_plot_frequency`: `plt.bar(list(d.keys()), list(d.values()))` draws one bar per key; `list(...)` turns the keys or values into a list. Use it on a count the student built: letters in a word, outcomes of a simulation, sales per product.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. Count things that are given as a list or a string in the question (the letters of a word, a list of blood groups, the outcomes of dice throws, a list of sold products). Splitting a text into words needs string methods and is out of scope.",
+        "Python: goals 1 to 9. New in this subgoal: looping over a dictionary, `.items()`, `.keys()`, `.values()`, `list(...)` to turn them into a list, and `sorted(x)`, which returns a new sorted list. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. A value in this subgoal is a number, a string or a boolean; lists and dictionaries inside a dictionary come in the next subgoal, JSON after that. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_loop_over_dict",
+          "statement": "Je kan voorspellen wat een for-lus over een dictionary of over haar items als uitvoer geeft.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_loop_items",
+          "statement": "Je kan met for sleutel, waarde in d.items() alle paren van een dictionary verwerken, bijvoorbeeld om een totaal te berekenen of te filteren.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_count_with_dict",
+          "statement": "Je kan in een dictionary tellen hoe vaak elke waarde in een lijst of string voorkomt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_key_of_largest_value",
+          "statement": "Je kan de sleutel zoeken die bij de grootste of de kleinste waarde hoort.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_frequency",
+          "statement": "Je kan een telling in een dictionary tonen als staafdiagram, met de sleutels als staven.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "geneste-structuren",
+      "type": "goal",
+      "parentId": "dictionaries",
+      "title": "Lijsten van dictionaries en geneste data",
+      "description": "Je kan een tabel met gegevens bewaren als lijst van dictionaries, in een geneste structuur de weg naar een waarde voorspellen en schrijven, records filteren en één eigenschap eruit halen als lijst, en die gegevens tekenen.",
+      "order": 3000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A table is a list of dictionaries: every row is a record with the same keys (`{\"naam\": \"Mars\", \"straal\": 3390, \"manen\": 2}`), the list keeps the rows together. A value can itself be a list or a dictionary, and then the way to a value is a chain of steps: `data[\"stations\"][0][\"naam\"]`.",
+        "For `predict_nested_access`: Read a path one step at a time and name what each step gives: a list (then the next step is an index), a dictionary (then the next step is a key) or a value. Ask for the result of a path or for the type after a given step. Use structures of at most two levels in the question.",
+        "For `write_nested_path`: Give a small structure and ask for the expression that reaches a named value. Probe a key used on a list (`data[\"naam\"]` where `data` is a list: TypeError) and an index used on a dictionary (KeyError).",
+        "For `write_filter_records`: A loop over the list with a condition on one key builds a new list of records or of names: the countries with more than 10 million inhabitants, the products that are out of stock. It is the filter pattern from the lists goal with `record[\"sleutel\"]` in the condition.",
+        "For `write_extract_column`: To calculate or draw, pull one property out of every record into a list with a loop (`massa.append(planeet[\"massa\"])`); two such lists from the same records have matching positions.",
+        "For `write_plot_records`: Draw two properties of the records against each other with `plt.scatter` (income against life expectancy, distance against orbital period), or one property per record with `plt.bar` and the names as bars; axis labels carry the units.",
+        "For `reason_structure_fits_data`: Let the student choose and justify a structure for a described situation: a list of dictionaries for rows of the same kind, a dictionary of dictionaries when rows are found by a name, a dictionary with a list when one thing has many measurements.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. Tables of 4 to 6 records with 2 to 4 keys each. Besides invented tables, a structure may take the shape of real web data, written as a literal: exchange rates `{\"base\": \"EUR\", \"rates\": {\"USD\": 1.09, \"GBP\": 0.84}}`, people in space `{\"people\": [{\"craft\": \"ISS\", \"name\": \"...\"}], \"number\": 12}`, temperatures per hour `{\"hourly\": {\"time\": [...], \"temperature_2m\": [...]}}`. The next subgoal reads the same shapes from a file.",
+        "Python: goals 1 to 9. New in this subgoal: nothing in the language — lists and dictionaries inside each other. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. JSON, files and `import json` come in the next subgoal: the structure is written as a Python literal in the code. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_nested_access",
+          "statement": "Je kan voorspellen welke waarde een pad zoals data[\"stations\"][0][\"naam\"] oplevert in een geneste structuur.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_nested_path",
+          "statement": "Je kan het pad schrijven dat in een geneste structuur naar een gevraagde waarde leidt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_filter_records",
+          "statement": "Je kan uit een lijst van dictionaries de records halen die aan een voorwaarde voldoen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_extract_column",
+          "statement": "Je kan uit een lijst van dictionaries één eigenschap van elk record in een lijst verzamelen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_records",
+          "statement": "Je kan twee eigenschappen van een lijst van records tegenover elkaar tekenen of één eigenschap per record als staafdiagram.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_structure_fits_data",
+          "statement": "Je kan voor een beschreven situatie uitleggen welke combinatie van lijsten en dictionaries past.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "json",
+      "type": "goal",
+      "parentId": "dictionaries",
+      "title": "JSON: data uit een bestand en van het web",
+      "description": "Je kan JSON herkennen als tekst die een structuur van lijsten en dictionaries beschrijft, een JSON-bestand inlezen of dezelfde data van een webadres ophalen, de structuur verkennen voor je code schrijft, voorspellen welk type een waarde heeft na het inlezen, en de ingelezen data verwerken en tekenen.",
+      "order": 4000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "JSON is text that describes a structure of lists and dictionaries; it is how programs and websites exchange data. After reading it in, it is the nested structure of the previous subgoal, and everything from there applies. In the text an object `{...}` becomes a dictionary, an array `[...]` a list, `true`/`false` become True/False and `null` becomes None; strings need double quotes.",
+        "The data of this subgoal comes from a fixed set of six real sources. Use only these, with exactly these file names, URLs and shapes; a data file holds a few records in the real shape (the full examples are in goals/data/10-dictionaries): (1) `bevingen.json`, earthquakes of the past day, https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson — `{\"metadata\": {\"title\": \"...\", \"count\": 6}, \"features\": [{\"properties\": {\"mag\": 4.5, \"place\": \"11 km SW of Camargo, Bolivia\", \"time\": 1796731183885}, \"geometry\": {\"coordinates\": [-65.29, -20.71, 325.1]}, \"id\": \"us6000ugyx\"}]}`, coordinates are longitude, latitude, depth in km; (2) `iss.json`, where the space station is now, http://api.open-notify.org/iss-now.json — `{\"iss_position\": {\"latitude\": \"-49.7749\", \"longitude\": \"108.5644\"}, \"timestamp\": 1796740294, \"message\": \"success\"}`, the coordinates are strings; (3) `astronauten.json`, who is in space, http://api.open-notify.org/astros.json — `{\"people\": [{\"craft\": \"ISS\", \"name\": \"Sunita Williams\"}, {\"craft\": \"Tiangong\", \"name\": \"Li Cong\"}], \"number\": 12, \"message\": \"success\"}`; (4) `wisselkoersen.json`, what one euro is worth, https://api.frankfurter.dev/v1/latest?base=EUR — `{\"amount\": 1.0, \"base\": \"EUR\", \"date\": \"2026-12-07\", \"rates\": {\"USD\": 1.0865, \"GBP\": 0.8367, \"JPY\": 174.31}}`; (5) `weer.json`, the temperature per hour in Brussels, https://api.open-meteo.com/v1/forecast?latitude=50.85&longitude=4.35&hourly=temperature_2m&forecast_days=1 — `{\"latitude\": 50.854, \"longitude\": 4.35, \"hourly_units\": {\"temperature_2m\": \"°C\"}, \"hourly\": {\"time\": [\"2026-12-08T00:00\", \"2026-12-08T01:00\"], \"temperature_2m\": [4.1, 3.8]}}`, two lists of equal length; (6) `bbp.json`, income per inhabitant of Belgium per year, https://api.worldbank.org/v2/country/BE/indicator/NY.GDP.PCAP.CD?format=json — a list of two elements, `[{\"page\": 1, \"total\": 66}, [{\"country\": {\"id\": \"BE\", \"value\": \"Belgium\"}, \"date\": \"2025\", \"value\": 60750.27}, {\"country\": {...}, \"date\": \"2024\", \"value\": 56581.94}]]`, the year is a string. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 5) with the economics ones (4, 6).",
+        "For `predict_json_types`: Give a short JSON text and ask what type a value has after `json.loads`. The trap is a number written as text: `\"4.7\"` in quotes is a string, so `mag * 2` repeats it instead of doubling it, and comparing it with a number fails; convert with `float(...)`.",
+        "For `write_load_json_file`: The file comes with the exercise as a data file, with its name from the list of sources. The fixed idiom is `with open(\"bevingen.json\") as bestand:` and inside it `data = json.load(bestand)`; `with` closes the file when its block ends. Keep the file to a handful of records.",
+        "For `write_explore_structure`: Look before coding: `type(data)`, `len(data)`, `list(data.keys())` for a dictionary, the first element `data[0]` for a list, and one level deeper from there. Ask which lines the student would run to find out where the values are, or which path follows from a given answer.",
+        "For `write_process_json`: Combine reading with the patterns of the previous subgoals: filter the records, pull out a column, count per category, find the largest. The function takes the data that was read as a parameter and returns the result; the reading happens in the main script.",
+        "For `write_plot_json`: Draw what was read: the positions of earthquakes as `plt.scatter(lengtes, breedtes)` — a map without a map —, the magnitudes as a histogram, a value per country as bars.",
+        "For `write_request_json`: Live data from the web is `import requests` and `data = requests.get(url).json()`, which returns the same structure as `json.load` gives for the file. Give one URL from the list of sources in the question and bring the matching data file with the exercise too, so that the student can see the shape. The live values change every minute and the grader cannot see them: ask for the code that fetches the data and reaches or processes a value, never for the value itself.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. Every exercise of this subgoal that runs code brings its data file (a `.json` file is plain text, like a CSV), except a question on `predict_json_types`, which may show a short JSON text in the question.",
+        "Python: goals 1 to 9. New in this subgoal: `import json`, `json.loads(tekst)`, `json.load(bestand)`, `with open(naam) as bestand:`, `type(x)`, and `import requests` with `requests.get(url).json()`. Writing files and `json.dumps` are not asked. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_json_types",
+          "statement": "Je kan voorspellen welk Python-type een waarde uit een JSON-tekst heeft na het inlezen, ook bij een getal dat als tekst geschreven is.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_load_json_file",
+          "statement": "Je kan een JSON-bestand inlezen met open en json.load.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_explore_structure",
+          "statement": "Je kan de structuur van ingelezen data verkennen met type, len, keys en het eerste element, voor je verder code schrijft.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_process_json",
+          "statement": "Je kan ingelezen JSON-data verwerken: records filteren, een eigenschap verzamelen of tellen per categorie.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_json",
+          "statement": "Je kan gegevens uit een JSON-bestand tekenen, zoals posities als puntenwolk of waarden als histogram.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_request_json",
+          "statement": "Je kan met requests.get(url).json() data van een webadres ophalen als Python-structuur.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

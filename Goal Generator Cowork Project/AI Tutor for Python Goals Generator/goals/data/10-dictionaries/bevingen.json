@@ -1,0 +1,111 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "title": "USGS Magnitude 4.5+ Earthquakes, Past Day",
+  "count": 6
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.5,
+    "place": "11 km SW of Camargo, Bolivia",
+    "time": 1796731183885
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -65.2931,
+     -20.7143,
+     325.13
+    ]
+   },
+   "id": "us6000ugyx"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.6,
+    "place": "17 km S of Neochórion, Greece",
+    "time": 1796728047257
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.2933,
+     38.2558,
+     10
+    ]
+   },
+   "id": "us6000ugyu"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.9,
+    "place": "175 km NE of Lospalos, Timor Leste",
+    "time": 1796709357024
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     128.1716,
+     -7.4437,
+     138.304
+    ]
+   },
+   "id": "us6000ugxw"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 5,
+    "place": "120 km SSW of Kokopo, Papua New Guinea",
+    "time": 1796706724543
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     151.7435,
+     -5.2975,
+     57.432
+    ]
+   },
+   "id": "us6000ugxt"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.7,
+    "place": "87 km SSE of Hihifo, Tonga",
+    "time": 1796706371462
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -173.5004,
+     -16.6883,
+     10
+    ]
+   },
+   "id": "us6000ugxs"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.9,
+    "place": "174 km NNW of Sola, Vanuatu",
+    "time": 1796703491701
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     166.98,
+     -12.398,
+     208.9
+    ]
+   },
+   "id": "us6000ugxm"
+  }
+ ]
+}

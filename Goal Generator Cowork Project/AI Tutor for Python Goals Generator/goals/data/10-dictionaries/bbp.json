@@ -1,0 +1,108 @@
+[
+ {
+  "page": 1,
+  "pages": 9,
+  "per_page": 8,
+  "total": 66,
+  "sourceid": "2",
+  "lastupdated": "2026-11-11"
+ },
+ [
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2025",
+   "value": 60750.2735864647
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2024",
+   "value": 56581.9375642531
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2023",
+   "value": 55244.68145811
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2022",
+   "value": 50639.0264882739
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2021",
+   "value": 51658.238294958
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2020",
+   "value": 45906.2875805246
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2019",
+   "value": 46716.6227467964
+  },
+  {
+   "indicator": {
+    "id": "NY.GDP.PCAP.CD",
+    "value": "GDP per capita (current US$)"
+   },
+   "country": {
+    "id": "BE",
+    "value": "Belgium"
+   },
+   "date": "2018",
+   "value": 47487.2100392561
+  }
+ ]
+]
