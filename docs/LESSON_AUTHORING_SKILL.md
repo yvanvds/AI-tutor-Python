@@ -93,13 +93,17 @@ stylesheet styles deliberately:
 - Table: `<table><thead><tr><th>…</th></tr></thead><tbody><tr><td>…
   </td></tr></tbody></table>` — only when prose would be worse.
 - Horizontal rule: `<hr>` — rare; usually two `<h3>`s do the job.
+- Figures: an inline `<svg>` element made by
+  `tooling/curriculum/figures.py`, never written by hand (see
+  "Figures").
 
 ### Forbidden
 
 - No `<script>`, no inline event handlers (`onclick=` etc.). The
   WebView would execute them, but lessons must be inert text.
 - No `<img>`. There is no image hosting set up for lessons, and the
-  app doesn't resolve relative paths.
+  app doesn't resolve relative paths. A drawing goes into the text
+  itself as an inline `<svg>` (see "Figures").
 - No `<iframe>`, no `<form>`, no `<input>`. Lessons don't take input —
   exercises do.
 - No `<style>` or `style="…"` inside the body. The body is rendered
@@ -173,6 +177,51 @@ deserve flagging.
   the tip names a misconception.
 - `<div class="callout"><p>…</p></div>` (no modifier) — neutral
   information; almost never the right choice over plain `<p>`.
+
+### Figures
+
+A lesson can show a drawing: an `<svg>` element that is part of the
+body itself. The lesson view renders it as it is, it scales with the
+width of the page, and it takes its colours from the lesson stylesheet.
+
+Use a figure when a picture carries an idea that prose carries badly:
+what a graph looks like, where a point lies, how an interval shrinks,
+what a step of a method does. One idea per figure, and at most two
+figures in a lesson. A figure does not replace the explanation: the
+paragraph before or after it says what to look at. It does not replace
+the output of code either — a code block still gets its "Uitvoer:"
+block.
+
+How a figure is made:
+
+- One function per figure in `tooling/curriculum/figures.py`, added to
+  `FIGURES` under a short Dutch name (`bisectiestap`, `puntenwolk`).
+  The function takes the language and returns the `<svg>`: the labels
+  are text, so every figure exists in Dutch and in English.
+- Curves and points are computed from the same numbers as the lesson's
+  code, so the picture shows what the code does.
+- Write the lesson body with the figure in place: paste the output of
+  `figure(name, language)` on a line of its own between two blocks.
+  `python tooling/curriculum/figures.py preview` writes a page with
+  every figure in both languages; look at it before a lesson goes out.
+
+What a figure must be (the tests in
+`tooling/curriculum/tests/test_figures.py` hold every figure to this):
+
+- One `<svg>` with a `viewBox` and `width="100%"`, no `<script>`, no
+  `style` attribute or `<style>` element, no links, no embedded image.
+- Colours only through the variables of `lesson.css`
+  (`var(--fg)`, `var(--accent)`, `var(--syntax-fn)`, …), so the figure
+  follows the app's theme.
+- A `<title>` child that says in one sentence what the figure shows.
+  It is the figure's description for a screen reader, and it travels
+  with the page when a student asks the tutor a question about the
+  lesson: the model gets the page as text, with the title and the
+  labels of a figure but not the drawing.
+- The same elements in the same order in both languages; only the text
+  differs. `tooling/translations/check_lessons.py` compares the tags of
+  the Dutch and the English lesson.
+- Few labels, short, and none on top of a line or another label.
 
 ## Voice and language
 
@@ -322,6 +371,7 @@ writes.
 |10 | Code snippets use only concepts available at this curriculum point |
 |11 | No `<h1>` (panel header already shows the subgoal title)       |
 |12 | Document skeleton matches the "shape" exactly; CSS inlined verbatim |
+|13 | Every figure comes from `tooling/curriculum/figures.py`, shows one idea, has its explanation next to it, and exists in both languages |
 
 Items 1-4 are correctness issues — flag prominently. Items 5-10 are
 quality issues. Items 11-12 are mechanical.
@@ -389,7 +439,9 @@ print example is unclear"*, *"add a callout about the comma bug"*):
   the overview.
 - **Does not generate runtime exercises, quizzes, or hints.** Those
   are produced live by the conductor against the LOs.
-- **Does not author images, diagrams, or media.** Text and code only.
+- **Does not embed image files, video or audio.** A drawing is an
+  inline `<svg>` from `tooling/curriculum/figures.py` (see "Figures");
+  there is no hosting for anything else.
 - **Does not manage trajecten or cross-goal structure.** Which root
   goals a traject holds, and in which order, is the teacher's (the
   Trajecten page, #356); a new goal goes live with

@@ -344,6 +344,41 @@ plt.xlabel("score out of 30")
 plt.ylabel("number of students")
 plt.show()</code></pre>
 
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>Seven values in three classes: the bars are 2, 2 and 3 high</title>
+<rect x="84.1" y="116.4" width="161.0" height="125.6" fill="var(--syntax-fn)" opacity="0.7"/>
+<text x="164.6" y="108.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">2</text>
+<rect x="253.5" y="116.4" width="161.0" height="125.6" fill="var(--syntax-fn)" opacity="0.7"/>
+<text x="334.0" y="108.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">2</text>
+<rect x="422.9" y="53.7" width="161.0" height="188.3" fill="var(--syntax-fn)" opacity="0.7"/>
+<text x="503.4" y="45.7" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">3</text>
+<text x="38" y="183.2" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1</text>
+<text x="38" y="120.4" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">2</text>
+<text x="38" y="57.7" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">3</text>
+<line x1="46" y1="242.0" x2="622" y2="242.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="242" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<text x="79.9" y="260.0" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0</text>
+<text x="249.3" y="260.0" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10</text>
+<text x="418.7" y="260.0" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">20</text>
+<text x="588.1" y="260.0" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">30</text>
+<circle cx="130.7" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="130.7" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">3</text>
+<circle cx="283.2" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="283.2" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">12</text>
+<circle cx="317.1" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="317.1" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">14</text>
+<circle cx="503.4" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="503.4" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">25</text>
+<circle cx="537.3" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="537.3" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">27</text>
+<circle cx="554.2" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="554.2" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">28</text>
+<circle cx="215.4" cy="242.0" r="4.5" fill="var(--syntax-num)"/>
+<text x="215.4" y="278.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">8</text>
+<text x="622.0" y="296.0" text-anchor="end" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">score out of 30</text>
+<text x="56.0" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">count</text>
+</svg>
+
 <p><code>plt.hist</code> gets the raw values and does the counting itself. With <code>bins=[0, 10, 20, 30]</code> you give the limits of the classes: from 0 to 10, from 10 to 20 and from 20 to 30. In the first class fall 3 and 8, in the second 12 and 14, in the third 25, 27 and 28. So the bars become 2, 2 and 3 high.</p>
 
 <p>You can also give <code>bins</code> a number: <code>bins=20</code> divides the range between the smallest and the largest value into 20 classes of equal width.</p>

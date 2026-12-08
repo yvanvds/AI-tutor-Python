@@ -85,6 +85,15 @@ class Plot:
                 pts.append(f"{self.px(x)},{self.py(y)}")
         self.parts.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{COLOURS[colour]}" stroke-width="{width}"/>')
 
+    def path(self, points, colour="blue", width=2.5):
+        """Straight pieces through [points], as `plt.plot` draws a list."""
+        pts = " ".join(f"{self.px(x)},{self.py(y)}" for x, y in points)
+        self.parts.append(f'<polyline points="{pts}" fill="none" stroke="{COLOURS[colour]}" stroke-width="{width}"/>')
+
+    def column(self, xa, xb, y, colour="blue", opacity=0.7):
+        """A vertical bar from the horizontal axis up to height y."""
+        self.parts.append(f'<rect x="{self.px(xa)}" y="{self.py(y)}" width="{round(self.px(xb) - self.px(xa), 1)}" height="{round(self.py(0) - self.py(y), 1)}" fill="{COLOURS[colour]}" opacity="{opacity}"/>')
+
     def segment(self, xa, ya, xb, yb, colour="mute", width=1.5, dashed=False):
         dash = ' stroke-dasharray="5 4"' if dashed else ""
         self.parts.append(f'<line x1="{self.px(xa)}" y1="{self.py(ya)}" x2="{self.px(xb)}" y2="{self.py(yb)}" stroke="{COLOURS[colour]}" stroke-width="{width}"{dash}/>')
@@ -111,6 +120,125 @@ class Plot:
 
 def _num(v) -> str:
     return str(int(v)) if float(v) == int(v) else str(v)
+
+
+# ---- goal 7: grafieken maken ----------------------------------------------------
+
+
+def _line_graph(lang):
+    t = {
+        "nl": ("Een lijn door de vijf punten van de twee lijsten", "uren", "temperatuur"),
+        "en": ("A line through the five points of the two lists", "hours", "temperature"),
+    }[lang]
+    hours, temps = [8, 10, 12, 14, 16], [11, 14, 18, 19, 16]
+    p = Plot(7, 17, 9, 21, t[0], bottom=40)
+    p.axes(xticks=hours, yticks=(10, 12, 14, 16, 18, 20), grid=True)
+    p.path(list(zip(hours, temps)))
+    for x, y in zip(hours, temps):
+        p.point(x, y, "fg", 4.5)
+    p.text(12, 18, "(12, 18)", "yellow", anchor="end", dx=-10, dy=-8, mono=True, size=13)
+    p.text(8, 11, "(8, 11)", "yellow", anchor="start", dx=10, dy=14, mono=True, size=13)
+    p.text(17, 9, t[1], "mute", anchor="end", dy=34, mono=True, size=13)
+    p.text(7, 21, t[2], "mute", anchor="start", dx=10, dy=12, mono=True, size=13)
+    return p.svg()
+
+
+def _scatter(lang):
+    t = {
+        "nl": ("Vijf losse punten: een leerling per punt", "lengte", "gewicht"),
+        "en": ("Five separate points: one student per point", "height", "weight"),
+    }[lang]
+    heights, weights = [158, 172, 165, 181, 169], [50, 68, 57, 77, 60]
+    p = Plot(150, 190, 40, 85, t[0], bottom=40)
+    p.axes(xticks=(150, 160, 170, 180, 190), yticks=(50, 60, 70, 80), grid=True)
+    for x, y in zip(heights, weights):
+        p.point(x, y, "blue", 6)
+    p.text(181, 77, "(181, 77)", "yellow", anchor="end", dx=-12, dy=4, mono=True, size=13)
+    p.text(190, 40, t[1], "mute", anchor="end", dy=34, mono=True, size=13)
+    p.text(150, 85, t[2], "mute", anchor="start", dx=10, dy=12, mono=True, size=13)
+    return p.svg()
+
+
+def _readable_graph(lang):
+    t = {
+        "nl": ("Een afgewerkte grafiek: titel, aslabels met eenheid, twee lijnen en een legende", "Kosten en opbrengst per maand", "maand", "bedrag (euro)", "kosten", "opbrengst"),
+        "en": ("A finished graph: title, axis labels with a unit, two lines and a legend", "Costs and revenue per month", "month", "amount (euros)", "costs", "revenue"),
+    }[lang]
+    months = [1, 2, 3, 4, 5, 6]
+    costs = [500, 600, 700, 800, 900, 1000]
+    revenue = [0, 225, 450, 675, 900, 1125]
+    p = Plot(0.5, 6.5, 0, 1250, t[0], height=330, left=58, top=44, bottom=50)
+    p.axes(xticks=months, yticks=(250, 500, 750, 1000), grid=True)
+    p.path(list(zip(months, costs)), "red")
+    p.path(list(zip(months, revenue)), "accent")
+    p.text(3.5, 1250, t[1], "fg", dy=-18, size=16)
+    p.text(3.5, 0, t[2], "mute", dy=42, size=13)
+    p.text(0.5, 1250, t[3], "mute", anchor="start", dx=-50, dy=-6, size=13)
+    p.segment(0.75, 1130, 1.15, 1130, "red", 2.5)
+    p.text(1.25, 1130, t[4], "fg", anchor="start", dy=5, size=13)
+    p.segment(0.75, 1010, 1.15, 1010, "accent", 2.5)
+    p.text(1.25, 1010, t[5], "fg", anchor="start", dy=5, size=13)
+    return p.svg()
+
+
+def _angular_smooth(lang):
+    t = {
+        "nl": ("Dezelfde parabool met 5 punten is hoekig, met 201 punten vloeiend", "5 punten", "201 punten"),
+        "en": ("The same parabola is angular with 5 points and smooth with 201 points", "5 points", "201 points"),
+    }[lang]
+
+    def f(x):
+        return x ** 2 - 4 * x + 3
+
+    p = Plot(-0.3, 4.3, -1.6, 3.6, t[0])
+    p.axes(xticks=(0, 1, 2, 3, 4), yticks=(-1, 0, 1, 2, 3))
+    p.curve(f, "blue", 0, 4, n=200)
+    p.path([(x, f(x)) for x in range(5)], "yellow", 2)
+    for x in range(5):
+        p.point(x, f(x), "yellow", 4.5)
+    p.text(0.5, 1.5, t[1], "yellow", anchor="start", dx=10, dy=-4, size=13)
+    p.text(2.6, f(2.6), t[2], "blue", anchor="start", dx=10, dy=16, size=13)
+    return p.svg()
+
+
+def _histogram_classes(lang):
+    t = {
+        "nl": ("Zeven waarden in drie klassen: de staven zijn 2, 2 en 3 hoog", "punten op 30", "aantal"),
+        "en": ("Seven values in three classes: the bars are 2, 2 and 3 high", "score out of 30", "count"),
+    }[lang]
+    scores = [3, 12, 14, 25, 27, 28, 8]
+    p = Plot(-2, 32, 0, 3.6, t[0], bottom=58)
+    for edge, height in ((0, 2), (10, 2), (20, 3)):
+        p.column(edge + 0.25, edge + 9.75, height)
+        p.text(edge + 5, height, str(height), "fg", dy=-8, mono=True)
+    p.axes(yticks=(1, 2, 3))
+    for edge in (0, 10, 20, 30):
+        p.text(edge, 0, str(edge), "faint", dy=18, mono=True, size=13)
+    for v in scores:
+        p.point(v, 0, "yellow", 4.5)
+        p.text(v, 0, str(v), "yellow", dy=36, mono=True, size=12)
+    p.text(32, 0, t[1], "mute", anchor="end", dy=54, size=13)
+    p.text(-2, 3.6, t[2], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _linspace(lang):
+    t = {
+        "nl": ("np.linspace(0, 2, 5): vijf punten, vier stappen van 0.5", "5 punten", "4 stappen van 0.5"),
+        "en": ("np.linspace(0, 2, 5): five points, four steps of 0.5", "5 points", "4 steps of 0.5"),
+    }[lang]
+    p = Plot(-0.25, 2.25, -1, 1, t[0], height=150, left=18, top=10, bottom=10)
+    p.segment(0, 0, 2, 0, "mute", 1.5)
+    for i in range(5):
+        x = i * 0.5
+        p.point(x, 0, "blue", 6)
+        p.text(x, 0, _num(x), "fg", dy=28, mono=True)
+        if i < 4:
+            p.segment(x + 0.04, 0.42, x + 0.46, 0.42, "yellow", 2)
+            p.text(x + 0.25, 0.42, "0.5", "yellow", dy=-8, mono=True, size=13)
+    p.text(0, -1, t[1], "blue", anchor="start", dy=-6, size=13)
+    p.text(2, -1, t[2], "yellow", anchor="end", dy=-6, size=13)
+    return p.svg()
 
 
 # ---- goal 8: vergelijkingen oplossen -------------------------------------------
@@ -228,6 +356,12 @@ def _cooling(lang):
 
 
 FIGURES = {
+    "lijngrafiek": _line_graph,
+    "puntenwolk": _scatter,
+    "leesbare-grafiek": _readable_graph,
+    "hoekig-vloeiend": _angular_smooth,
+    "histogram-klassen": _histogram_classes,
+    "linspace": _linspace,
     "nulpunt": _zero_of_cubic,
     "bisectiestap": _bisection_step,
     "halveren": _halving,

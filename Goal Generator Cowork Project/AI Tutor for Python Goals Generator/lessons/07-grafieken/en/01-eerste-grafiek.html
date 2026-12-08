@@ -333,6 +333,44 @@ temperature = [11, 14, 18, 19, 16]
 plt.plot(hours, temperature)
 plt.show()</code></pre>
 
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>A line through the five points of the two lists</title>
+<line x1="103.6" y1="16" x2="103.6" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="103.6" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">8</text>
+<line x1="218.8" y1="16" x2="218.8" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="218.8" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10</text>
+<line x1="334.0" y1="16" x2="334.0" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="334.0" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">12</text>
+<line x1="449.2" y1="16" x2="449.2" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="449.2" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">14</text>
+<line x1="564.4" y1="16" x2="564.4" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="564.4" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">16</text>
+<line x1="46" y1="239.7" x2="622" y2="239.7" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="243.7" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10</text>
+<line x1="46" y1="199.0" x2="622" y2="199.0" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="203.0" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">12</text>
+<line x1="46" y1="158.3" x2="622" y2="158.3" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="162.3" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">14</text>
+<line x1="46" y1="117.7" x2="622" y2="117.7" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="121.7" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">16</text>
+<line x1="46" y1="77.0" x2="622" y2="77.0" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="81.0" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">18</text>
+<line x1="46" y1="36.3" x2="622" y2="36.3" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="40.3" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">20</text>
+<line x1="46" y1="260.0" x2="622" y2="260.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="260" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<polyline points="103.6,219.3 218.8,158.3 334.0,77.0 449.2,56.7 564.4,117.7" fill="none" stroke="var(--syntax-fn)" stroke-width="2.5"/>
+<circle cx="103.6" cy="219.3" r="4.5" fill="var(--fg)"/>
+<circle cx="218.8" cy="158.3" r="4.5" fill="var(--fg)"/>
+<circle cx="334.0" cy="77.0" r="4.5" fill="var(--fg)"/>
+<circle cx="449.2" cy="56.7" r="4.5" fill="var(--fg)"/>
+<circle cx="564.4" cy="117.7" r="4.5" fill="var(--fg)"/>
+<text x="324.0" y="69.0" text-anchor="end" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">(12, 18)</text>
+<text x="113.6" y="233.3" text-anchor="start" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">(8, 11)</text>
+<text x="622.0" y="294.0" text-anchor="end" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="13">hours</text>
+<text x="56.0" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="13">temperature</text>
+</svg>
+
 <p>A window opens with a line that goes through five points. Every script has the same three parts: the import at the top, one or more drawing commands, and <code>plt.show()</code> as the last line. The piece <code>as plt</code> gives the module a shorter name, so that you don't have to type <code>matplotlib.pyplot</code> every time.</p>
 
 <p>The first list of <code>plt.plot</code> holds the x values and goes on the horizontal axis, the second holds the y values and goes on the vertical axis. The values belong together by position: the line here goes through (8, 11), (10, 14), (12, 18), (14, 19) and (16, 16). If you swap the two lists, the temperature is horizontal and you get a different figure.</p>
@@ -362,6 +400,38 @@ plt.plot(days, rainfall)</code></pre>
 weight = [50, 68, 57, 77, 60]
 plt.scatter(height, weight)
 plt.show()</code></pre>
+
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>Five separate points: one student per point</title>
+<line x1="46.0" y1="16" x2="46.0" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="46.0" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">150</text>
+<line x1="190.0" y1="16" x2="190.0" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="190.0" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">160</text>
+<line x1="334.0" y1="16" x2="334.0" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="334.0" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">170</text>
+<line x1="478.0" y1="16" x2="478.0" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="478.0" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">180</text>
+<line x1="622.0" y1="16" x2="622.0" y2="260" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="622.0" y="280" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">190</text>
+<line x1="46" y1="205.8" x2="622" y2="205.8" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="209.8" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">50</text>
+<line x1="46" y1="151.6" x2="622" y2="151.6" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="155.6" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">60</text>
+<line x1="46" y1="97.3" x2="622" y2="97.3" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="101.3" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">70</text>
+<line x1="46" y1="43.1" x2="622" y2="43.1" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="47.1" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">80</text>
+<line x1="46" y1="260.0" x2="622" y2="260.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="260" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<circle cx="161.2" cy="205.8" r="6" fill="var(--syntax-fn)"/>
+<circle cx="362.8" cy="108.2" r="6" fill="var(--syntax-fn)"/>
+<circle cx="262.0" cy="167.8" r="6" fill="var(--syntax-fn)"/>
+<circle cx="492.4" cy="59.4" r="6" fill="var(--syntax-fn)"/>
+<circle cx="319.6" cy="151.6" r="6" fill="var(--syntax-fn)"/>
+<text x="480.4" y="63.4" text-anchor="end" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">(181, 77)</text>
+<text x="622.0" y="294.0" text-anchor="end" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="13">height</text>
+<text x="56.0" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="13">weight</text>
+</svg>
 
 <p><code>plt.scatter</code> works like <code>plt.plot</code>, but only draws the points and doesn't connect them.</p>
 

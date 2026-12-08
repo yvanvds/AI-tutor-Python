@@ -223,8 +223,7 @@ Uit doel 8: een functie als argument (`bisectie(f, a, b, tolerantie)`),
 vergelijken met een tolerantie (`abs(a - b) < tolerantie`), en een functie
 die twee waarden teruggeeft en in het hoofdscript uitgepakt wordt.
 
-De lessen van doel 7 tonen geen afbeelding: ze beschrijven in woorden wat
-het venster toont. Sinds doel 8 kan een les wel figuren bevatten. De
+Een les kan figuren bevatten (zie "Figuren in de lessen"). De
 vertaalcontrole draait hun code op een nagebootste `matplotlib.pyplot` die
 bijhoudt wat er getekend wordt; de les over numpy wordt alleen uitgevoerd
 met de Python-bundel van de app
@@ -252,8 +251,18 @@ ze meeschaalt en de kleuren van de app volgt.
 - Wanneer een leerling een vraag stelt over de les, krijgt de AI de les als
   platte tekst: de beschrijving en de labels van een figuur gaan mee, de
   tekening niet.
+- De regels voor een figuur staan in de lesrichtlijn
+  (`docs/LESSON_AUTHORING_SKILL.md`, "Figures"); de tests in
+  `tooling/curriculum/tests/test_figures.py` houden elke figuur eraan.
+- De lessen van doel 7 en doel 8 hebben figuren (#364). Oudere lessen
+  krijgen er een wanneer een tekening iets toont wat de tekst moeilijk zegt.
+- Een les die al live staat en een figuur krijgt, werk je bij met
+  `python tooling/curriculum/update_lessons.py plan NN-<doel-id>`, dan
+  `push`. Het script schrijft alleen een les waarvan de live tekst gelijk
+  is aan het bestand zonder de figuren, en neemt de Engelse vertaling mee.
+  Een les die in de app aangepast is, laat het staan en meldt het.
 - Nog niet nagekeken in de app zelf (alleen in een browser met dezelfde
-  stylesheet). De lessen van doel 7 hebben nog geen figuren.
+  stylesheet).
 
 ### Woordgebruik
 
