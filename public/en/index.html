@@ -769,6 +769,38 @@
               </div>
             </details>
           </li>
+          <li>
+            <details class="curriculum-goal">
+              <summary>
+                <span class="curriculum-number">10</span>
+                <span class="curriculum-heading">
+                  <span class="curriculum-title">Dictionaries and structured data</span>
+                  <span class="curriculum-count">4 subgoals</span>
+                </span>
+              </summary>
+              <div class="curriculum-body">
+                <p>You can store and look up data by a name instead of a position: create and change a dictionary, loop over it and count with it, store tables as a list of dictionaries and find your way in nested structures, and read, explore, process and draw real data in JSON from a file or from the web.</p>
+                <dl class="curriculum-subgoals">
+                  <div id="subgoal-dictionary">
+                    <dt>A dictionary: values with a name</dt>
+                    <dd>You can create a dictionary, get, add and change a value by its key, predict when a key that doesn't exist gives an error and avoid that with in or get, and explain when a dictionary fits better than a list.</dd>
+                  </div>
+                  <div id="subgoal-dictionary-doorlopen">
+                    <dt>Looping over a dictionary and counting with it</dt>
+                    <dd>You can loop over all keys and values of a dictionary, count in a dictionary how often each value occurs, find the key with the largest value, and show such a count as a bar chart.</dd>
+                  </div>
+                  <div id="subgoal-geneste-structuren">
+                    <dt>Lists of dictionaries and nested data</dt>
+                    <dd>You can store a table of data as a list of dictionaries, predict and write the path to a value in a nested structure, filter records and take one property out of them as a list, and draw that data.</dd>
+                  </div>
+                  <div id="subgoal-json">
+                    <dt>JSON: data from a file and from the web</dt>
+                    <dd>You can recognize JSON as text that describes a structure of lists and dictionaries, read a JSON file or fetch the same data from a web address, explore the structure before you write code, predict which type a value has after reading it in, and process and draw the data you read.</dd>
+                  </div>
+                </dl>
+              </div>
+            </details>
+          </li>
         </ol>
         <!-- curriculum:end -->
       </div>
@@ -889,6 +921,31 @@
                   <dd>
                     <p>Gives back a new list, sorted from small to large; the list itself stays as it was. With <code>reverse=True</code> from large to small.</p>
                     <div class="code"><pre><code>a = [3, 1, 2]&#10;print(sorted(a))  # [1, 2, 3]&#10;print(a)          # [3, 1, 2]</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-dictionary-doorlopen">Looping over a dictionary and counting with it</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>list(values)</code></dt>
+                  <dd>
+                    <p>Makes a list of something you can loop over: the keys or values of a dictionary, a <code>range</code>, the characters of a text.</p>
+                    <div class="code"><pre><code>d = {"a": 1, "b": 2}&#10;print(list(d.keys()))   # ['a', 'b']&#10;print(list(range(3)))   # [0, 1, 2]</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-dictionary-doorlopen">Looping over a dictionary and counting with it</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>type(value)</code></dt>
+                  <dd>
+                    <p>Says what kind of value you are holding: <code>int</code>, <code>float</code>, <code>str</code>, <code>list</code>, <code>dict</code>, ...</p>
+                    <div class="code"><pre><code>print(type(3.5))        # &lt;class 'float'&gt;&#10;print(type({"a": 1}))   # &lt;class 'dict'&gt;</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>open(name)</code></dt>
+                  <dd>
+                    <p>Opens a file to read it. Use it with <code>with</code>, then the file is closed again by itself.</p>
+                    <div class="code"><pre><code>import json&#10;with open("bevingen.json") as bestand:&#10;    data = json.load(bestand)</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1034,6 +1091,7 @@
                   <dd>
                     <p>All the keys of the dictionary.</p>
                     <div class="code"><pre><code>d = {"a": 1, "b": 2}&#10;for k in d.keys():&#10;    print(k)  # a b</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-dictionary-doorlopen">Looping over a dictionary and counting with it</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1041,6 +1099,7 @@
                   <dd>
                     <p>All the values of the dictionary.</p>
                     <div class="code"><pre><code>d = {"a": 1, "b": 2}&#10;print(sum(d.values()))  # 3</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-dictionary-doorlopen">Looping over a dictionary and counting with it</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1048,6 +1107,7 @@
                   <dd>
                     <p>All the (key, value) pairs, handy in a <code>for</code> loop.</p>
                     <div class="code"><pre><code>d = {"a": 1, "b": 2}&#10;for k, v in d.items():&#10;    print(k, v)  # a 1 b 2</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-dictionary-doorlopen">Looping over a dictionary and counting with it</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1055,6 +1115,7 @@
                   <dd>
                     <p>The value for <code>key</code>, or <code>default</code> when <code>key</code> is not in it, without an error.</p>
                     <div class="code"><pre><code>d = {"a": 1}&#10;print(d.get("a", 0))  # 1&#10;print(d.get("z", 0))  # 0</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-dictionary">A dictionary: values with a name</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1374,6 +1435,62 @@
                     <p>The number π, like <code>math.pi</code>.</p>
                     <div class="code"><pre><code>print(np.pi)  # 3.141592653589793</code></pre></div>
                     <p class="reference-lesson">Lesson: <a href="#subgoal-rekenen-numpy">Faster with numpy</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">json</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import json</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>json.loads(text)</code></dt>
+                  <dd>
+                    <p>Turns a JSON text into a Python structure of dictionaries and lists.</p>
+                    <div class="code"><pre><code>data = json.loads('{"naam": "ISS", "hoogte": 408}')&#10;print(data["hoogte"])  # 408</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>json.load(file)</code></dt>
+                  <dd>
+                    <p>Reads an opened JSON file as a Python structure.</p>
+                    <div class="code"><pre><code>with open("bevingen.json") as bestand:&#10;    data = json.load(bestand)&#10;print(len(data["features"]))</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">requests</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import requests</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>requests.get(url)</code></dt>
+                  <dd>
+                    <p>Requests a web address and gives back the answer. Needs an internet connection.</p>
+                    <div class="code"><pre><code>antwoord = requests.get("https://api.frankfurter.dev/v1/latest?base=EUR")&#10;data = antwoord.json()&#10;print(data["base"])  # EUR</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">An answer from the web (requests.Response)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import requests&#10;antwoord = requests.get("https://api.frankfurter.dev/v1/latest?base=EUR")</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.json()</code></dt>
+                  <dd>
+                    <p>Reads the answer as JSON and gives back the Python structure, as <code>json.load</code> does for a file.</p>
+                    <div class="code"><pre><code>data = antwoord.json()&#10;for munt, koers in data["rates"].items():&#10;    print(munt, koers)</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
                   </dd>
                 </div>
               </dl>
