@@ -81,6 +81,7 @@ LIVE_GOALS = (
     "06-toeval-simulatie",
     "07-grafieken",
     "08-vergelijkingen-oplossen",
+    "09-tijdstappen",
 )
 
 PAGES = {
