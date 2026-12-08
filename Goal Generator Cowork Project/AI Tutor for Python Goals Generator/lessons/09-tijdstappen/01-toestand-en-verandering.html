@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Een toestand die stap voor stap verandert</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>Een spaarrekening, een bevolking, een stof die vervalt: ze veranderen allemaal in de tijd. Zulke situaties boots je na met een <em>model</em>: je beschrijft hoe de zaken er nu voor staan en hoe ze in één stap veranderen, en laat de computer die stap herhalen.</p>
+
+<h2>Toestand, regel, lus</h2>
+
+<pre><code>saldo = 1000
+saldo = saldo + 0.10 * saldo + 100
+print(saldo)
+saldo = saldo + 0.10 * saldo + 100
+print(saldo)</code></pre>
+<p>Uitvoer:</p>
+<pre><code>1200.0
+1420.0</code></pre>
+
+<p>De <em>toestand</em> is het saldo: het getal dat zegt hoe het er nu voor staat. De <em>regel</em> zegt wat er in één jaar verandert: 10 procent rente op het huidige saldo en een storting van 100 euro. Elke stap is dezelfde zin: nieuw is oud plus verandering.</p>
+
+<pre><code>def spaarplan(start, rente, storting, jaren):
+    saldo = start
+    for jaar in range(jaren):
+        saldo = saldo + rente * saldo + storting
+    return saldo
+
+print(round(spaarplan(1000, 0.10, 100, 10), 2))</code></pre>
+<p>Uitvoer:</p>
+<pre><code>4187.48</code></pre>
+
+<p>De <em>lus</em> herhaalt de regel. De verandering wordt in elke doorloop opnieuw berekend uit het saldo van dat moment; reken je ze één keer vóór de lus uit, dan groeit het saldo elk jaar met hetzelfde bedrag en is het geen rente meer.</p>
+
+<h2>Een percentage van wat er nu is</h2>
+
+<pre><code>def groei(start, percentage, stappen):
+    waarde = start
+    for i in range(stappen):
+        waarde = waarde + percentage * waarde
+    return waarde
+
+print(round(groei(1000, 0.02, 10), 2))
+print(round(1000 * (1 + 0.02) ** 10, 2))
+print(round(groei(20000, -0.20, 3), 2))</code></pre>
+<p>Uitvoer:</p>
+<pre><code>1218.99
+1218.99
+10240.0</code></pre>
+
+<p>Een verandering die een percentage is van de huidige toestand, geeft groei die steeds sneller gaat. De tweede regel is de formule uit de wiskundeles, start maal (1 + r) tot de macht n, en ze geeft hetzelfde als de lus. Dat is meteen je eerste controle: laat een model lopen op een geval waarvan je het antwoord kent.</p>
+
+<p>Een negatief percentage geeft een afname die steeds trager gaat: een auto van 20 000 euro die elk jaar 20 procent van zijn waarde verliest, is na drie jaar nog 10 240 euro waard.</p>
+
+<div class="callout tip"><p>Voor de meeste modellen bestaat er geen formule: zodra er een storting bijkomt of de regel van iets anders afhangt, heb je alleen nog de lus. Daarom is de lus het gereedschap, en de formule de controle.</p></div>
+
+<h2>Hoeveel stappen tot een drempel?</h2>
+
+<pre><code>def jaren_tot_verdubbeling(start, percentage):
+    waarde = start
+    jaren = 0
+    while waarde &lt; 2 * start:
+        waarde = waarde + percentage * waarde
+        jaren += 1
+    return jaren
+
+print(jaren_tot_verdubbeling(1000, 0.02))</code></pre>
+<p>Uitvoer:</p>
+<pre><code>36</code></pre>
+
+<p>Is het aantal stappen zelf de vraag, dan wordt de lus een <code>while</code> met de drempel in de voorwaarde en een teller. Let op met een drempel die nooit bereikt wordt: een schuld waarvan de afbetaling kleiner is dan de rente, groeit en de lus stopt nooit.</p>
+
+<h2>Het verloop tekenen</h2>
+
+<pre><code>import matplotlib.pyplot as plt
+
+def verloop_vast(start, bedrag, stappen):
+    waarde = start
+    verloop = [waarde]
+    for i in range(stappen):
+        waarde = waarde + bedrag
+        verloop.append(waarde)
+    return verloop
+
+def verloop_procent(start, percentage, stappen):
+    waarde = start
+    verloop = [waarde]
+    for i in range(stappen):
+        waarde = waarde + percentage * waarde
+        verloop.append(waarde)
+    return verloop
+
+vast = verloop_vast(1000, 100, 30)
+procent = verloop_procent(1000, 0.10, 30)
+print(len(vast))
+plt.plot(vast, label="100 euro per jaar")
+plt.plot(procent, label="10 procent per jaar")
+plt.xlabel("jaar")
+plt.ylabel("saldo (euro)")
+plt.legend()
+plt.show()</code></pre>
+<p>Uitvoer:</p>
+<pre><code>31</code></pre>
+
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>Een vast bedrag per jaar geeft een rechte, een percentage een kromme die versnelt</title>
+<line x1="62.0" y1="16" x2="62.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="62.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0</text>
+<line x1="155.3" y1="16" x2="155.3" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="155.3" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">5</text>
+<line x1="248.7" y1="16" x2="248.7" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="248.7" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10</text>
+<line x1="342.0" y1="16" x2="342.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="342.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">15</text>
+<line x1="435.3" y1="16" x2="435.3" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="435.3" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">20</text>
+<line x1="528.7" y1="16" x2="528.7" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="528.7" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">25</text>
+<line x1="622.0" y1="16" x2="622.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="622.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">30</text>
+<line x1="62" y1="185.0" x2="622" y2="185.0" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="54" y="189.0" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">5000</text>
+<line x1="62" y1="120.0" x2="622" y2="120.0" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="54" y="124.0" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10000</text>
+<line x1="62" y1="55.0" x2="622" y2="55.0" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="54" y="59.0" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">15000</text>
+<line x1="62" y1="250.0" x2="622" y2="250.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="62" y1="16" x2="62" y2="250" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<polyline points="62.0,237.0 80.7,235.7 99.3,234.4 118.0,233.1 136.7,231.8 155.3,230.5 174.0,229.2 192.7,227.9 211.3,226.6 230.0,225.3 248.7,224.0 267.3,222.7 286.0,221.4 304.7,220.1 323.3,218.8 342.0,217.5 360.7,216.2 379.3,214.9 398.0,213.6 416.7,212.3 435.3,211.0 454.0,209.7 472.7,208.4 491.3,207.1 510.0,205.8 528.7,204.5 547.3,203.2 566.0,201.9 584.7,200.6 603.3,199.3 622.0,198.0" fill="none" stroke="var(--syntax-fn)" stroke-width="2.5"/>
+<polyline points="62.0,237.0 80.7,235.7 99.3,234.3 118.0,232.7 136.7,231.0 155.3,229.1 174.0,227.0 192.7,224.7 211.3,222.1 230.0,219.3 248.7,216.3 267.3,212.9 286.0,209.2 304.7,205.1 323.3,200.6 342.0,195.7 360.7,190.3 379.3,184.3 398.0,177.7 416.7,170.5 435.3,162.5 454.0,153.8 472.7,144.2 491.3,133.6 510.0,122.0 528.7,109.1 547.3,95.1 566.0,79.6 584.7,62.5 603.3,43.8 622.0,23.2" fill="none" stroke="var(--syntax-num)" stroke-width="2.5"/>
+<text x="616.0" y="220.0" text-anchor="end" fill="var(--syntax-fn)" font-family="var(--font-sans)" font-size="13">100 euro per jaar</text>
+<text x="500.0" y="118.0" text-anchor="end" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="13">10 procent per jaar</text>
+<text x="342.0" y="292.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">jaar</text>
+<text x="72.0" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">saldo (euro)</text>
+</svg>
+
+<p>De functie bewaart de toestand na elke stap in een lijst, met de beginwaarde erbij: 30 stappen geven 31 waarden, en op index i staat de toestand na i stappen. Na één jaar zijn beide modellen gelijk, 1100 euro. Daarna loopt het percentage uit, elk jaar een beetje meer: een vast bedrag geeft een rechte, een percentage een kromme die blijft versnellen. Pas op de grafiek zie je hoe groot dat verschil wordt.</p>
+
+<p>Een toestand, een regel en een lus: daarmee laat je een situatie stap voor stap door de tijd lopen.</p>
+</body>
+</html>

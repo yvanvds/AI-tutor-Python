@@ -34,7 +34,7 @@ Drie keuzes lopen door alle doelen:
 | 6 | Toeval en simulatie (`toeval-simulatie`) | live sinds 5 oktober 2026 |
 | 7 | Grafieken maken (`grafieken`) | live sinds 16 november 2026 |
 | 8 | Vergelijkingen oplossen door te zoeken (`vergelijkingen-oplossen`) | live sinds 18 november 2026 |
-| 9 | De wereld in tijdstappen | idee |
+| 9 | De wereld in tijdstappen (`tijdstappen`) | doelbestand en lessen geschreven, nog niet live (#366) |
 | 10 | Dictionaries en gestructureerde data | idee |
 | 11 | Echte data onderzoeken | idee |
 
@@ -104,7 +104,19 @@ logistische groei, afkoeling, een val met luchtweerstand, een epidemie, en
 prooi en roofdier. De oppervlakte onder een grafiek als som van kleine
 stukjes hoort hier ook.
 
-- **Link:** differentiaalvergelijkingen en integralen zonder analyse.
+- **Link:** differentiaalvergelijkingen en integralen zonder analyse. De
+  link met de wiskundeles wordt benoemd (afgeleide, differentiaalvergelijking,
+  methode van Euler, bepaalde integraal), maar het antwoord hangt er nooit
+  van af; drie leerdoelen vragen de leerling het verband uit te leggen.
+- **Uitgewerkt met vier subdoelen** (toestand en verandering, de tijdstap,
+  gekoppelde grootheden, oppervlakte als som), 23 leerdoelen. In elk subdoel
+  tekent de leerling wat hij simuleert: het verloop, grote tegenover kleine
+  tijdstap, meerdere grootheden, de rechthoeken onder de kromme.
+- **Bewust weggelaten** om het doel haalbaar te houden: afgeremde
+  (logistische) groei als leerdoel (ze blijft een context), en een
+  slotsubdoel "van situatie naar model" (een grootheid variëren, een
+  grootheid zoeken met bisectie zoals de afbetaling van een lening, benoemen
+  wat een model weglaat). Dat laatste kan later een keuzedoel worden.
 - **Uit de oude cursus:** module 3, "Rekenen met integralen"
   (rechthoeken, trapeziumregel); de rest is nieuw.
 
@@ -203,7 +215,7 @@ oefening te combineren. Zonder die afspraak stapelde de AI alle valkuilen
 van een subdoel in één vraag, ook op easy. Zie LO_AUTHORING_RUBRIC.md
 (checklist punt 16).
 
-### Nog niet gezien na doel 8
+### Nog niet gezien na doel 9
 
 f-strings, `break`, `range` met een stap, stringmethodes,
 `try`/`except`, `global`, recursie, `lambda`, list comprehensions,
@@ -222,6 +234,9 @@ rekenen op een hele array, `np.sin`, `np.cos`, `np.sqrt` en `np.pi`.
 Uit doel 8: een functie als argument (`bisectie(f, a, b, tolerantie)`),
 vergelijken met een tolerantie (`abs(a - b) < tolerantie`), en een functie
 die twee waarden teruggeeft en in het hoofdscript uitgepakt wordt.
+Uit doel 9: de benoemde argumenten `width=` en `align="edge"` van `plt.bar`;
+verder niets nieuws in de taal. `math.exp` en `math.log` zijn nog niet
+gezien.
 
 Een les kan figuren bevatten (zie "Figuren in de lessen"). De
 vertaalcontrole draait hun code op een nagebootste `matplotlib.pyplot` die

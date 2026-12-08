@@ -355,6 +355,130 @@ def _cooling(lang):
     return p.svg()
 
 
+# ---- goal 9: de wereld in tijdstappen ---------------------------------------------
+
+
+def _fixed_percentage(lang):
+    t = {
+        "nl": ("Een vast bedrag per jaar geeft een rechte, een percentage een kromme die versnelt", "100 euro per jaar", "10 procent per jaar", "jaar", "saldo (euro)"),
+        "en": ("A fixed amount per year gives a straight line, a percentage a curve that speeds up", "100 euros per year", "10 percent per year", "year", "balance (euros)"),
+    }[lang]
+    fixed, percent = [1000.0], [1000.0]
+    for _ in range(30):
+        fixed.append(fixed[-1] + 100)
+        percent.append(percent[-1] * 1.10)
+    p = Plot(0, 30, 0, 18000, t[0], left=62, bottom=50)
+    p.axes(xticks=(0, 5, 10, 15, 20, 25, 30), yticks=(5000, 10000, 15000), grid=True)
+    p.path(list(enumerate(fixed)), "blue")
+    p.path(list(enumerate(percent)), "yellow")
+    p.text(30, fixed[-1], t[1], "blue", anchor="end", dx=-6, dy=22, size=13)
+    p.text(24, percent[24], t[2], "yellow", anchor="end", dx=-10, dy=-4, size=13)
+    p.text(15, 0, t[3], "mute", dy=42, size=13)
+    p.text(0, 18000, t[4], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _cooling_true(x):
+    return 20 + 70 * 2.718281828459045 ** (-0.1 * x)
+
+
+def _euler_step(lang):
+    t = {
+        "nl": ("Een stap volgt de raaklijn en komt onder de werkelijke kromme uit", "werkelijk verloop", "één stap langs de raaklijn", "werkelijk: 62.5", "model: 55", "dt = 5", "tijd (minuten)"),
+        "en": ("A step follows the tangent line and ends up below the real curve", "real course", "one step along the tangent line", "real: 62.5", "model: 55", "dt = 5", "time (minutes)"),
+    }[lang]
+    p = Plot(-0.5, 10.5, 30, 96, t[0], bottom=50)
+    p.axes(xticks=(0, 5, 10), yticks=(40, 60, 80))
+    p.curve(_cooling_true, "blue", 0, 10.5)
+    p.segment(0, 90, 5, 55, "yellow", 2.5)
+    p.segment(5, 30, 5, _cooling_true(5), "faint", 1, dashed=True)
+    p.point(0, 90, "fg")
+    p.point(5, 55, "yellow", 5.5)
+    p.point(5, _cooling_true(5), "blue", 5.5)
+    p.text(7.4, _cooling_true(7.4), t[1], "blue", anchor="start", dx=8, dy=-10, size=13)
+    p.text(0.3, 52, t[2], "yellow", anchor="start", size=13)
+    p.text(5, _cooling_true(5), t[3], "blue", anchor="start", dx=10, dy=-6, mono=True, size=13)
+    p.text(5, 55, t[4], "yellow", anchor="start", dx=10, dy=12, mono=True, size=13)
+    p.text(2.5, 30, t[5], "mute", dy=-8, mono=True, size=13)
+    p.text(5, 30, t[6], "mute", dy=42, size=13)
+    return p.svg()
+
+
+def _euler_course(dt, duration=30):
+    temp, time, points = 90.0, 0.0, [(0.0, 90.0)]
+    for _ in range(round(duration / dt)):
+        temp = temp - 0.1 * (temp - 20) * dt
+        time = time + dt
+        points.append((time, temp))
+    return points
+
+
+def _time_step_comparison(lang):
+    t = {
+        "nl": ("Met een grote tijdstap ligt het verloop onder dat met een kleine tijdstap", "dt = 5", "dt = 0.1", "kamertemperatuur", "tijd (minuten)", "temperatuur (graden)"),
+        "en": ("With a big time step the course lies below the one with a small time step", "dt = 5", "dt = 0.1", "room temperature", "time (minutes)", "temperature (degrees)"),
+    }[lang]
+    coarse, fine = _euler_course(5), _euler_course(0.1)
+    p = Plot(0, 30, 10, 95, t[0], bottom=50)
+    p.axes(xticks=(0, 5, 10, 15, 20, 25, 30), yticks=(20, 40, 60, 80), grid=True)
+    p.segment(0, 20, 30, 20, "faint", 1.5, dashed=True)
+    p.path(fine, "blue")
+    p.path(coarse, "yellow", 2)
+    for x, y in coarse:
+        p.point(x, y, "yellow", 4)
+    p.text(8, fine[80][1], t[2], "blue", anchor="start", dx=12, dy=-8, mono=True, size=13)
+    p.text(5, coarse[1][1], t[1], "yellow", anchor="end", dx=-10, dy=14, mono=True, size=13)
+    p.text(0, 20, t[3], "faint", anchor="start", dx=10, dy=17, size=13)
+    p.text(15, 10, t[4], "mute", dy=42, size=13)
+    p.text(0, 95, t[5], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _epidemic(lang):
+    t = {
+        "nl": ("Het aantal zieken stijgt, bereikt een piek en zakt weer", "gezond", "ziek", "hersteld", "tijd (dagen)", "aantal mensen"),
+        "en": ("The number of sick people rises, reaches a peak and drops again", "healthy", "sick", "recovered", "time (days)", "number of people"),
+    }[lang]
+    healthy, sick, recovered, dt = 990.0, 10.0, 0.0, 0.1
+    h, s, r = [(0.0, healthy)], [(0.0, sick)], [(0.0, recovered)]
+    for i in range(600):
+        new, rec = 0.0005 * healthy * sick * dt, 0.1 * sick * dt
+        healthy, sick, recovered = healthy - new, sick + new - rec, recovered + rec
+        time = (i + 1) * dt
+        h.append((time, healthy))
+        s.append((time, sick))
+        r.append((time, recovered))
+    p = Plot(0, 60, 0, 1040, t[0], left=58, bottom=50)
+    p.axes(xticks=(0, 10, 20, 30, 40, 50, 60), yticks=(250, 500, 750, 1000), grid=True)
+    p.path(h[::5], "blue")
+    p.path(s[::5], "red")
+    p.path(r[::5], "accent")
+    p.text(1.5, 820, t[1], "blue", anchor="start", size=13)
+    peak = max(s, key=lambda q: q[1])
+    p.text(peak[0], peak[1], t[2], "red", dy=-10, size=13)
+    p.text(56, r[560][1], t[3], "accent", anchor="end", dy=-10, size=13)
+    p.text(30, 0, t[4], "mute", dy=42, size=13)
+    p.text(0, 1040, t[5], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _rectangles(lang):
+    t = {
+        "nl": ("Zes rechthoeken onder de kromme: wat ertussen ligt, mist de som", "f(x) = x²", "6 rechthoeken, hoogte aan de linkerkant"),
+        "en": ("Six rectangles under the curve: what lies in between, the sum misses", "f(x) = x²", "6 rectangles, height at the left edge"),
+    }[lang]
+    p = Plot(-0.15, 3.15, 0, 9.6, t[0])
+    for i in range(6):
+        left = i * 0.5
+        if left > 0:
+            p.column(left + 0.012, left + 0.488, left ** 2, "blue", 0.55)
+    p.axes(xticks=(0, 0.5, 1, 1.5, 2, 2.5, 3), yticks=(2, 4, 6, 8))
+    p.curve(lambda x: x * x, "red", 0, 3)
+    p.text(2.72, 2.72 ** 2, t[1], "red", anchor="end", dx=-12, dy=-2, mono=True, size=13)
+    p.text(0, 9.6, t[2], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
 FIGURES = {
     "lijngrafiek": _line_graph,
     "puntenwolk": _scatter,
@@ -367,6 +491,11 @@ FIGURES = {
     "halveren": _halving,
     "newtonstap": _newton_step,
     "afkoeling": _cooling,
+    "vast-procentueel": _fixed_percentage,
+    "eulerstap": _euler_step,
+    "tijdstap-vergelijking": _time_step_comparison,
+    "epidemie": _epidemic,
+    "rechthoeken": _rectangles,
 }
 
 

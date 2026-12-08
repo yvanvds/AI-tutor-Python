@@ -1732,6 +1732,189 @@
           "en": "You can explain why the start interval or the start value decides which zero you find when a function has several."
         }
       ]
+    },
+    {
+      "id": "tijdstappen",
+      "parentId": null,
+      "nl": {
+        "title": "De wereld in tijdstappen",
+        "description": "Je kan een situatie die in de tijd verandert nabootsen met een model: een toestand en een regel die zegt hoe ze per tijdstap verandert. Daarmee simuleer je groei en afname, kies je een geschikte tijdstap, laat je grootheden elkaar beïnvloeden zoals bij een val of een epidemie, en bereken je een oppervlakte als som van kleine stukjes. Je maakt elk verloop zichtbaar met een grafiek en legt het verband met de wiskundeles: de snelheid van verandering is de afgeleide, de som van stukjes benadert de integraal."
+      },
+      "en": {
+        "title": "The world in time steps",
+        "description": "You can act out a situation that changes over time with a model: a state and a rule that says how it changes per time step. With it you simulate growth and decrease, choose a suitable time step, let quantities influence each other as in a fall or an epidemic, and calculate an area as a sum of small pieces. You make every course visible with a graph and make the link with math class: the rate of change is the derivative, the sum of pieces approximates the integral."
+      }
+    },
+    {
+      "id": "toestand-en-verandering",
+      "parentId": "tijdstappen",
+      "nl": {
+        "title": "Een toestand die stap voor stap verandert",
+        "description": "Je kan een situatie beschrijven met een toestand en een regel die zegt hoe die per stap verandert, die regel herhalen met een lus, met een vaste of een procentuele verandering, de uitkomst vergelijken met de formule uit de wiskundeles, berekenen na hoeveel stappen een drempel bereikt is, en het verloop tekenen."
+      },
+      "en": {
+        "title": "A state that changes step by step",
+        "description": "You can describe a situation with a state and a rule that says how it changes per step, repeat that rule with a loop, with a fixed change or a change by a percentage, compare the outcome with the formula from math class, calculate after how many steps a threshold is reached, and draw the course."
+      },
+      "objectives": [
+        {
+          "id": "predict_state_after_steps",
+          "nl": "Je kan voor een eenvoudig model voorspellen wat de toestand is na één, twee of drie stappen.",
+          "en": "You can predict for a simple model what the state is after one, two or three steps."
+        },
+        {
+          "id": "write_step_loop",
+          "nl": "Je kan een functie schrijven die een toestand een gegeven aantal stappen laat veranderen volgens een regel en de eindtoestand teruggeeft.",
+          "en": "You can write a function that makes a state change for a given number of steps according to a rule and gives back the final state."
+        },
+        {
+          "id": "write_percentage_change",
+          "nl": "Je kan een model schrijven waarin de verandering per stap een percentage is van de huidige toestand, als groei of als afname.",
+          "en": "You can write a model in which the change per step is a percentage of the current state, as growth or as a decrease."
+        },
+        {
+          "id": "predict_loop_matches_formula",
+          "nl": "Je kan voorspellen welke formule uit de wiskundeles hetzelfde resultaat geeft als een lus met een vaste of een procentuele verandering, zoals start * (1 + r) ** n.",
+          "en": "You can predict which formula from math class gives the same result as a loop with a fixed change or a change by a percentage, such as start * (1 + r) ** n."
+        },
+        {
+          "id": "write_steps_until_threshold",
+          "nl": "Je kan met een while-lus berekenen na hoeveel stappen een toestand een drempel bereikt.",
+          "en": "You can calculate with a while loop after how many steps a state reaches a threshold."
+        },
+        {
+          "id": "write_plot_history",
+          "nl": "Je kan het verloop van een toestand in een lijst bewaren en tekenen, ook van twee modellen in één figuur.",
+          "en": "You can store the course of a state in a list and draw it, also for two models in one figure."
+        }
+      ]
+    },
+    {
+      "id": "tijdstap",
+      "parentId": "tijdstappen",
+      "nl": {
+        "title": "De tijdstap",
+        "description": "Je kan een model schrijven waarin de verandering een snelheid maal een tijdstap is, het verloop tegenover de tijd tekenen, hetzelfde model met een grote en een kleine tijdstap in één figuur vergelijken, het verband leggen met de afgeleide uit de wiskundeles, en uitleggen waarom een kleinere tijdstap nauwkeuriger is maar meer rekenwerk kost."
+      },
+      "en": {
+        "title": "The time step",
+        "description": "You can write a model in which the change is a rate times a time step, draw the course against time, compare the same model with a big and a small time step in one figure, make the link with the derivative from math class, and explain why a smaller time step is more accurate but takes more calculating."
+      },
+      "objectives": [
+        {
+          "id": "write_rate_times_dt",
+          "nl": "Je kan een model schrijven waarin de verandering per stap een snelheid maal de tijdstap dt is, voor een gegeven tijdsduur.",
+          "en": "You can write a model in which the change per step is a rate times the time step dt, for a given duration."
+        },
+        {
+          "id": "write_plot_against_time",
+          "nl": "Je kan naast de toestand ook de tijd bijhouden en het verloop tegenover de tijd tekenen.",
+          "en": "You can keep the time next to the state and draw the course against time."
+        },
+        {
+          "id": "write_plot_compare_dt",
+          "nl": "Je kan hetzelfde model met een grote en een kleine tijdstap doorrekenen en beide verlopen in één figuur tekenen.",
+          "en": "You can run the same model with a big and a small time step and draw both courses in one figure."
+        },
+        {
+          "id": "predict_smaller_dt_result",
+          "nl": "Je kan voor resultaten van hetzelfde model met verschillende tijdstappen voorspellen welk het dichtst bij de werkelijke waarde ligt.",
+          "en": "You can predict for results of the same model with different time steps which is closest to the real value."
+        },
+        {
+          "id": "reason_rate_is_derivative",
+          "nl": "Je kan uitleggen hoe de regel nieuw = oud + snelheid × dt samenhangt met de afgeleide uit de wiskundeles: de snelheid is de helling, en een stap volgt de raaklijn.",
+          "en": "You can explain how the rule new = old + rate × dt is connected to the derivative from math class: the rate is the slope, and a step follows the tangent line."
+        },
+        {
+          "id": "reason_dt_tradeoff",
+          "nl": "Je kan uitleggen waarom een kleinere tijdstap een nauwkeuriger resultaat geeft en wat dat kost.",
+          "en": "You can explain why a smaller time step gives a more accurate result and what that costs."
+        }
+      ]
+    },
+    {
+      "id": "gekoppelde-grootheden",
+      "parentId": "tijdstappen",
+      "nl": {
+        "title": "Grootheden die elkaar beïnvloeden",
+        "description": "Je kan een model schrijven met meerdere grootheden die elkaar beïnvloeden, zoals snelheid en hoogte of gezonde en zieke mensen, alle veranderingen berekenen uit de oude toestand voor je iets aanpast, en het verloop van de grootheden samen tekenen."
+      },
+      "en": {
+        "title": "Quantities that influence each other",
+        "description": "You can write a model with several quantities that influence each other, such as speed and height or healthy and sick people, calculate all changes from the old state before you update anything, and draw the course of the quantities together."
+      },
+      "objectives": [
+        {
+          "id": "write_coupled_step",
+          "nl": "Je kan één stap schrijven van een model met twee of meer grootheden, waarbij je eerst alle veranderingen berekent en dan pas de grootheden aanpast.",
+          "en": "You can write one step of a model with two or more quantities, in which you first calculate all changes and only then update the quantities."
+        },
+        {
+          "id": "predict_update_order",
+          "nl": "Je kan voorspellen welk verschil het geeft als een grootheid in dezelfde stap al aangepast is voor ze gebruikt wordt om een andere te berekenen.",
+          "en": "You can predict what difference it makes when a quantity has already been updated in the same step before it is used to calculate another."
+        },
+        {
+          "id": "write_falling_object",
+          "nl": "Je kan een val simuleren met een snelheid en een hoogte die per tijdstap veranderen, en de lus laten stoppen wanneer de grond bereikt is.",
+          "en": "You can simulate a fall with a speed and a height that change per time step, and make the loop stop when the ground is reached."
+        },
+        {
+          "id": "write_plot_two_quantities",
+          "nl": "Je kan het verloop van twee of meer grootheden tegenover de tijd in één figuur tekenen, met een legende.",
+          "en": "You can draw the course of two or more quantities against time in one figure, with a legend."
+        },
+        {
+          "id": "reason_changes_from_old_state",
+          "nl": "Je kan uitleggen waarom alle veranderingen van een stap uit de oude toestand berekend moeten worden.",
+          "en": "You can explain why all changes of a step have to be calculated from the old state."
+        }
+      ]
+    },
+    {
+      "id": "oppervlakte-als-som",
+      "parentId": "tijdstappen",
+      "nl": {
+        "title": "Een oppervlakte als som van stukjes",
+        "description": "Je kan de oppervlakte onder een grafiek benaderen als een som van smalle rechthoeken of trapezia, die rechthoeken onder de kromme tekenen, uit een snelheid een afgelegde weg berekenen, en uitleggen hoe die som samenhangt met de bepaalde integraal uit de wiskundeles."
+      },
+      "en": {
+        "title": "An area as a sum of pieces",
+        "description": "You can approximate the area under a graph as a sum of narrow rectangles or trapeziums, draw those rectangles under the curve, calculate a distance covered from a speed, and explain how that sum is connected to the definite integral from math class."
+      },
+      "objectives": [
+        {
+          "id": "predict_rectangle_sum",
+          "nl": "Je kan voor een eenvoudige functie en enkele rechthoeken voorspellen welke som de benadering van de oppervlakte geeft.",
+          "en": "You can predict for a simple function and a few rectangles which sum the approximation of the area gives."
+        },
+        {
+          "id": "write_rectangle_sum",
+          "nl": "Je kan een functie schrijven die de oppervlakte onder de grafiek van f tussen a en b benadert met een gegeven aantal rechthoeken.",
+          "en": "You can write a function that approximates the area under the graph of f between a and b with a given number of rectangles."
+        },
+        {
+          "id": "write_trapezium_sum",
+          "nl": "Je kan de benadering verbeteren door per stukje het gemiddelde van de hoogte links en rechts te nemen, de trapeziumregel.",
+          "en": "You can improve the approximation by taking the average of the height on the left and on the right for each piece, the trapezium rule."
+        },
+        {
+          "id": "write_distance_from_speed",
+          "nl": "Je kan uit een snelheid die in de tijd verandert de afgelegde weg berekenen als een som van snelheid maal tijdstap.",
+          "en": "You can calculate the distance covered from a speed that changes over time as a sum of speed times time step."
+        },
+        {
+          "id": "write_plot_rectangles",
+          "nl": "Je kan de rechthoeken van een benadering onder de kromme tekenen, samen met de grafiek van de functie.",
+          "en": "You can draw the rectangles of an approximation under the curve, together with the graph of the function."
+        },
+        {
+          "id": "reason_sum_is_integral",
+          "nl": "Je kan uitleggen hoe de som van smalle stukjes samenhangt met de bepaalde integraal uit de wiskundeles, en waarom meer stukjes een betere benadering geven.",
+          "en": "You can explain how the sum of narrow pieces is connected to the definite integral from math class, and why more pieces give a better approximation."
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>An area as a sum of pieces</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>A car that drives at speed v for a short time dt covers v times dt. Add up all those small pieces and you have the whole distance. Each piece is a narrow rectangle under the graph of the speed: the distance is the area under that graph.</p>
+
+<h2>A sum of rectangles</h2>
+
+<pre><code>def f(x):
+    return x ** 2
+
+width = 0.5
+total = f(0) * width + f(0.5) * width + f(1) * width + f(1.5) * width
+print(total)</code></pre>
+<p>Output:</p>
+<pre><code>1.75</code></pre>
+
+<p>Four rectangles of 0.5 wide approximate the area under x² between 0 and 2. Each rectangle gets the height of the function at its left edge. Because the function rises, the rectangles stay under the curve: the sum is too small. With a falling function they stick out above it and the sum is too large.</p>
+
+<pre><code>def area(f, a, b, count):
+    width = (b - a) / count
+    total = 0
+    for i in range(count):
+        total = total + f(a + i * width) * width
+    return total
+
+print(area(f, 0, 3, 3))
+print(round(area(f, 0, 3, 300), 3))
+print(round(area(f, 0, 3, 30000), 3))</code></pre>
+<p>Output:</p>
+<pre><code>5.0
+8.955
+9.0</code></pre>
+
+<p>The function gets f as an argument, like <code>bisection</code>. Piece i starts at <code>a + i * width</code>, and the loop runs over <code>range(count)</code>: with <code>count + 1</code> you count one rectangle too many.</p>
+
+<h2>Drawing the rectangles</h2>
+
+<pre><code>import matplotlib.pyplot as plt
+
+count = 6
+width = 3 / count
+left_edges = []
+heights = []
+for i in range(count):
+    left_edges.append(i * width)
+    heights.append(f(i * width))
+xs = []
+ys = []
+for i in range(61):
+    xs.append(i * 0.05)
+    ys.append(f(i * 0.05))
+plt.bar(left_edges, heights, width=width, align="edge")
+plt.plot(xs, ys, color="red")
+plt.xlabel("x")
+plt.ylabel("f(x)")
+plt.show()</code></pre>
+
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>Six rectangles under the curve: what lies in between, the sum misses</title>
+<rect x="161.5" y="259.5" width="83.1" height="6.5" fill="var(--syntax-fn)" opacity="0.55"/>
+<rect x="248.8" y="240.0" width="83.1" height="26.0" fill="var(--syntax-fn)" opacity="0.55"/>
+<rect x="336.1" y="207.4" width="83.1" height="58.6" fill="var(--syntax-fn)" opacity="0.55"/>
+<rect x="423.4" y="161.8" width="83.1" height="104.2" fill="var(--syntax-fn)" opacity="0.55"/>
+<rect x="510.6" y="103.2" width="83.1" height="162.8" fill="var(--syntax-fn)" opacity="0.55"/>
+<text x="72.2" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0</text>
+<text x="159.5" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0.5</text>
+<text x="246.7" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1</text>
+<text x="334.0" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1.5</text>
+<text x="421.3" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">2</text>
+<text x="508.5" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">2.5</text>
+<text x="595.8" y="286" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">3</text>
+<text x="38" y="217.9" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">2</text>
+<text x="38" y="165.8" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">4</text>
+<text x="38" y="113.8" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">6</text>
+<text x="38" y="61.7" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">8</text>
+<line x1="46" y1="266.0" x2="622" y2="266.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="266" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<polyline points="72.2,266.0 76.5,266.0 80.9,265.9 85.3,265.9 89.6,265.7 94.0,265.6 98.4,265.4 102.7,265.2 107.1,265.0 111.5,264.7 115.8,264.4 120.2,264.0 124.5,263.7 128.9,263.2 133.3,262.8 137.6,262.3 142.0,261.8 146.4,261.3 150.7,260.7 155.1,260.1 159.5,259.5 163.8,258.8 168.2,258.1 172.5,257.4 176.9,256.6 181.3,255.8 185.6,255.0 190.0,254.1 194.4,253.2 198.7,252.3 203.1,251.4 207.5,250.4 211.8,249.3 216.2,248.3 220.5,247.2 224.9,246.1 229.3,244.9 233.6,243.7 238.0,242.5 242.4,241.2 246.7,240.0 251.1,238.6 255.5,237.3 259.8,235.9 264.2,234.5 268.5,233.0 272.9,231.6 277.3,230.0 281.6,228.5 286.0,226.9 290.4,225.3 294.7,223.7 299.1,222.0 303.5,220.3 307.8,218.5 312.2,216.8 316.5,215.0 320.9,213.1 325.3,211.2 329.6,209.3 334.0,207.4 338.4,205.4 342.7,203.4 347.1,201.4 351.5,199.3 355.8,197.2 360.2,195.1 364.5,192.9 368.9,190.7 373.3,188.5 377.6,186.2 382.0,184.0 386.4,181.6 390.7,179.3 395.1,176.9 399.5,174.4 403.8,172.0 408.2,169.5 412.5,167.0 416.9,164.4 421.3,161.8 425.6,159.2 430.0,156.6 434.4,153.9 438.7,151.2 443.1,148.4 447.5,145.6 451.8,142.8 456.2,140.0 460.5,137.1 464.9,134.2 469.3,131.2 473.6,128.2 478.0,125.2 482.4,122.2 486.7,119.1 491.1,116.0 495.5,112.9 499.8,109.7 504.2,106.5 508.5,103.2 512.9,100.0 517.3,96.7 521.6,93.3 526.0,90.0 530.4,86.6 534.7,83.1 539.1,79.7 543.5,76.2 547.8,72.6 552.2,69.1 556.5,65.5 560.9,61.8 565.3,58.2 569.6,54.5 574.0,50.7 578.4,47.0 582.7,43.2 587.1,39.4 591.5,35.5 595.8,31.6" fill="none" stroke="var(--danger)" stroke-width="2.5"/>
+<text x="534.9" y="71.3" text-anchor="end" fill="var(--danger)" font-family="var(--font-mono)" font-size="13">f(x) = x²</text>
+<text x="82.2" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">6 rectangles, height at the left edge</text>
+</svg>
+
+<p><code>plt.bar</code> gets two new named arguments here: <code>width=</code> makes every bar exactly one piece wide, and <code>align="edge"</code> makes it start at its left edge instead of standing around it. Between the bars and the curve you see the small triangles that the sum misses. With more pieces those get smaller, and that is why the sum comes closer to the real area.</p>
+
+<h2>The integral</h2>
+
+<p>The area under the graph of f between a and b is what math class calls the <em>definite integral</em>. The sum of rectangles is exactly what that integral is the limit of: make the pieces narrower and narrower, and the sum approaches the integral. For x² you know an antiderivative, x³ / 3, so the area between 0 and 3 is exactly 9. The sum with 30 000 rectangles is within a thousandth of it.</p>
+
+<p>For many functions there is no antiderivative that you can write down, and for a series of measurements there is not even a rule. The sum always works.</p>
+
+<h2>The trapezium rule</h2>
+
+<pre><code>def trapezium(f, a, b, count):
+    width = (b - a) / count
+    total = 0
+    for i in range(count):
+        left = a + i * width
+        right = left + width
+        total = total + (f(left) + f(right)) / 2 * width
+    return total
+
+print(trapezium(f, 0, 3, 3))
+print(round(trapezium(f, 0, 3, 300), 4))</code></pre>
+<p>Output:</p>
+<pre><code>9.5
+9.0</code></pre>
+
+<p>A trapezium takes the average of the height on the left and on the right for each piece: its top slopes along with the graph instead of staying flat. With the same 300 pieces you are then already within a ten-thousandth of 9.</p>
+
+<h2>From speed to distance</h2>
+
+<pre><code>def speed(t):
+    return 30 - 3 * t
+
+print(round(area(speed, 0, 10, 100), 2))
+print(round(trapezium(speed, 0, 10, 100), 2))</code></pre>
+<p>Output:</p>
+<pre><code>151.5
+150.0</code></pre>
+
+<p>A car brakes from 30 meters per second to a standstill in 10 seconds. The distance covered is the area under the speed: a triangle of 10 wide and 30 high, so 150 meters. The rectangles overestimate slightly, because the speed falls; the trapezium rule is exact for a straight line.</p>
+
+<div class="callout tip"><p>The same works for every rate of change: a flow in liters per minute gives a volume, a power in watts gives energy, a revenue per day gives a total.</p></div>
+
+<p>An area is a sum of narrow pieces, and with a loop you make that sum for any function.</p>
+</body>
+</html>

@@ -141,6 +141,11 @@ CASES: dict[str, dict[int, dict]] = {
     "bisectie": {3: {"plot": {"lines": 1, "scatter": 1}}},
     "functie-als-argument": {1: {"error": "TypeError"}},
     "probleem-als-nulpunt": {3: {"plot": {"lines": 1, "scatter": 1, "texts": ["xlabel", "ylabel"]}}},
+    # Goal 9: the course of every model on a graph.
+    "toestand-en-verandering": {4: {"plot": {"lines": 2, "points": [31, 31], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    "tijdstap": {2: {"plot": {"lines": 2, "points": [7, 301], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    "gekoppelde-grootheden": {2: {"plot": {"lines": 3, "points": [601, 601, 601], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    "oppervlakte-als-som": {2: {"plot": {"bars": 1, "lines": 1, "texts": ["xlabel", "ylabel"]}}},
 }
 
 # Inline code whose result the prose states, run in the lesson's namespace
@@ -242,6 +247,13 @@ INLINE: dict[str, list[tuple[str, str, str]]] = {
     ],
     "bisectie": [("*", "f(1.5) > 0", "True"), ("*", "round(1 / 2 ** 10, 4)", "0.001"), ("*", "(-2) ** 2 - 1 > 0 and 2 ** 2 - 1 > 0", "True")],
     "functie-als-argument": [("nl", "kwadraat(2)", "4"), ("en", "square(2)", "4")],
+    "tijdstap": [
+        ("*", "round(10 / 0.5)", "20"),
+        ("nl", "round(max(abs(a - b) for a, b in zip(w_grof, w_fijn[::50])), 1) == 8.1", "True"),
+        ("en", "round(max(abs(a - b) for a, b in zip(v_coarse, v_fine[::50])), 1) == 8.1", "True"),
+    ],
+    "gekoppelde-grootheden": [("*", "round((2 * 100 / 9.81) ** 0.5, 2)", "4.52")],
+    "oppervlakte-als-som": [("*", "3 ** 3 / 3", "9.0"), ("*", "10 * 30 / 2", "150.0")],
     "stap-voor-stap-verbeteren": [("*", "round(2 - 5 / 11, 3)", "1.545"), ("*", "1 / 2 ** 20 < 0.000001 < 1 / 2 ** 19", "True")],
 }
 
@@ -350,7 +362,7 @@ def _pyplot_module(state: dict) -> types.ModuleType:
         fig()["scatter"].append({"x": list(x), "y": list(y)})
 
     def bar(x, height, **kw):
-        named(kw, ("label", "color"))
+        named(kw, ("label", "color", "width", "align"))
         if len(x) != len(height):
             raise ValueError("shape mismatch: objects cannot be broadcast to a single shape")
         fig()["bars"].append({"x": list(x), "heights": list(height)})

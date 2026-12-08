@@ -1,0 +1,270 @@
+{
+  "goal": {
+    "id": "tijdstappen",
+    "type": "goal",
+    "moduleId": "python-basics",
+    "title": "De wereld in tijdstappen",
+    "description": "Je kan een situatie die in de tijd verandert nabootsen met een model: een toestand en een regel die zegt hoe ze per tijdstap verandert. Daarmee simuleer je groei en afname, kies je een geschikte tijdstap, laat je grootheden elkaar beïnvloeden zoals bij een val of een epidemie, en bereken je een oppervlakte als som van kleine stukjes. Je maakt elk verloop zichtbaar met een grafiek en legt het verband met de wiskundeles: de snelheid van verandering is de afgeleide, de som van stukjes benadert de integraal.",
+    "order": 9000,
+    "optional": false,
+    "parentId": null
+  },
+  "subgoals": [
+    {
+      "id": "toestand-en-verandering",
+      "type": "goal",
+      "parentId": "tijdstappen",
+      "title": "Een toestand die stap voor stap verandert",
+      "description": "Je kan een situatie beschrijven met een toestand en een regel die zegt hoe die per stap verandert, die regel herhalen met een lus, met een vaste of een procentuele verandering, de uitkomst vergelijken met de formule uit de wiskundeles, berekenen na hoeveel stappen een drempel bereikt is, en het verloop tekenen.",
+      "order": 1000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Every model in this goal has the same three parts, and it helps to name them: the state (the numbers that describe the situation now), the rule (how much the state changes in one step) and the loop (repeat the rule). The core line is 'new = old + change': `saldo = saldo + rente + storting`.",
+        "For `predict_state_after_steps`: Trace two or three steps of a small model by hand: a balance of 1000 that gets 10 percent interest and a deposit of 100 per year is 1200 after one year and 1420 after two. State the order inside one step in the question (interest on the old balance, then the deposit).",
+        "For `write_step_loop`: The function takes the start value, the rates and the number of steps as parameters and returns the final state; the change is computed from the current state inside the loop. Probe the change computed once before the loop, which turns growth with interest into a straight line.",
+        "For `write_percentage_change`: A change that is a percentage of the current state gives growth that speeds up or a decrease that slows down: a value that loses 20 percent per year, a substance of which half disappears per step, a population that grows by 3 percent. Probe the percentage taken of the start value instead of the current value. A fixed change of 100 per year and 10 percent per year from 1000 are equal after one step (1100) and then the percentage pulls away (1200 against 1210): growth by a percentage overtakes every fixed amount in the long run.",
+        "For `predict_loop_matches_formula`: A loop that multiplies by the same factor n times gives what the formula from maths class gives: start * (1 + r) ** n for growth by a percentage, start + n * change for a fixed change. Give both and ask whether they print the same value, or which formula belongs to a given loop. It is also the first check of a model: run it on a case whose answer is known. Most models in this goal have no such formula, which is why the loop matters.",
+        "For `write_steps_until_threshold`: When the number of steps is the question, the loop is a `while` with the threshold in its condition and a step counter: how many years until a capital has doubled, until a debt is paid off, until a population passes a limit. Probe a threshold that is never reached (a payment smaller than the interest), which makes the loop endless.",
+        "For `write_plot_history`: The function appends the state to a list at every step, the start value included, and returns the list: n steps give n + 1 values and index i is the state after i steps. `plt.plot(verloop)` draws it against the step number; two models in one figure (a fixed against a percentage change) get a `label=` each and a legend. Axis labels carry the unit of time and of the state.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Alternate between economics (a savings plan with deposits, a debt with interest, a machine that loses value, inflation) and science (a population with births and deaths, radioactive decay with a half-life, a medicine that the body breaks down between doses, growth that is slowed as it nears a limit — with that rule given as a formula).",
+        "Python: goals 1 to 8. New in this subgoal: nothing in the language — the accumulator pattern with a rule that depends on the state. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_state_after_steps",
+          "statement": "Je kan voor een eenvoudig model voorspellen wat de toestand is na één, twee of drie stappen.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_step_loop",
+          "statement": "Je kan een functie schrijven die een toestand een gegeven aantal stappen laat veranderen volgens een regel en de eindtoestand teruggeeft.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_percentage_change",
+          "statement": "Je kan een model schrijven waarin de verandering per stap een percentage is van de huidige toestand, als groei of als afname.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_loop_matches_formula",
+          "statement": "Je kan voorspellen welke formule uit de wiskundeles hetzelfde resultaat geeft als een lus met een vaste of een procentuele verandering, zoals start * (1 + r) ** n.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_steps_until_threshold",
+          "statement": "Je kan met een while-lus berekenen na hoeveel stappen een toestand een drempel bereikt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_history",
+          "statement": "Je kan het verloop van een toestand in een lijst bewaren en tekenen, ook van twee modellen in één figuur.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "tijdstap",
+      "type": "goal",
+      "parentId": "tijdstappen",
+      "title": "De tijdstap",
+      "description": "Je kan een model schrijven waarin de verandering een snelheid maal een tijdstap is, het verloop tegenover de tijd tekenen, hetzelfde model met een grote en een kleine tijdstap in één figuur vergelijken, het verband leggen met de afgeleide uit de wiskundeles, en uitleggen waarom een kleinere tijdstap nauwkeuriger is maar meer rekenwerk kost.",
+      "order": 2000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "The rule becomes 'new = old + rate * dt': a rate says how fast the state changes per unit of time (degrees per minute, metres per second, euros per year) and `dt` says how much time one step covers. With `dt = 1` it is the model of the previous subgoal.",
+        "For `write_rate_times_dt`: Use a rate that depends on the state, given in the question: a cup that cools at 0.1 times its temperature difference with the room per minute, a tank that leaks faster when it is fuller. Probe the forgotten `* dt`, which gives the right answer only for dt = 1. The number of steps is the duration divided by dt, as a whole number (`stappen = round(duur / dt)`, 10 minutes with dt = 0.5 is 20 steps), looped with `range(stappen)`; a `while tijd < duur` loop on floats can do one step too many.",
+        "For `write_plot_against_time`: The function keeps the time next to the state (`tijd = tijd + dt`), records both in lists of equal length and returns the two lists; the main script unpacks them and draws `plt.plot(tijden, waarden)`, so that real time is on the horizontal axis instead of the step number.",
+        "For `write_plot_compare_dt`: Run the same model with a large and a small time step and draw both lines in one figure with a label each; the large step gives a line of a few straight pieces that drifts away from the fine one. This is the picture that shows what dt does.",
+        "For `predict_smaller_dt_result`: Within one step the model pretends the rate stays constant. Give the results of the same model for dt = 1, 0.5 and 0.1 and ask which is closest to the truth, or in which direction a large step errs for a cooling cup (it cools too fast: the rate at the start of the step is used for the whole step).",
+        "For `reason_rate_is_derivative`: The rate in the model is what maths class calls the derivative: how fast the state changes at this moment. The step 'new = old + rate * dt' follows the tangent line for a short time dt, as the Newton step of the previous goal followed it to the axis; a rule that gives the rate from the state is a differential equation, and stepping through it this way is Euler's method. The student explains the link in words; they do not differentiate anything.",
+        "For `reason_dt_tradeoff`: A smaller dt follows the changing rate more closely but needs more steps for the same duration: ten times smaller, ten times as many steps. It is the same trade-off as the number of points on a graph and the step of a value table.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Alternate between science (cooling, a leaking or filling tank, a charging battery) and economics (a debt whose interest is added monthly instead of yearly, a stock that is used up at a rate that depends on its size).",
+        "Python: goals 1 to 8. New in this subgoal: nothing in the language. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "write_rate_times_dt",
+          "statement": "Je kan een model schrijven waarin de verandering per stap een snelheid maal de tijdstap dt is, voor een gegeven tijdsduur.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_against_time",
+          "statement": "Je kan naast de toestand ook de tijd bijhouden en het verloop tegenover de tijd tekenen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_compare_dt",
+          "statement": "Je kan hetzelfde model met een grote en een kleine tijdstap doorrekenen en beide verlopen in één figuur tekenen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_smaller_dt_result",
+          "statement": "Je kan voor resultaten van hetzelfde model met verschillende tijdstappen voorspellen welk het dichtst bij de werkelijke waarde ligt.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_rate_is_derivative",
+          "statement": "Je kan uitleggen hoe de regel nieuw = oud + snelheid × dt samenhangt met de afgeleide uit de wiskundeles: de snelheid is de helling, en een stap volgt de raaklijn.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_dt_tradeoff",
+          "statement": "Je kan uitleggen waarom een kleinere tijdstap een nauwkeuriger resultaat geeft en wat dat kost.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "gekoppelde-grootheden",
+      "type": "goal",
+      "parentId": "tijdstappen",
+      "title": "Grootheden die elkaar beïnvloeden",
+      "description": "Je kan een model schrijven met meerdere grootheden die elkaar beïnvloeden, zoals snelheid en hoogte of gezonde en zieke mensen, alle veranderingen berekenen uit de oude toestand voor je iets aanpast, en het verloop van de grootheden samen tekenen.",
+      "order": 3000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "The state is now several numbers, and the change of one depends on another: the height changes with the speed while the speed changes with gravity and air resistance; sick people infect healthy ones; foxes eat rabbits.",
+        "For `predict_update_order`: The classic bug is to update one quantity and then use its new value to update the other in the same step. Give a two-quantity step in both orders with small numbers and ask for the state after one step; the correct version computes every change from the old state first and only then applies them.",
+        "For `write_coupled_step`: Write one step as 'all changes first, then all updates': `nieuw_ziek = besmetting * gezond * ziek * dt`, `genezen = herstel * ziek * dt`, then `gezond = gezond - nieuw_ziek` and so on. Give every rule of the model as a formula in the question. In a model where people only move between groups the total stays the same at every step; a total that drifts points to a change that was added to one group and not taken from the other.",
+        "For `write_falling_object`: A falling object has a speed that grows by 9.81 * dt per step and a height that drops by speed * dt; with air resistance the acceleration is 9.81 minus a given factor times the speed. Loop with a `while` until the height reaches 0 and return the time, or the lists for a graph.",
+        "For `write_plot_two_quantities`: The function records each quantity in its own list next to a shared list of times and returns the lists; the main script draws them in one figure with `label=` and `plt.legend()`. Quantities with very different sizes (speed and height) are clearer in two figures, one after the other.",
+        "For `reason_changes_from_old_state`: All changes of one step describe the same moment, so they must all be computed from the state at the start of the step; a value that was already updated belongs to the next moment. The symptom is a model whose result changes when two lines are swapped.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Alternate between science (a fall with air resistance, an epidemic with healthy, sick and recovered people, rabbits and foxes, two tanks connected by a pipe) and economics (stock and price that react to each other, two competing products that win customers from each other).",
+        "Python: goals 1 to 8. New in this subgoal: nothing in the language. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "write_coupled_step",
+          "statement": "Je kan één stap schrijven van een model met twee of meer grootheden, waarbij je eerst alle veranderingen berekent en dan pas de grootheden aanpast.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_update_order",
+          "statement": "Je kan voorspellen welk verschil het geeft als een grootheid in dezelfde stap al aangepast is voor ze gebruikt wordt om een andere te berekenen.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_falling_object",
+          "statement": "Je kan een val simuleren met een snelheid en een hoogte die per tijdstap veranderen, en de lus laten stoppen wanneer de grond bereikt is.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_two_quantities",
+          "statement": "Je kan het verloop van twee of meer grootheden tegenover de tijd in één figuur tekenen, met een legende.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_changes_from_old_state",
+          "statement": "Je kan uitleggen waarom alle veranderingen van een stap uit de oude toestand berekend moeten worden.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "oppervlakte-als-som",
+      "type": "goal",
+      "parentId": "tijdstappen",
+      "title": "Een oppervlakte als som van stukjes",
+      "description": "Je kan de oppervlakte onder een grafiek benaderen als een som van smalle rechthoeken of trapezia, die rechthoeken onder de kromme tekenen, uit een snelheid een afgelegde weg berekenen, en uitleggen hoe die som samenhangt met de bepaalde integraal uit de wiskundeles.",
+      "order": 4000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Present the area as the same accumulation as the earlier models: a car that drives at speed v for a short time dt covers v * dt, and the distance is the sum of those pieces. Each piece is a narrow rectangle under the graph of the speed, so the total distance is the area under that graph.",
+        "For `predict_rectangle_sum`: Trace a sum of two to four rectangles by hand for an easy function (f(x) = x or x² on [0, 2] with width 0.5 or 1), with the height taken at the left edge of each piece. For a rising function those rectangles stay under the graph, so the sum is too small; for a falling function it is too large.",
+        "For `write_rectangle_sum`: The function `oppervlakte(f, a, b, aantal)` takes the function as an argument: the width is `(b - a) / aantal` and piece i starts at `a + i * breedte`. Probe the loop over `range(aantal + 1)`, which adds one rectangle too many.",
+        "For `write_trapezium_sum`: A trapezium uses the average of the heights at both edges of a piece, `(f(links) + f(rechts)) / 2 * breedte`; give that formula in the question. For a straight line it is exact, and for a curve it is much closer than rectangles with the same number of pieces.",
+        "For `write_distance_from_speed`: With a speed given as a function of time, the distance is the sum of speed * dt over the trip; with a list of measured speeds at fixed intervals it is the sum of the list times the interval. Other quantities work the same way: a flow in litres per minute gives a volume, a power in watts gives energy, a revenue per day gives a total.",
+        "For `write_plot_rectangles`: Draw the rectangles under the curve with `plt.bar(linkerkanten, hoogtes, width=breedte, align=\"edge\")` — `width=` and `align=` are two new named arguments: every bar starts at its left edge and is one piece wide — and the function itself on top with `plt.plot`. With 4 pieces the gaps between bars and curve are plain to see, with 40 they are nearly gone.",
+        "For `reason_sum_is_integral`: The area under the graph of f between a and b is the definite integral from maths class, and the sum of rectangles is what that integral is the limit of as the pieces get narrower. Where an antiderivative is known the exact value can be compared with the sum (the area under x² from 0 to 3 is 9; 300 rectangles give 8.955); where none is known, the sum is the only way. The student explains the link and why more pieces come closer; they do not integrate by hand.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Use a speed that gives a distance, a flow that gives a volume, a power that gives energy, a revenue per day that gives a total, and plain functions such as x² on [0, 3]. A comparison with the exact value is welcome when that value is given in the question.",
+        "Python: goals 1 to 8. New in this subgoal: the named arguments `width=` and `align=\"edge\"` of `plt.bar`. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_rectangle_sum",
+          "statement": "Je kan voor een eenvoudige functie en enkele rechthoeken voorspellen welke som de benadering van de oppervlakte geeft.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_rectangle_sum",
+          "statement": "Je kan een functie schrijven die de oppervlakte onder de grafiek van f tussen a en b benadert met een gegeven aantal rechthoeken.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_trapezium_sum",
+          "statement": "Je kan de benadering verbeteren door per stukje het gemiddelde van de hoogte links en rechts te nemen, de trapeziumregel.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_distance_from_speed",
+          "statement": "Je kan uit een snelheid die in de tijd verandert de afgelegde weg berekenen als een som van snelheid maal tijdstap.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_rectangles",
+          "statement": "Je kan de rechthoeken van een benadering onder de kromme tekenen, samen met de grafiek van de functie.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_sum_is_integral",
+          "statement": "Je kan uitleggen hoe de som van smalle stukjes samenhangt met de bepaalde integraal uit de wiskundeles, en waarom meer stukjes een betere benadering geven.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

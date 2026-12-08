@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The time step</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>A cup of coffee doesn't cool down in jumps of a year or a minute: it cools all the time, and how fast depends on how warm it still is. To act that out you choose yourself how big a step is.</p>
+
+<h2>Rate times time step</h2>
+
+<pre><code>def cool_down(start, room, duration, dt):
+    temperature = start
+    steps = round(duration / dt)
+    for i in range(steps):
+        rate = -0.1 * (temperature - room)
+        temperature = temperature + rate * dt
+    return temperature
+
+print(round(cool_down(90, 20, 10, 1), 2))</code></pre>
+<p>Output:</p>
+<pre><code>44.41</code></pre>
+
+<p>The rule is now: new is old plus rate times dt. The <em>rate</em> says how fast the state changes per unit of time, here in degrees per minute: per minute the coffee loses a tenth of the difference with the room. The <em>time step</em> <code>dt</code> says how much time one step covers.</p>
+
+<p>The number of steps is the duration divided by dt, rounded to a whole number: 10 minutes with dt = 0.5 are 20 steps. Don't forget <code>* dt</code>: without it the model is only right for dt = 1.</p>
+
+<h2>A step follows the tangent line</h2>
+
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>A step follows the tangent line and ends up below the real curve</title>
+<text x="72.2" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0</text>
+<text x="334.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">5</text>
+<text x="595.8" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10</text>
+<text x="38" y="218.5" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">40</text>
+<text x="38" y="147.6" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">60</text>
+<text x="38" y="76.7" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">80</text>
+<line x1="46" y1="250.0" x2="622" y2="250.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="250" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<polyline points="72.2,37.3 76.8,39.4 81.3,41.6 85.9,43.7 90.5,45.8 95.1,47.9 99.7,50.0 104.3,52.0 108.8,54.1 113.4,56.1 118.0,58.1 122.6,60.0 127.2,62.0 131.7,64.0 136.3,65.9 140.9,67.8 145.5,69.7 150.1,71.6 154.7,73.4 159.2,75.3 163.8,77.1 168.4,78.9 173.0,80.7 177.6,82.5 182.1,84.3 186.7,86.0 191.3,87.8 195.9,89.5 200.5,91.2 205.1,92.9 209.6,94.6 214.2,96.2 218.8,97.9 223.4,99.5 228.0,101.1 232.5,102.7 237.1,104.3 241.7,105.9 246.3,107.5 250.9,109.0 255.5,110.6 260.0,112.1 264.6,113.6 269.2,115.1 273.8,116.6 278.4,118.1 282.9,119.5 287.5,121.0 292.1,122.4 296.7,123.8 301.3,125.2 305.9,126.6 310.4,128.0 315.0,129.4 319.6,130.7 324.2,132.1 328.8,133.4 333.3,134.7 337.9,136.0 342.5,137.4 347.1,138.6 351.7,139.9 356.3,141.2 360.8,142.4 365.4,143.7 370.0,144.9 374.6,146.2 379.2,147.4 383.7,148.6 388.3,149.8 392.9,150.9 397.5,152.1 402.1,153.3 406.7,154.4 411.2,155.6 415.8,156.7 420.4,157.8 425.0,158.9 429.6,160.0 434.1,161.1 438.7,162.2 443.3,163.3 447.9,164.3 452.5,165.4 457.1,166.5 461.6,167.5 466.2,168.5 470.8,169.5 475.4,170.5 480.0,171.5 484.5,172.5 489.1,173.5 493.7,174.5 498.3,175.5 502.9,176.4 507.5,177.4 512.0,178.3 516.6,179.2 521.2,180.2 525.8,181.1 530.4,182.0 534.9,182.9 539.5,183.8 544.1,184.7 548.7,185.6 553.3,186.4 557.9,187.3 562.4,188.1 567.0,189.0 571.6,189.8 576.2,190.7 580.8,191.5 585.3,192.3 589.9,193.1 594.5,193.9 599.1,194.7 603.7,195.5 608.3,196.3 612.8,197.1 617.4,197.8 622.0,198.6" fill="none" stroke="var(--syntax-fn)" stroke-width="2.5"/>
+<line x1="72.2" y1="37.3" x2="334.0" y2="161.4" stroke="var(--syntax-num)" stroke-width="2.5"/>
+<line x1="334.0" y1="250.0" x2="334.0" y2="134.9" stroke="var(--fg-faint)" stroke-width="1" stroke-dasharray="5 4"/>
+<circle cx="72.2" cy="37.3" r="5" fill="var(--fg)"/>
+<circle cx="334.0" cy="161.4" r="5.5" fill="var(--syntax-num)"/>
+<circle cx="334.0" cy="134.9" r="5.5" fill="var(--syntax-fn)"/>
+<text x="467.7" y="157.0" text-anchor="start" fill="var(--syntax-fn)" font-family="var(--font-sans)" font-size="13">real course</text>
+<text x="87.9" y="172.0" text-anchor="start" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="13">one step along the tangent line</text>
+<text x="344.0" y="128.9" text-anchor="start" fill="var(--syntax-fn)" font-family="var(--font-mono)" font-size="13">real: 62.5</text>
+<text x="344.0" y="173.4" text-anchor="start" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">model: 55</text>
+<text x="203.1" y="242.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="13">dt = 5</text>
+<text x="334.0" y="292.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">time (minutes)</text>
+</svg>
+
+<p>The rate is what math class calls the <em>derivative</em>: the slope of the graph at this moment. A step pretends that this slope stays the same for the whole step and so follows the tangent line, as the Newton step did. In reality the coffee cools more and more slowly: the curve bends away from the tangent line, and the longer the step, the further off you end up.</p>
+
+<p>A rule that gives the rate from the state is called a <em>differential equation</em>, and working through it in small steps like this is <em>Euler's method</em>. You don't have to differentiate anything for it: the model calculates with the rate itself.</p>
+
+<h2>A smaller step is more accurate</h2>
+
+<pre><code>print(round(cool_down(90, 20, 10, 1), 2))
+print(round(cool_down(90, 20, 10, 0.5), 2))
+print(round(cool_down(90, 20, 10, 0.1), 2))</code></pre>
+<p>Output:</p>
+<pre><code>44.41
+45.09
+45.62</code></pre>
+
+<p>The real temperature after 10 minutes is about 45.75 degrees. With a smaller time step you get closer to it, because the model adjusts the rate more often. With a big step the coffee cools too fast: the high rate of the start of the step is used for the whole step.</p>
+
+<p>That has a price. A time step that is ten times smaller takes ten times as many steps for the same duration. It is the same trade-off as with the number of points of a graph: fine enough to be right, no finer than needed.</p>
+
+<h2>Making the difference visible</h2>
+
+<pre><code>import matplotlib.pyplot as plt
+
+def course_cool_down(start, room, duration, dt):
+    temperature = start
+    time = 0
+    times = [time]
+    values = [temperature]
+    for i in range(round(duration / dt)):
+        rate = -0.1 * (temperature - room)
+        temperature = temperature + rate * dt
+        time = time + dt
+        times.append(time)
+        values.append(temperature)
+    return times, values
+
+t_coarse, v_coarse = course_cool_down(90, 20, 30, 5)
+t_fine, v_fine = course_cool_down(90, 20, 30, 0.1)
+print(len(t_coarse), len(t_fine))
+plt.plot(t_coarse, v_coarse, label="dt = 5")
+plt.plot(t_fine, v_fine, label="dt = 0.1")
+plt.xlabel("time (minutes)")
+plt.ylabel("temperature (degrees)")
+plt.legend()
+plt.show()</code></pre>
+<p>Output:</p>
+<pre><code>7 301</code></pre>
+
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>With a big time step the course lies below the one with a small time step</title>
+<line x1="46.0" y1="16" x2="46.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="46.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0</text>
+<line x1="142.0" y1="16" x2="142.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="142.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">5</text>
+<line x1="238.0" y1="16" x2="238.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="238.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">10</text>
+<line x1="334.0" y1="16" x2="334.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="334.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">15</text>
+<line x1="430.0" y1="16" x2="430.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="430.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">20</text>
+<line x1="526.0" y1="16" x2="526.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="526.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">25</text>
+<line x1="622.0" y1="16" x2="622.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="622.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">30</text>
+<line x1="46" y1="222.5" x2="622" y2="222.5" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="226.5" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">20</text>
+<line x1="46" y1="167.4" x2="622" y2="167.4" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="171.4" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">40</text>
+<line x1="46" y1="112.4" x2="622" y2="112.4" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="116.4" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">60</text>
+<line x1="46" y1="57.3" x2="622" y2="57.3" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="61.3" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">80</text>
+<line x1="46" y1="250.0" x2="622" y2="250.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="250" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46.0" y1="222.5" x2="622.0" y2="222.5" stroke="var(--fg-faint)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<polyline points="46.0,29.8 47.9,31.7 49.8,33.6 51.8,35.5 53.7,37.4 55.6,39.2 57.5,41.0 59.4,42.9 61.4,44.7 63.3,46.4 65.2,48.2 67.1,49.9 69.0,51.7 71.0,53.4 72.9,55.1 74.8,56.7 76.7,58.4 78.6,60.0 80.6,61.7 82.5,63.3 84.4,64.9 86.3,66.4 88.2,68.0 90.2,69.5 92.1,71.1 94.0,72.6 95.9,74.1 97.8,75.6 99.8,77.0 101.7,78.5 103.6,79.9 105.5,81.4 107.4,82.8 109.4,84.2 111.3,85.5 113.2,86.9 115.1,88.3 117.0,89.6 119.0,90.9 120.9,92.3 122.8,93.6 124.7,94.8 126.6,96.1 128.6,97.4 130.5,98.6 132.4,99.9 134.3,101.1 136.2,102.3 138.2,103.5 140.1,104.7 142.0,105.9 143.9,107.0 145.8,108.2 147.8,109.3 149.7,110.5 151.6,111.6 153.5,112.7 155.4,113.8 157.4,114.9 159.3,116.0 161.2,117.0 163.1,118.1 165.0,119.1 167.0,120.2 168.9,121.2 170.8,122.2 172.7,123.2 174.6,124.2 176.6,125.2 178.5,126.1 180.4,127.1 182.3,128.1 184.2,129.0 186.2,129.9 188.1,130.9 190.0,131.8 191.9,132.7 193.8,133.6 195.8,134.5 197.7,135.4 199.6,136.2 201.5,137.1 203.4,137.9 205.4,138.8 207.3,139.6 209.2,140.5 211.1,141.3 213.0,142.1 215.0,142.9 216.9,143.7 218.8,144.5 220.7,145.3 222.6,146.0 224.6,146.8 226.5,147.5 228.4,148.3 230.3,149.0 232.2,149.8 234.2,150.5 236.1,151.2 238.0,151.9 239.9,152.6 241.8,153.3 243.8,154.0 245.7,154.7 247.6,155.4 249.5,156.1 251.4,156.7 253.4,157.4 255.3,158.0 257.2,158.7 259.1,159.3 261.0,159.9 263.0,160.6 264.9,161.2 266.8,161.8 268.7,162.4 270.6,163.0 272.6,163.6 274.5,164.2 276.4,164.8 278.3,165.4 280.2,165.9 282.2,166.5 284.1,167.1 286.0,167.6 287.9,168.2 289.8,168.7 291.8,169.2 293.7,169.8 295.6,170.3 297.5,170.8 299.4,171.3 301.4,171.8 303.3,172.4 305.2,172.9 307.1,173.3 309.0,173.8 311.0,174.3 312.9,174.8 314.8,175.3 316.7,175.8 318.6,176.2 320.6,176.7 322.5,177.1 324.4,177.6 326.3,178.0 328.2,178.5 330.2,178.9 332.1,179.4 334.0,179.8 335.9,180.2 337.8,180.6 339.8,181.1 341.7,181.5 343.6,181.9 345.5,182.3 347.4,182.7 349.4,183.1 351.3,183.5 353.2,183.9 355.1,184.3 357.0,184.6 359.0,185.0 360.9,185.4 362.8,185.8 364.7,186.1 366.6,186.5 368.6,186.9 370.5,187.2 372.4,187.6 374.3,187.9 376.2,188.3 378.2,188.6 380.1,188.9 382.0,189.3 383.9,189.6 385.8,189.9 387.8,190.3 389.7,190.6 391.6,190.9 393.5,191.2 395.4,191.5 397.4,191.8 399.3,192.1 401.2,192.5 403.1,192.8 405.0,193.0 407.0,193.3 408.9,193.6 410.8,193.9 412.7,194.2 414.6,194.5 416.6,194.8 418.5,195.0 420.4,195.3 422.3,195.6 424.2,195.9 426.2,196.1 428.1,196.4 430.0,196.7 431.9,196.9 433.8,197.2 435.8,197.4 437.7,197.7 439.6,197.9 441.5,198.2 443.4,198.4 445.4,198.6 447.3,198.9 449.2,199.1 451.1,199.4 453.0,199.6 455.0,199.8 456.9,200.0 458.8,200.3 460.7,200.5 462.6,200.7 464.6,200.9 466.5,201.1 468.4,201.4 470.3,201.6 472.2,201.8 474.2,202.0 476.1,202.2 478.0,202.4 479.9,202.6 481.8,202.8 483.8,203.0 485.7,203.2 487.6,203.4 489.5,203.6 491.4,203.8 493.4,203.9 495.3,204.1 497.2,204.3 499.1,204.5 501.0,204.7 503.0,204.8 504.9,205.0 506.8,205.2 508.7,205.4 510.6,205.5 512.6,205.7 514.5,205.9 516.4,206.0 518.3,206.2 520.2,206.4 522.2,206.5 524.1,206.7 526.0,206.9 527.9,207.0 529.8,207.2 531.8,207.3 533.7,207.5 535.6,207.6 537.5,207.8 539.4,207.9 541.4,208.1 543.3,208.2 545.2,208.3 547.1,208.5 549.0,208.6 551.0,208.8 552.9,208.9 554.8,209.0 556.7,209.2 558.6,209.3 560.6,209.4 562.5,209.6 564.4,209.7 566.3,209.8 568.2,209.9 570.2,210.1 572.1,210.2 574.0,210.3 575.9,210.4 577.8,210.6 579.8,210.7 581.7,210.8 583.6,210.9 585.5,211.0 587.4,211.1 589.4,211.3 591.3,211.4 593.2,211.5 595.1,211.6 597.0,211.7 599.0,211.8 600.9,211.9 602.8,212.0 604.7,212.1 606.6,212.2 608.6,212.3 610.5,212.4 612.4,212.5 614.3,212.6 616.2,212.7 618.2,212.8 620.1,212.9 622.0,213.0" fill="none" stroke="var(--syntax-fn)" stroke-width="2.5"/>
+<polyline points="46.0,29.8 142.0,126.1 238.0,174.3 334.0,198.4 430.0,210.4 526.0,216.4 622.0,219.5" fill="none" stroke="var(--syntax-num)" stroke-width="2"/>
+<circle cx="46.0" cy="29.8" r="4" fill="var(--syntax-num)"/>
+<circle cx="142.0" cy="126.1" r="4" fill="var(--syntax-num)"/>
+<circle cx="238.0" cy="174.3" r="4" fill="var(--syntax-num)"/>
+<circle cx="334.0" cy="198.4" r="4" fill="var(--syntax-num)"/>
+<circle cx="430.0" cy="210.4" r="4" fill="var(--syntax-num)"/>
+<circle cx="526.0" cy="216.4" r="4" fill="var(--syntax-num)"/>
+<circle cx="622.0" cy="219.5" r="4" fill="var(--syntax-num)"/>
+<text x="211.6" y="128.2" text-anchor="start" fill="var(--syntax-fn)" font-family="var(--font-mono)" font-size="13">dt = 0.1</text>
+<text x="132.0" y="140.1" text-anchor="end" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">dt = 5</text>
+<text x="56.0" y="239.5" text-anchor="start" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="13">room temperature</text>
+<text x="334.0" y="292.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">time (minutes)</text>
+<text x="56.0" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">temperature (degrees)</text>
+</svg>
+
+<p>Next to the temperature the function also keeps the time and gives back two lists of equal length; the main script unpacks them and draws. That way the horizontal axis shows real time, not the step number, and you can put two courses with a different time step in one figure.</p>
+
+<p>The line with dt = 5 consists of six straight pieces and lies below the fine line the whole time. Both end up at room temperature, but along the way the coarse one is up to eight degrees wrong.</p>
+
+<div class="callout warn"><p>Work out the number of steps and use <code>range</code>. A loop <code>while time &lt; duration</code> with decimal numbers sometimes takes one step too many, because adding 0.1 ten times doesn't give exactly 1.</p></div>
+
+<p>With a rate and a time step you work through any change, even when no formula exists for it.</p>
+</body>
+</html>

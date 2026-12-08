@@ -122,3 +122,16 @@ Je kan een vergelijking waarvoor geen formule bestaat numeriek oplossen: kommage
   - LOs: `predict_heron_step`, `write_improve_until_stable`, `write_numeric_slope`, `write_newton_step`, `reason_newton_can_fail`, `reason_bisection_vs_newton`
 - **Van probleem naar nulpunt** (`probleem-als-nulpunt`)
   - LOs: `decompose_equation_problem`, `write_find_interval`, `write_solve_problem`, `write_plot_solution`, `choose_solution_check`, `reason_which_zero_is_found`
+
+### 9. De wereld in tijdstappen (`tijdstappen`)
+
+Je kan een situatie die in de tijd verandert nabootsen met een model: een toestand en een regel die zegt hoe ze per tijdstap verandert. Daarmee simuleer je groei en afname, kies je een geschikte tijdstap, laat je grootheden elkaar beïnvloeden zoals bij een val of een epidemie, en bereken je een oppervlakte als som van kleine stukjes. Je maakt elk verloop zichtbaar met een grafiek en legt het verband met de wiskundeles: de snelheid van verandering is de afgeleide, de som van stukjes benadert de integraal.
+
+- **Een toestand die stap voor stap verandert** (`toestand-en-verandering`)
+  - LOs: `predict_state_after_steps`, `write_step_loop`, `write_percentage_change`, `predict_loop_matches_formula`, `write_steps_until_threshold`, `write_plot_history`
+- **De tijdstap** (`tijdstap`)
+  - LOs: `write_rate_times_dt`, `write_plot_against_time`, `write_plot_compare_dt`, `predict_smaller_dt_result`, `reason_rate_is_derivative`, `reason_dt_tradeoff`
+- **Grootheden die elkaar beïnvloeden** (`gekoppelde-grootheden`)
+  - LOs: `write_coupled_step`, `predict_update_order`, `write_falling_object`, `write_plot_two_quantities`, `reason_changes_from_old_state`
+- **Een oppervlakte als som van stukjes** (`oppervlakte-als-som`)
+  - LOs: `predict_rectangle_sum`, `write_rectangle_sum`, `write_trapezium_sum`, `write_distance_from_speed`, `write_plot_rectangles`, `reason_sum_is_integral`

@@ -248,6 +248,38 @@ Pythons eigen namen (`t.pencolor`). De leerling wordt aangesproken met
 | invullen (een waarde in het model) | fill in |
 | vierkantswortel, wortel | square root |
 
+## Tijdstappen en modellen
+
+| Nederlands | Engels |
+|---|---|
+| model | model |
+| nabootsen | act out |
+| toestand | state |
+| regel (van een model) | rule |
+| verandering | change |
+| verloop | course |
+| drempel | threshold |
+| groei, afname | growth, decrease |
+| storting, rente, saldo, schuld | deposit, interest, balance, debt |
+| snelheid (van verandering) | rate |
+| snelheid (van een voorwerp) | speed |
+| tijdstap, duur | time step, duration |
+| grof / fijn | coarse / fine |
+| afgeleide, raaklijn | derivative, tangent line |
+| differentiaalvergelijking, methode van Euler | differential equation, Euler's method |
+| grootheid, grootheden | quantity, quantities |
+| beïnvloeden | influence |
+| aanpassen (een grootheid in een stap) | update |
+| gezond, ziek, hersteld | healthy, sick, recovered |
+| besmetten, genezen | infect, recover |
+| versnelling, luchtweerstand, zwaartekracht | acceleration, air resistance, gravity |
+| oppervlakte | area |
+| rechthoek, trapezium, trapeziumregel | rectangle, trapezium, trapezium rule |
+| stukje (van een som) | piece |
+| bepaalde integraal, primitieve | definite integral, antiderivative |
+| afgelegde weg | distance covered |
+| debiet, vermogen, omzet | flow, power, revenue |
+
 ## Namen in de code
 
 Nederlandse variabelenamen, strings en commentaar in de voorbeelden zijn mee
@@ -302,6 +334,14 @@ Dries) blijven.
 | `wortel(a, tolerantie)`, `oud`, `nieuw` | `square_root(a, tolerance)`, `old`, `new` | `helling(f, x)` | `slope(f, x)` |
 | `oplossing`, `stappen` | `solution`, `steps` | `temperatuur(t)` | `temperature(t)` |
 | `zoek_interval`, `links`, `rechts` | `find_interval`, `left`, `right` | `tijden`, `waarden` | `times`, `values` |
+| `spaarplan(start, rente, storting, jaren)` | `savings_plan(start, interest, deposit, years)` | `groei(start, percentage, stappen)` | `growth(start, percentage, steps)` |
+| `jaren_tot_verdubbeling` | `years_until_doubled` | `verloop`, `verloop_vast`, `verloop_procent` | `course`, `course_fixed`, `course_percent` |
+| `afkoelen(start, kamer, duur, dt)` | `cool_down(start, room, duration, dt)` | `snelheid` (van verandering) | `rate` |
+| `verloop_afkoelen`, `t_grof`, `w_grof`, `t_fijn`, `w_fijn` | `course_cool_down`, `t_coarse`, `v_coarse`, `t_fine`, `v_fine` | `tijd` | `time` |
+| `gezond`, `ziek`, `hersteld`, `g`, `z`, `h` | `healthy`, `sick`, `recovered`, `h`, `s`, `r` | `nieuw_ziek`, `genezen` | `newly_sick`, `recovering` |
+| `epidemie(gezond, ziek, besmetting, herstel, dagen, dt)` | `epidemic(healthy, sick, infection, recovery, days, dt)` | `valtijd(hoogte, weerstand, dt)` | `fall_time(height, resistance, dt)` |
+| `versnelling`, `daling`, `snelheid` (van een voorwerp) | `acceleration`, `drop`, `speed` | `oppervlakte(f, a, b, aantal)` | `area(f, a, b, count)` |
+| `breedte`, `som` (van stukjes) | `width`, `total` | `linkerkanten` | `left_edges` |
 | `kaart`, `stapel` | `card`, `deck` | `"regen"`, `"droog"` | `"rain"`, `"dry"` |
 
 Zo wordt `rooster[r][k]` in de Engelse les en doeltekst `grid[r][c]`.
