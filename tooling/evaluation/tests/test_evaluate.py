@@ -931,6 +931,31 @@ class TimetableDraftTest(_CommandTest):
         self.assertIn("oefeningen deze periode: 5 onder toezicht, 1 thuis.", md)
         self.assertIn("weegt ×1,25, een oefening thuis ×1,0", md)
 
+    def test_a_class_without_lesson_hours_counts_every_oefening_as_lesson(self):
+        # #365: the middenjury's class has no lessons, and the teacher ticked
+        # that all its oefeningen count as work in the lesson — also the one
+        # that evening, and the ones from before the tick.
+        self.cosmos.classes = lambda: {"classes": [{"name": KLAS_LES, "lessons": [], "alwaysLesson": True}]}
+        md_path, json_path, _ = self.draft(KLAS_LES)
+        c = self.student(json.loads(json_path.read_text(encoding="utf-8")), "u-tom")["computed"]
+        self.assertEqual((c["supervisedTurns"], c["homeTurns"]), (6, 0))
+        # Weighed ×1.25 like the lesson: the core goal counts.
+        self.assertEqual(c["coreCounted"], 1)
+        md = md_path.read_text(encoding="utf-8")
+        # Not "in the lesson" for work done at home: the line says what the
+        # class is, as the Reports pane does.
+        self.assertIn("oefeningen deze periode: 6 (klas zonder lesuren: alles telt als les).", md)
+        self.assertNotIn("onder toezicht, 0 thuis", md)
+        self.assertIn(f"**{KLAS_LES} is een klas zonder lesuren** (#365)", md)
+
+    def test_the_flag_outweighs_the_stored_lessons(self):
+        # Ticked on a class that still has its lessons stored: they no
+        # longer count, every oefening is lesson.
+        self.cosmos.classes = lambda: {"classes": [{**LES_CLASSES["classes"][0], "alwaysLesson": True}]}
+        _, json_path, _ = self.draft(KLAS_LES)
+        c = self.student(json.loads(json_path.read_text(encoding="utf-8")), "u-tom")["computed"]
+        self.assertEqual((c["supervisedTurns"], c["homeTurns"]), (6, 0))
+
     def test_what_if_replays_as_the_draft_does(self):
         self.cosmos.classes = lambda: LES_CLASSES
         stdout = self.run_cli("what-if", "--klas", KLAS_LES, "--leerling", "Tom", "--tel", "recall_a1")
@@ -1031,6 +1056,27 @@ class LessonTimeTest(unittest.TestCase):
         self.assertEqual(rules.lessons_of(doc, ""), [])
         self.assertEqual(rules.lessons_of(None, "6EWI"), [])
 
+    def test_the_flag_of_a_class_without_lesson_hours_is_read_as_the_app_reads_it(self):
+        # #365: `alwaysLesson: true` on the first entry of the name, exactly
+        # `true` (`SchoolClass.fromMap`).
+        doc = {
+            "classes": [
+                {"name": " MJ ", "alwaysLesson": True},
+                {"name": "MJ", "alwaysLesson": False},  # a second entry: not read
+                {"name": "6EWI", "alwaysLesson": "true"},  # not a bool
+                {"name": "6WEWI", "alwaysLesson": 1},
+                {"name": "5A"},
+            ]
+        }
+        self.assertTrue(rules.always_lesson(doc, "MJ"))
+        self.assertFalse(rules.always_lesson(doc, "mj"))  # the name is the key, exactly
+        self.assertFalse(rules.always_lesson(doc, "6EWI"))
+        self.assertFalse(rules.always_lesson(doc, "6WEWI"))
+        self.assertFalse(rules.always_lesson(doc, "5A"))
+        self.assertFalse(rules.always_lesson(doc, "7B"))
+        self.assertFalse(rules.always_lesson(doc, ""))
+        self.assertFalse(rules.always_lesson(None, "MJ"))
+
 
 class SupervisedWeightTest(unittest.TestCase):
     """#219: a supervised oefening weighs ×1.25 in the replay, as in the app
@@ -1071,6 +1117,17 @@ class SupervisedWeightTest(unittest.TestCase):
         self.assertAlmostEqual(self.alpha([moved], supervised=by_timetable), 3.5)
         # The default is the record: what the app weighed.
         self.assertAlmostEqual(self.alpha([in_lesson]), 3.0)
+
+    def test_a_class_without_lesson_hours_makes_every_turn_supervised(self):
+        # #365: the evening, another day, a lesson that is not there — all
+        # lesson for a class whose oefeningen all count as lesson.
+        always = rules.by_timetable([], always=True)
+        for at in ("2026-10-06T09:00:00Z", "2026-10-06T18:00:00Z", "2026-10-10T21:30:00Z"):
+            self.assertAlmostEqual(self.alpha([self.one(at)], supervised=always), 3.5, msg=at)
+        doc = {"classes": [{"name": "MJ", "alwaysLesson": True}, {"name": "6EWI", "lessons": []}]}
+        self.assertAlmostEqual(self.alpha([self.one("2026-10-06T18:00:00Z")], supervised=rules.supervision_of(doc, "MJ")), 3.5)
+        # Without the flag a class without lessons stays home, as before.
+        self.assertAlmostEqual(self.alpha([self.one("2026-10-06T18:00:00Z")], supervised=rules.supervision_of(doc, "6EWI")), 3.0)
 
     def test_the_tally_follows_the_same_rule(self):
         turns = [
@@ -2833,6 +2890,14 @@ class ReplayBeliefsTest(_CommandTest):
         self.assertEqual((self.cosmos.upserts, self.backups()), ([], []))
 
         self.run_cli("replay-beliefs", "--klas", KLAS_REPLAY, "--apply", "--force")
+        self.assertEqual(len(self.written()), 3)
+
+    def test_a_class_without_lesson_hours_has_no_lesson_time_to_wait_out(self):
+        # #365: the flag makes every oefening lesson for the weight, not every
+        # moment a lesson to stay away from; the stored lessons still say
+        # when the class is in a classroom.
+        self.cosmos.classes = lambda: {"classes": [{"name": KLAS_REPLAY, "lessons": [], "alwaysLesson": True}]}
+        self.run_cli("replay-beliefs", "--klas", KLAS_REPLAY, "--apply")
         self.assertEqual(len(self.written()), 3)
 
     def test_it_refuses_while_a_student_works(self):

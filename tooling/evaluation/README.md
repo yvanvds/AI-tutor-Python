@@ -85,7 +85,7 @@ tellingen, en pas na een "go" `apply`.
 | | |
 |---|---|
 | `cosmos.py` | REST-client: query met continuation, read, upsert met etag, create zonder overschrijven, delete met etag (ook gebruikt door `tooling/translations`, `tooling/question_bank` en `tooling/xp`); de inhoud van de oefeningen van een leerling (`turn_contents`, #228); de balk per doel (`progress`, #352) |
-| `rules.py` | de regel: replay van `turn_history`, stempel, hoogste niveau, M en P; toezicht uit de lestijd van de klas (`by_timetable`); oefeningen die niet meetellen (`is_excluded`, #342); de signalen die mee op het voorstel gaan; het punt met doelen meegeteld (`score_counting`) |
+| `rules.py` | de regel: replay van `turn_history`, stempel, hoogste niveau, M en P; toezicht uit de lestijd van de klas (`by_timetable`), of uit het vinkje van een klas zonder lesuren (`always_lesson`, #365); oefeningen die niet meetellen (`is_excluded`, #342); de signalen die mee op het voorstel gaan; het punt met doelen meegeteld (`score_counting`) |
 | `diagnostics.py` | tijdlijn, afwezigheid, bijna-lijst met herkomst en laatste vragen, profiel, fossielen, weggegooide signalen, oefeningen die niet telden voor hun leerdoel, oefeningen met geblokkeerd plakken van buiten de app (#334; een record zonder de velden is onbekend, nooit 0), het verloop van een dag (`trace`, #228) |
 | `evaluate.py` | de acht commando's; rendert concept, sidecar en `trace` |
 | `tests/` | de commando's tegen een nep-Cosmos met verzonnen leerlingen: `python -m unittest discover -s tooling/evaluation/tests` |
@@ -365,6 +365,20 @@ les sindsdien verschoof. Zo zijn de weging en de telling op het voorstel
 hetzelfde over het hele jaar, zonder `turn_history` te herschrijven. M en P
 kunnen bewegen: een antwoord in de les weegt zwaarder, in beide
 richtingen.
+
+Een klas zonder lesuren kan sinds #365 alles als les laten tellen:
+`alwaysLesson: true` op haar entry in het doc (het vinkje op de tab
+Klassen, de klas van de middenjury). Dan is elke oefening onder toezicht,
+ook die van vóór het vinkje, en tellen haar opgeslagen lessen niet meer
+(`rules.always_lesson`; `rules.supervision_of` geeft `draft` en `what-if`
+de regel met de lessen en de vlag samen). Het concept zegt dan bovenaan
+dat het een klas zonder lesuren is, en de lijn *Mee op het voorstel* telt
+de oefeningen deze periode zonder 'onder toezicht' en 'thuis', zoals de
+app. Het weigeren van `replay-beliefs --apply` in de lestijd leest de
+opgeslagen lessen, niet de vlag: een klas zonder lesuren heeft geen uur
+om af te wachten, en een leerling die net werkt, houdt het nog altijd
+tegen. `replay-beliefs` en `validate` herspelen zelf met de bewaarde
+herkomst, zoals de app de documenten schreef.
 
 De Belgische tijd komt uit de standaardbibliotheek
 (`rules.belgian_time`): UTC+1, en UTC+2 van de laatste zondag van maart tot
