@@ -1674,6 +1674,11 @@ class TutorService extends Notifier<TutorState> {
     //   2. depth boundary (default 1, 2 with allowChains).
     //   3. target LO not stuck.
     //   4. subgoal didn't just advance (caller already checked).
+    //   7. the answer was not right (#372): a follow-up after a right one
+    //      could only cost — its signals are capped at weak (§6.2) — so
+    //      none comes, whatever the grader emitted. In every mode, a
+    //      follow-up in a chain (§6.4) included.
+    if (outcome.overallQuality == AnswerQuality.correct) return false;
     final activeChild = ref.read(goalSelectionProvider).activeChildGoal;
     if (activeChild == null) return false;
 

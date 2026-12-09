@@ -610,37 +610,42 @@ void main() {
     connector.scripts.add(_reply(_mcq()));
     await tutor().requestExercise();
 
+    // A follow-up comes only after an answer that is not right (#372): the
+    // pick is wrong, so the question stays out of the bank (2.7).
     connector.scripts.add(
       _reply(
         McqFeedback(
           type: 'mcq_feedback',
-          quality: AnswerQuality.correct,
-          prompt: 'Juist.',
+          quality: AnswerQuality.wrong,
+          prompt: 'Nee, print rekent eerst.',
           followUp: const FollowUp(question: 'En print("1" + "1")?'),
         ),
       ),
     );
-    await tutor().submitMcqAnswer('2');
+    await tutor().submitMcqAnswer('11');
     expect(tutor().state, TutorState.idle);
 
     connector.scripts
-      ..add(_reply(_socraticGrade('Nee, dat wordt 11.')))
+      ..add(
+        _reply(
+          _socraticGrade('Ja, dat wordt 11.', quality: AnswerQuality.correct),
+        ),
+      )
       // The follow-up's grade may ask for the next exercise.
       ..add(_reply(_socratic('Wat doet str()?')));
-    await tutor().handleStudentMessage('Ook 2.');
+    await tutor().handleStudentMessage('11.');
     await bank.idle;
 
     expect(history.records, hasLength(2));
     final first = history.records[0];
     final followUp = history.records[1];
+    expect(first.questionId, 's1_${BankQuestion.contentHashOf(_mcq())}');
     expect(followUp.isFollowUp, isTrue);
     expect(followUp.questionId, isNull);
 
-    final asked = BankQuestion.tryFromCosmos(store[first.questionId!]!)!;
-    expect(asked.prompt, 'Wat drukt print(1 + 1) af?');
-    expect(asked.answeredCount, 1);
-    expect(asked.correctCount, 1);
-    expect(store.docs, hasLength(1));
+    // Counted on the question, the follow-up's right grade would have put
+    // it in the bank as a question answered right.
+    expect(store.docs, isEmpty);
   });
 
   test('a warm-up question goes into the bank of the older subgoal it is '

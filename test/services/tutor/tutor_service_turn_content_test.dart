@@ -436,17 +436,18 @@ void main() {
     connector.scripts.add(_reply(_mcq()));
     await tutor().requestExercise();
 
+    // A wrong pick: a right one gets no follow-up (#372).
     connector.scripts.add(
       _reply(
         McqFeedback(
           type: 'mcq_feedback',
-          quality: AnswerQuality.correct,
-          prompt: 'Juist.',
+          quality: AnswerQuality.wrong,
+          prompt: 'Nee: print rekent eerst.',
           followUp: const FollowUp(question: 'En print("1" + "1")?'),
         ),
       ),
     );
-    await tutor().submitMcqAnswer('2');
+    await tutor().submitMcqAnswer('11');
     connector.scripts.add(_reply(Hint(type: 'hint', prompt: 'Tekst.')));
     await tutor().requestHint('print("1" + "1")');
 
@@ -467,7 +468,7 @@ void main() {
     expect(history.records, hasLength(2));
     final first = store[history.records[0].id]!;
     final followUp = store[history.records[1].id]!;
-    expect(first['answer'], {'picked': '2'});
+    expect(first['answer'], {'picked': '11'});
     expect(first['hintCount'], 0);
     expect(followUp['isFollowUp'], isTrue);
     expect(followUp['question'], {'text': 'En print("1" + "1")?'});

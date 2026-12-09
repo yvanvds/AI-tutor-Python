@@ -2256,7 +2256,11 @@ it was full. It goes up for a reason, and the popup names it:
   follow-up gave the reason of the question itself: in the lesson of
   2026-12-02 a student whose number went back up after a right answer
   and a small mistake in its follow-up read "after an answer that was not
-  right" as his right answer no longer counting;
+  right" as his right answer no longer counting. Since #372 a right
+  answer gets no follow-up (6.3, condition 7), and both ways to count as
+  right end in a `correct` grade, so in the app the added line no longer
+  comes up; the conductor keeps the rule for a follow-up it is handed
+  after one, as the gate is the TutorService's;
 - **another question**: a negative on the LO from a question about
   another one (2.4), a warm-up review or a recheck included;
 - **a lower level**: the student's calibration went down (5.2), or a
@@ -2564,6 +2568,14 @@ Skipping these costs real pedagogical value. A regular probe after
 "correct" wastes the student's loaded context; a regular probe after
 "wrong" replaces a teaching moment with feedback text.
 
+**Not after a right answer (#372).** The first example is where the
+design began, and it did not hold up. A follow-up after a right answer
+can only cost (6.3, condition 7), and in practice it mostly asked the
+student to work out one more call, or to repeat what the feedback had
+just said. Since #372 a follow-up comes only after an answer that is not
+right — `partial` or `wrong` — and every grader is told what one may ask
+(LLM_CONTRACT "The follow-up directive").
+
 ### 6.2 Belief impact of follow-up answers
 
 Follow-up answers may produce belief evidence — but at reduced
@@ -2610,11 +2622,12 @@ in a chain too (6.4): a partial or wrong first follow-up leaves the
 second one to finish it; a right one spends it. No cap per LO. Nothing
 else about the follow-up changes: it weighs 0.5, forgets first (3.4)
 with the mastery guard, moves no ratchet, and is no own question itself
-(`ownQuestions` does not move). A follow-up after a `correct` or `wrong`
-own question counts for neither count, as before. The conductor holds
-the own question of the chain under way (`_partialOwnQuestion`); any
-answer that is no follow-up starts a new chain, and the credit is
-logged (`conductor.follow_up_counted`).
+(`ownQuestions` does not move). A follow-up after a `wrong` own question
+counts for neither count, as before; after a `correct` one none comes
+(6.3, condition 7). The conductor holds the own question of the chain
+under way (`_partialOwnQuestion`); any answer that is no follow-up
+starts a new chain, and the credit is logged
+(`conductor.follow_up_counted`).
 
 Why: a follow-up after "partial" is there to let the student finish the
 answer, yet it could never bring an LO its stamp, while a wrong one could
@@ -2658,6 +2671,31 @@ A follow-up presents when **all** of the following hold:
    (2.7).** Its grade is the answer key's, the same for every student who
    picks the same option; a grader's follow-up on the one call that
    fetched a feedback text is dropped.
+7. **The answer was not right (#372).** After an answer graded
+   `correct` no follow-up comes, whatever the grader emitted: in every
+   mode (code to write or complete, `explain_code`, socratic, a fresh
+   multiple-choice pick), and for a follow-up in a chain (6.4) too.
+   After `partial` or `wrong` nothing changes, and a right follow-up
+   after `partial` still finishes its own question (6.2, #326).
+
+   A follow-up after a right answer can only cost. Its signals are
+   capped at weak (6.2), so a right answer to it adds almost nothing,
+   while a wrong one lowers the belief — back to where it stood before
+   the right answer, which is what #361 had to explain in the bar. And it
+   rarely took the student further: in a teacher test session on
+   2026-12-08, 16 of 85 right answers still got a follow-up, nearly all
+   asking to work out one more call or to repeat what the feedback had
+   just said; three of them, answered not quite right, cost a negative
+   signal. In class since 2026-11-01, 15.7% of the right answers of
+   6EWI (83 of 530) and 19.1% of 6WEWI (228 of 1192) got one, 42 of those
+   with a negative signal. The grader alone decided: the conditions above
+   checked depth, chains and a stuck LO, not the grade, and the grader
+   docs named "correct but shallow" as a reason. Since #372 the grader is
+   told to add none after a right answer (`followUpDirective`,
+   LLM_CONTRACT "The follow-up directive"); this condition holds whatever
+   it emits. The teacher's decision of 2026-12-03 (#361) to let a
+   follow-up after a right answer set the number back is moot with it:
+   that follow-up no longer comes.
 
 If any condition fails, the follow-up is suppressed and the
 conductor moves directly to the next regular probe via section 2.
@@ -2733,12 +2771,14 @@ on_followup_answered(followup_answer):
     return pick_next_question()
 
 follow_up_allowed():
-    return previous_turn_was_not_followup
+    return answer.overallQuality != correct      # 6.3 condition 7, #372
+       and previous_turn_was_not_followup
        and current_lo not in stuck_los
        and not subgoal_just_advanced
 
 follow_up_allowed_in_chain():
-    return current_subgoal.allowChains
+    return followup_answer.overallQuality != correct
+       and current_subgoal.allowChains
        and chain_depth < 2
        and current_lo not in stuck_los
        and not subgoal_just_advanced
@@ -2790,7 +2830,11 @@ Part 3 carries a `followUp` field on the grader response:
 `followUp` is optional / nullable. Present when the grader judges
 the previous answer would benefit from extension; absent otherwise.
 The `rationale` field is for debugging and teacher visibility, not
-shown to the student.
+shown to the student. Every grading call carries the follow-up
+directive (#372, `followUpDirective`, LLM_CONTRACT "The follow-up
+directive"): no follow-up after a right answer, and one never asks for
+what the feedback just said, nor only to work out one more call — it
+asks the student to take the next step themselves.
 
 When present, the conductor shows the question text to the student
 verbatim — provided the conditions in 6.3 (or 6.4 for chained

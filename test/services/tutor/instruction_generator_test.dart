@@ -448,6 +448,103 @@ void main() {
     });
   });
 
+  // #372 — a follow-up after a right answer could only cost, and the ones
+  // that came mostly asked to work out one more call or to repeat what the
+  // feedback had just said: every grader that can ask one is told what it
+  // may ask, whatever the teacher's grader docs say.
+  group('follow-up directive (#372)', () {
+    /// A teacher's grader doc that asks for a follow-up after a right but
+    /// shallow answer, for every grading call — the directive holds
+    /// whatever it says.
+    const teacherBody = 'Juist maar oppervlakkig: stel een vervolgvraag.';
+
+    Future<String> generate(ChatRequestType type) =>
+        InstructionGenerator().generateInstructions(
+          type,
+          goalSelection: GoalSelectionState(
+            selectedRoot: root(),
+            selectedChild: subgoal(),
+          ),
+          cachedInstructions: [
+            for (final type in ChatRequestType.values)
+              makeInstruction(type.name, {'main': teacherBody}),
+          ],
+          fetchInstructions: () async => const [],
+          fetchRootGoals: () async => const [],
+          languageCode: 'nl',
+        );
+
+    test('every grading call whose reply can carry a followUp gets it, after '
+        'the teacher\'s body and before the language directive', () async {
+      expect(followUpGradingTypes, {
+        ChatRequestType.submitCode,
+        ChatRequestType.mcqAnswer,
+        ChatRequestType.explainAnswer,
+        ChatRequestType.socraticFeedback,
+        ChatRequestType.followUpAnswer,
+      });
+      for (final type in followUpGradingTypes) {
+        final out = await generate(type);
+        expect(out, contains(followUpDirective), reason: type.name);
+        final at = out.indexOf('FOLLOW-UP — STRICT.');
+        expect(at, greaterThan(out.indexOf(teacherBody)), reason: type.name);
+        expect(at, lessThan(out.indexOf('OUTPUT LANGUAGE')), reason: type.name);
+      }
+    });
+
+    test('the grader of a pick gets it next to the answer-key directive, '
+        'which keeps its own rule for a wrong pick', () async {
+      final out = await generate(ChatRequestType.mcqAnswer);
+      expect(out, contains(answerKeyDirective));
+      expect(
+        out.indexOf('FOLLOW-UP — STRICT.'),
+        greaterThan(out.indexOf('WRONG PICK — STRICT.')),
+      );
+    });
+
+    test('no other request type gets it: asking a question, a hint, a '
+        'question about the page or a report is no grade', () async {
+      for (final type in ChatRequestType.values) {
+        if (followUpGradingTypes.contains(type)) continue;
+        final out = await generate(type);
+        expect(out, isNot(contains('FOLLOW-UP — STRICT.')), reason: type.name);
+      }
+    });
+
+    test('it says: no follow-up after a right answer, and the grade never '
+        'lowered for one; never what the feedback just said, never only one '
+        'more call — the next step, taken by the student', () {
+      expect(
+        followUpDirective,
+        contains(
+          'After a right answer (`overallQuality` is `correct`), add no '
+          '`followUp`',
+        ),
+      );
+      expect(
+        followUpDirective,
+        contains('Never lower it to make room for a follow-up'),
+      );
+      expect(
+        followUpDirective,
+        contains('never asks for what your feedback just said'),
+      );
+      expect(followUpDirective, contains('never only asks to repeat or apply'));
+      expect(
+        followUpDirective,
+        contains('never only asks to work out one more call or expression'),
+      );
+      expect(
+        followUpDirective,
+        contains('asks the student to take the next step themselves'),
+      );
+      expect(
+        followUpDirective,
+        contains('When there is no such step, add no `followUp`'),
+      );
+    });
+  });
+
   // #271 — the chat stays open while a quiz is open: a question, a question
   // about the page or a hint asked then must not give the quiz's answer
   // away, whatever the teacher's docs say.

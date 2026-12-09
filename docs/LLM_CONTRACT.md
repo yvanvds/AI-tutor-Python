@@ -211,7 +211,8 @@ teacher-authored bodies and before the output-language directive:
   reaches the next student under other letters. "Right" is what the grader
   finds right — with a wrong key, what is actually right, still without a
   word about a key. A `followUp` does not ask for the answer the feedback
-  just gave. A right pick's feedback is unchanged, and so are code
+  just gave — since #372 a rule for every grader (see "The follow-up
+  directive"). A right pick's feedback is unchanged, and so are code
   exercises, hints and follow-ups on code: there a nudge still holds.
 
 The directive lives in code, like the envelope contract, not in the
@@ -274,6 +275,46 @@ counts):
 The field is optional and additive: a grader that never sets it changes
 nothing, and a reply that sets it on a right key costs one question the
 bank stops serving — the teacher sees why and can look.
+
+### The follow-up directive (#372)
+
+Every grading call whose reply can carry a `followUp` — `submit_code`
+(a program to write or code to complete), `mcq_answer`, `explain_answer`,
+`socratic_feedback` and `follow_up_answer` (`followUpGradingTypes`) —
+gets `followUpDirective` from `lib/services/tutor/instruction_generator.dart`,
+appended by `InstructionGenerator` after the teacher-authored bodies (and
+after the answer-key directive on a pick) and before the output-language
+directive:
+
+- grade first: `overallQuality` is the grader's own judgement, never
+  lowered to make room for a follow-up;
+- after a right answer (`overallQuality` is `correct`) no `followUp`:
+  the app does not ask one then;
+- a `followUp` never asks for what the feedback just said — the right
+  answer, the fix or the missing piece it named — and never only asks to
+  repeat or apply it;
+- a `followUp` never only asks to work out one more call or expression
+  (what `f(3, 20)` returns, which values `range(5, 30, 5)` gives);
+- a `followUp` asks the student to take the next step themselves: a
+  step their answer still lacks that the feedback did not give away, or
+  one that builds on what the feedback explained. Without such a step,
+  no `followUp`.
+
+Why: a follow-up after a right answer can only cost — its signals are
+capped at weak (conductor policy 6.2), so a right answer to it adds almost
+nothing and a wrong one lowers the belief. In a teacher test session on
+2026-12-08, 16 of 85 right answers still got one, nearly all asking to
+work out one more call or to repeat the feedback; after a partly right
+answer, too, the follow-up often only asked to apply the fix the feedback
+had named. The rule against asking for what the feedback just gave was
+only in `wrongPickDirective` (#305), for a wrong pick; it now holds for
+every grader, and the wrong-pick directive keeps its own line.
+
+The directive lives in code, like the answer-key directive: it goes with
+the app's own rule and has to hold whatever the teacher-editable grader
+docs say — they name "correct but shallow" as a reason for a follow-up.
+The app does not rely on it alone: whatever the grader emits, a `correct`
+grade presents no follow-up (conductor policy 6.3, condition 7).
 
 ### Conversation history (#184)
 
@@ -599,10 +640,11 @@ META also carries code.
 ```
 
 `followUp` is optional / nullable. The grader emits it when it
-judges the previous answer would benefit from a deepening or
-edge-case probe — typically because the answer was correct but
-shallow, or wrong in an instructive way that dialogue would
-clarify. Most graded turns omit it.
+judges the previous answer would benefit from a next step the student
+takes themselves — an answer that was partly right or wrong in an
+instructive way that dialogue would clarify. Never after a `correct`
+answer (#372): the app presents none then, and the grader is told so
+("The follow-up directive"). Most graded turns omit it.
 
 `transferLOs` is optional (#101); absent or empty means "nothing to
 report". It lists the goal-scope LOs from *other* subgoals of the root
@@ -634,10 +676,11 @@ text the conductor will show the student verbatim, in the student's
 language) and a
 `rationale` (for debugging and teacher visibility, not shown to the
 student). The grader emits this when continuing the dialogue would
-deepen understanding more than a fresh probe would. Whether the
-conductor actually presents it depends on conductor-side conditions
-(see conductor policy section 6.3): default depth limit is 1, raised
-to 2 when the subgoal's `allowChains` flag is `true`.
+deepen understanding more than a fresh probe would, within the
+follow-up directive (#372). Whether the conductor actually presents it
+depends on conductor-side conditions (see conductor policy section
+6.3): default depth limit is 1, raised to 2 when the subgoal's
+`allowChains` flag is `true`, and never after a `correct` grade.
 
 **`loSignals`** — the array that updates belief. Always present,
 possibly empty.
@@ -682,7 +725,8 @@ field, per conductor policy section 6), the LLM is invoked again
 with the follow-up question and the student's answer. The grading
 contract is the same shape as for primary probes — same
 `overallQuality`, `feedbackText`, `loSignals`, and an optional
-nested `followUp` if chains are allowed.
+nested `followUp` if chains are allowed and the follow-up's answer was
+not right (#372; the call carries the follow-up directive too).
 
 Inputs (`QuestionFormatter.followUpAnswer`): `follow_up_question`, the
 answer, `chain_depth`, `follow_up_rationale` when the grader gave one,
@@ -799,6 +843,10 @@ answer was just graded.
   conductor shows it to the student verbatim. Whether to present it
   is a conductor-side decision (policy section 6.3); the contract
   just provides the question.
+- **No follow-up after a right answer, and one asks for the next step**
+  (#372). Every grader that can emit `followUp` carries the follow-up
+  directive, in code; the conductor presents none after a `correct`
+  grade, whatever the grader emits.
 - **Follow-up answer grading reuses the primary grading shape**
   with two semantic differences: signals are treated as
   `medium`-difficulty for weight calculation, and the conductor

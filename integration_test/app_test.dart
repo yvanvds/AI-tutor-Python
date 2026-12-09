@@ -74,6 +74,7 @@ import 'flows/multiple_choice_stamp.dart' as multiple_choice_stamp;
 import 'flows/my_reports_tab.dart' as my_reports_tab;
 import 'flows/near_goal_recheck.dart' as near_goal_recheck;
 import 'flows/next_root_signal.dart' as next_root_signal;
+import 'flows/no_follow_up_after_right.dart' as no_follow_up_after_right;
 import 'flows/no_progress.dart' as no_progress;
 import 'flows/notch_drop_attempts.dart' as notch_drop_attempts;
 import 'flows/oefening_xp.dart' as oefening_xp;
@@ -205,6 +206,7 @@ void main() {
   follow_up_lapse.main();
   follow_up_code_answer.main();
   follow_up_rise_reason.main();
+  no_follow_up_after_right.main();
   leerpad_demonstrated.main();
   leerpad_pick_up.main();
   leerpad_subgoal_wrap.main();

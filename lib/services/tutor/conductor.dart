@@ -644,7 +644,9 @@ class Conductor {
   /// a follow-up (#326). A follow-up on it that is not right raises its
   /// segment with a reason that says this right answer keeps counting
   /// (#361, §4.5). Only the display reads it. Any answer that is no
-  /// follow-up starts a new chain, as for [_partialOwnQuestion].
+  /// follow-up starts a new chain, as for [_partialOwnQuestion]. Since #372
+  /// the TutorService presents no follow-up after a right answer (§6.3),
+  /// so in the app no follow-up comes once this is set.
   ({String subgoalId, String loId})? _rightOwnQuestion;
 
   /// Called on session entry / when the active subgoal changes externally.

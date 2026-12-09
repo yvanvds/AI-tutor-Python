@@ -1,7 +1,5 @@
 // End-to-end (#361): when a follow-up that is not right raises a segment of
-// the subgoal bar, the popup says it was the follow-up — and, when the
-// exercise itself was answered right, that this right answer keeps
-// counting.
+// the subgoal bar, the popup says it was the follow-up.
 //
 // In the lesson of 6EWI on 2026-12-02 a student answered an exercise right,
 // saw the number in its segment go down, made a small mistake in the
@@ -13,20 +11,21 @@
 // happened. Only the display: belief, selection, formula and grade are as
 // before.
 //
+// Since #372 a right answer gets no follow-up at all (CONDUCTOR_POLICY
+// §6.3), so the line #361 added for that case — "your right answer to the
+// exercise itself still counts" — no longer comes up in a session: the
+// follow-up that could set the number back after a right answer is gone.
+//
 // The student is on hard, on "Print" with two LOs. lo-a is new (two right
 // answers on hard); lo-b is one right answer away, with one right own
 // question on record.
 //   0. start                          → lo-a 2, lo-b 1
-//   1. lo-a right, with a follow-up   → lo-a 1
-//   2. the follow-up, wrong           → lo-a 2 "after your answer to the
-//                                       follow-up question", "your right
-//                                       answer to the exercise itself still
-//                                       counts"; still one right own
-//                                       question
-//   3. lo-b wrong, with a follow-up   → lo-b 2 "after an answer that was not
+//   1. lo-a right; the grader asks a  → lo-a 1, no reason; no follow-up
+//      follow-up                        (#372), the next exercise comes
+//   2. lo-b wrong, with a follow-up   → lo-b 2 "after an answer that was not
 //                                       right", as before
-//   4. the follow-up, wrong           → lo-b 3 "after your answer to the
-//                                       follow-up question", without the
+//   3. the follow-up, wrong           → lo-b 3 "after your answer to the
+//                                       follow-up question", without a
 //                                       right answer
 // checked on the segments' popups (tooltip and screen-reader label, and
 // by hover), in the objective banner.
@@ -210,28 +209,26 @@ void main() {
   }
 
   testWidgets('a follow-up that is not right raises its segment with a '
-      'reason of its own, and says the right answer to the exercise itself '
-      'still counts — only when there was one', (tester) async {
+      'reason of its own; a right answer gets no follow-up that could set '
+      'it back (#372)', (tester) async {
     final llm = ScriptedLlm([
       completeCodeReply(text: 'Print een zin.', code: _exercises[0]),
-      // 1. lo-a right, with a follow-up.
+      // 1. lo-a right; the grader asks a follow-up anyway.
       _feedbackWithFollowUp(
         text: 'Helemaal juist.',
         quality: 'correct',
         signal: _signal('lo-a', 'positive'),
         followUp: _followUpA,
       ),
-      // 2. The follow-up, wrong.
-      _wrongFollowUp('Niet helemaal: ze maken er tekst van.', 'lo-a'),
       completeCodeReply(text: 'Print twee waarden.', code: _exercises[1]),
-      // 3. lo-b wrong, with a follow-up.
+      // 2. lo-b wrong, with a follow-up.
       _feedbackWithFollowUp(
         text: 'Niet juist: er ontbreekt een waarde.',
         quality: 'wrong',
         signal: _signal('lo-b', 'negative'),
         followUp: _followUpB,
       ),
-      // 4. The follow-up, wrong.
+      // 3. The follow-up, wrong.
       _wrongFollowUp('Niet juist: een komma.', 'lo-b'),
       completeCodeReply(text: 'Nog een zin.', code: _exercises[2]),
     ]);
@@ -273,7 +270,9 @@ void main() {
     await waitForExercise(tester, 0);
     await waitForCounts(tester, [2, 1]);
 
-    // 1. lo-a right: one fewer, and one right own question.
+    // 1. lo-a right: one fewer, and one right own question. The grader
+    //    asked a follow-up; none comes (#372): the next exercise does, and
+    //    nothing can set lo-a back.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForCounts(tester, [1, 1]);
     expect(rose(tester, 'lo-a'), isNull);
@@ -282,24 +281,19 @@ void main() {
       () => ownRightA() == 1,
       reason: 'the right own question was never counted',
     );
-
-    // 2. The follow-up, wrong: back up, for the follow-up, after a right
-    //    answer. The right own question still counts.
-    await answerFollowUp(tester, harness, _followUpA, 'Omdat het mooi is.');
     await waitForExercise(tester, 1);
-    await waitForCounts(tester, [2, 1]);
-    expect(rose(tester, 'lo-a'), LoDisplayRise.followUpAfterRight);
-    expect(ownRightA(), 1);
-    const afterRight =
-        '$_sentence\n2 more right answers\n'
-        'Went up after your answer to the follow-up question.\n'
-        'Your right answer to the exercise itself still counts.';
-    expect(find.byTooltip(afterRight), findsOneWidget);
+    expect(
+      find.textContaining(_followUpA, findRichText: true),
+      findsNothing,
+      reason: 'a right answer got its follow-up',
+    );
+    const rightA = '$_sentence\n1 more right answer';
+    expect(find.byTooltip(rightA), findsOneWidget);
 
-    // 3. lo-b wrong: the reason of a question that was not right, as
+    // 2. lo-b wrong: the reason of a question that was not right, as
     //    before. The follow-up keeps the frame on lo-b.
     await tester.tap(find.byTooltip('Send to tutor'));
-    await waitForCounts(tester, [2, 2]);
+    await waitForCounts(tester, [1, 2]);
     expect(rose(tester, 'lo-b'), LoDisplayRise.notRight);
     expect(
       find.byTooltip(
@@ -310,26 +304,26 @@ void main() {
       findsOneWidget,
     );
 
-    // 4. The follow-up, wrong: up again, for the follow-up — and nothing
+    // 3. The follow-up, wrong: up again, for the follow-up — and nothing
     //    about a right answer, as there was none.
     await answerFollowUp(tester, harness, _followUpB, 'Een punt.');
     await waitForExercise(tester, 2);
-    await waitForCounts(tester, [2, 3]);
+    await waitForCounts(tester, [1, 3]);
     expect(rose(tester, 'lo-b'), LoDisplayRise.followUp);
     const withoutRight =
         '$_values\n3 more right answers\n'
         'Went up after your answer to the follow-up question.';
     expect(find.byTooltip(withoutRight), findsOneWidget);
 
-    // lo-a keeps its reason while its number stays, and is framed again.
-    const framedAfterRight =
-        '$afterRight\nYour current exercise is about this.';
-    expect(find.byTooltip(framedAfterRight), findsOneWidget);
+    // lo-a keeps its count, without a reason, and is framed again.
+    const framedA = '$rightA\nYour current exercise is about this.';
+    expect(find.byTooltip(framedA), findsOneWidget);
+    expect(rose(tester, 'lo-a'), isNull);
 
     // The screen-reader label of each segment is its popup.
     final semantics = tester.ensureSemantics();
     await tester.pump();
-    expect(find.bySemanticsLabel(framedAfterRight), findsOneWidget);
+    expect(find.bySemanticsLabel(framedA), findsOneWidget);
     expect(find.bySemanticsLabel(withoutRight), findsOneWidget);
     semantics.dispose();
 
@@ -337,16 +331,16 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(segment('lo-a')));
-    await pumpUntilFound(tester, find.text(framedAfterRight));
+    await mouse.moveTo(tester.getCenter(segment('lo-b')));
+    await pumpUntilFound(tester, find.text(withoutRight));
     await mouse.moveTo(Offset.zero);
     await pumpUntil(
       tester,
-      () => find.text(framedAfterRight).evaluate().isEmpty,
+      () => find.text(withoutRight).evaluate().isEmpty,
       reason: 'the popup never closed',
     );
-    await mouse.moveTo(tester.getCenter(segment('lo-b')));
-    await pumpUntilFound(tester, find.text(withoutRight));
+    await mouse.moveTo(tester.getCenter(segment('lo-a')));
+    await pumpUntilFound(tester, find.text(framedA));
 
     expect(llm.remaining, 0);
     await harness.dispose(tester);

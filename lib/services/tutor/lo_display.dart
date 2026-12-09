@@ -116,6 +116,12 @@ enum LoDisplayRise {
   /// it follows counted as right: answered right, or finished right in a
   /// follow-up before it (#326). That right answer keeps counting (§4.1
   /// condition 4); only the belief went down.
+  ///
+  /// Since #372 the app presents no follow-up after a right answer
+  /// (CONDUCTOR_POLICY §6.3), so a session no longer reaches this: both
+  /// ways to count as right end in a `correct` grade. The conductor still
+  /// gives it to a follow-up it is handed after one; the gate is the
+  /// TutorService's.
   followUpAfterRight,
 
   /// The app asks the LO a level lower now: the student's level went down,

@@ -63,16 +63,28 @@ String _mcqReply(String prompt, List<String> options, String letter) =>
       }),
     );
 
-/// The grade of a pick on [loId], right, with [followUp] when given.
-String _rightPick(String text, String loId, {String? followUp}) => llmEnvelope(
+/// The grade of a pick on [loId], right.
+String _rightPick(String text, String loId) => llmEnvelope(
   text: text,
   meta: jsonEncode({
     'type': 'mcq_feedback',
     'overallQuality': 'correct',
     'loSignals': [_signal(loId, 'positive')],
-    if (followUp != null) 'followUp': {'question': followUp},
   }),
 );
+
+/// The grade of a pick on [loId], wrong, with [followUp]: a follow-up
+/// comes only after an answer that is not right (#372).
+String _wrongPick(String text, String loId, {required String followUp}) =>
+    llmEnvelope(
+      text: text,
+      meta: jsonEncode({
+        'type': 'mcq_feedback',
+        'overallQuality': 'wrong',
+        'loSignals': [_signal(loId, 'negative')],
+        'followUp': {'question': followUp},
+      }),
+    );
 
 /// "Print" without its lesson, so the leerpad opens the practice view, with
 /// the LOs [ids] of [kind].
@@ -170,7 +182,11 @@ void main() {
         'Het toont tekst op het scherm',
         'Het rekent',
       ], 'B'),
-      _rightPick('Juist.', 'lo-print', followUp: _followUp),
+      _wrongPick(
+        'Nee: print() toont de tekst op het scherm.',
+        'lo-print',
+        followUp: _followUp,
+      ),
       _mcqReply(nextPrompt, ['31', '"31"', 'Error'], 'A'),
       _rightPick('Juist: de tekst 31.', 'lo-quote'),
     ]);
@@ -184,11 +200,11 @@ void main() {
     );
     await openPractice(tester, harness);
 
-    // 1. The quiz, picked right; its grade asks a follow-up in the chat.
+    // 1. The quiz, picked wrong; its grade asks a follow-up in the chat.
     await pumpUntilFound(tester, find.byType(QuizView));
-    await pumpUntilFound(tester, find.text('Het toont tekst op het scherm'));
+    await pumpUntilFound(tester, find.text('Het slaat tekst op'));
     await waitForIdle(tester, harness);
-    await tester.tap(find.text('Het toont tekst op het scherm'));
+    await tester.tap(find.text('Het slaat tekst op'));
     await waitForFollowUp(tester, harness);
     await waitForTurns(tester, harness, 1);
 

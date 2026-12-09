@@ -107,6 +107,43 @@ The question is closed once the student has picked, and they never get it again:
 - When the pick is right, none of this applies: give the feedback as the instructions above say.
 ''';
 
+/// What a `followUp` in a grade may ask (#372, LLM_CONTRACT "The follow-up
+/// directive"), appended after the teacher-authored bodies of every
+/// grading call whose reply can carry one: [followUpGradingTypes].
+///
+/// A follow-up after a right answer could only cost: its signals are
+/// capped at weak (CONDUCTOR_POLICY §6.2), so a right answer to it adds
+/// almost nothing and a wrong one lowers the belief. The app presents none
+/// after a `correct` grade (§6.3), whatever the grader emits; this tells
+/// the grader so, and keeps it from grading lower to make room for one.
+/// The follow-ups that did come mostly asked the student to work out one
+/// more call, or to repeat what the feedback had just said — the rule
+/// [wrongPickDirective] already gave a wrong pick (#305), now for every
+/// grader. It lives in code, like [answerKeyDirective]: it goes with the
+/// app's own rule, and has to hold whatever the teacher's grader docs say
+/// — they name "correct but shallow" as a reason for a follow-up.
+const String followUpDirective = '''
+FOLLOW-UP — STRICT. This is part of the app's contract and holds whatever the instructions above say.
+A `followUp` in META is optional, and most graded answers have none.
+- Grade first: `overallQuality` is your own judgement of the answer. Never lower it to make room for a follow-up.
+- After a right answer (`overallQuality` is `correct`), add no `followUp`: the app does not ask one then.
+- A `followUp` never asks for what your feedback just said — the right answer, the fix or the missing piece it named — and never only asks to repeat or apply it.
+- A `followUp` never only asks to work out one more call or expression, such as what `f(3, 20)` returns or which values `range(5, 30, 5)` gives.
+- A `followUp` asks the student to take the next step themselves: a step their answer still lacks that your feedback did not give away, or one that builds on what the feedback explained. When there is no such step, add no `followUp`.
+''';
+
+/// The grading calls [followUpDirective] is appended to: every one whose
+/// reply can carry a `followUp` — the code handed in (a program to write or
+/// code to complete), a multiple-choice pick, an `explain_code` or socratic
+/// answer, and the answer to a follow-up itself (a chain, §6.4).
+const Set<ChatRequestType> followUpGradingTypes = {
+  ChatRequestType.submitCode,
+  ChatRequestType.mcqAnswer,
+  ChatRequestType.explainAnswer,
+  ChatRequestType.socraticFeedback,
+  ChatRequestType.followUpAnswer,
+};
+
 /// What the model is told when the student writes in the chat while a
 /// multiple-choice question is open (#271, LLM_CONTRACT "A question during
 /// an open quiz"), appended after the teacher-authored bodies of the turns
@@ -336,6 +373,12 @@ class InstructionGenerator {
         ? '\n$answerKeyDirective'
         : '';
 
+    // Every grader that can ask a follow-up is told what it may ask, and
+    // that a right answer gets none (#372).
+    final followUp = followUpGradingTypes.contains(type)
+        ? '\n$followUpDirective'
+        : '';
+
     // A question, a page question or a hint while a quiz is open is told
     // not to give the quiz's answer away (#271).
     final openQuiz = quizOpen && openQuizGuardedTypes.contains(type)
@@ -358,8 +401,8 @@ class InstructionGenerator {
 
     // The language directive goes last, after the teacher-authored bodies it
     // has to override (#117).
-    return '$envelopeContract\n$alwaysInclude$typeSpecific$answerKey$openQuiz'
-        '$openCode$openChat\n${languageDirective(languageCode)}';
+    return '$envelopeContract\n$alwaysInclude$typeSpecific$answerKey$followUp'
+        '$openQuiz$openCode$openChat\n${languageDirective(languageCode)}';
   }
 
   String _chatRequestTypeToString(ChatRequestType type) =>
