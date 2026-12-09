@@ -112,12 +112,16 @@ def lesson_files(entries: list[dict], lessons_dir: Path = LESSONS) -> list[dict]
     return out
 
 
+# A file name in the text (`metingen.txt`) reads as an attribute of a name.
+_FILE_NAME = re.compile(r"[\w-]+\.(?:txt|csv|json)")
+
+
 def _snippets(body: str) -> list[str]:
     """The code of a lesson: its code blocks in order, then the inline code
-    of its text, unescaped."""
+    of its text, unescaped. A file name in the text is not code."""
     blocks = [html.unescape(_TAG.sub("", m.group(1))) for m in _PRE.finditer(body)]
     inline = [html.unescape(_TAG.sub("", m.group(1))) for m in _CODE.finditer(_PRE.sub("", body))]
-    return blocks + inline
+    return blocks + [code for code in inline if not _FILE_NAME.fullmatch(code.strip())]
 
 
 # The built-in calls that make a value of a type the reference describes.

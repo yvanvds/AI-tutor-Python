@@ -138,6 +138,12 @@ void main() {
     // A module's group starts with how the course imports it.
     await tester.tap(_group('builtins'));
     await tester.pump();
+    // The list of groups is longer than the panel: scroll to the group first.
+    await tester.dragUntilVisible(
+      _group('matplotlib.pyplot'),
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
     await tester.tap(_group('matplotlib.pyplot'));
     await tester.pump();
     expect(find.text('import matplotlib.pyplot as plt'), findsOneWidget);
