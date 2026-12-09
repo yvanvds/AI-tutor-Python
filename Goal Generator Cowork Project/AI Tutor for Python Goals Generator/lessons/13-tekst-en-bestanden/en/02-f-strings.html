@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formatting output with f-strings</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>Until now you glued output together with commas in <code>print</code>. An f-string does that more readably, and also decides what a number looks like: how many decimals, how wide, left or right.</p>
+
+<h2>Values in a text</h2>
+
+<pre><code>product = "compass"
+number = 6
+price = 4.9
+print(f"{number} times {product}")
+print(f"Total: {number * price} euro")</code></pre>
+<p>Output:</p>
+<pre><code>6 times compass
+Total: 29.400000000000002 euro</code></pre>
+
+<p>Put an <code>f</code> before the quote, and everything between braces is replaced by its value. That can be a variable or a calculation, and you do not have to convert a number with <code>str</code> first. The spaces and the punctuation are exactly where you put them in the text. The second line shows a problem at once: a decimal number sometimes has a long tail of decimals.</p>
+
+<div class="callout warn"><p>Without the <code>f</code> it is an ordinary string: Python then prints the braces and the names literally.</p></div>
+
+<h2>A fixed number of decimals</h2>
+
+<pre><code>print(f"Total: {number * price:.2f} euro")
+print(f"{2:.2f} and {3.5:.2f}")
+print(f"{17 / 42 * 100:.1f} %")</code></pre>
+<p>Output:</p>
+<pre><code>Total: 29.40 euro
+2.00 and 3.50
+40.5 %</code></pre>
+
+<p>After a colon comes the format. <code>.2f</code> shows the number rounded to two decimals, and always shows those decimals: 2.00 and 3.50, as a price should be. <code>round(3.5, 2)</code> simply gives 3.5. The format only changes how the value is shown; the variable itself stays what it was.</p>
+
+<h2>Columns</h2>
+
+<pre><code>sales = [("notebook", 42, 1.2), ("calculator", 3, 14.5), ("eraser", 17, 0.6)]
+
+print(f"{'product':&lt;14}{'number':&gt;7}{'price':&gt;8}")
+for product, number, price in sales:
+    print(f"{product:&lt;14}{number:&gt;7}{price:&gt;8.2f}")</code></pre>
+<p>Output:</p>
+<pre><code>product        number   price
+notebook           42    1.20
+calculator          3   14.50
+eraser             17    0.60</code></pre>
+
+<svg viewBox="0 0 640 220" width="100%" role="img">
+<title>Three columns of a fixed width: text aligned left in 14 places, the number right in 7 and the price right in 8 with two decimals</title>
+<text x="152.2" y="39.0" text-anchor="middle" fill="var(--syntax-fn)" font-family="var(--font-mono)" font-size="13">{product:&lt;14}</text>
+<text x="359.5" y="39.0" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="13">{number:&gt;7}</text>
+<text x="507.5" y="39.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">{price:&gt;8.2f}</text>
+<rect x="17.9" y="63.0" width="268.5" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="27.8" y="83.0" text-anchor="start" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">notebook</text>
+<rect x="294.3" y="63.0" width="130.3" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="414.8" y="83.0" text-anchor="end" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">42</text>
+<rect x="432.5" y="63.0" width="150.1" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="572.7" y="83.0" text-anchor="end" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1.20</text>
+<rect x="17.9" y="103.0" width="268.5" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="27.8" y="123.0" text-anchor="start" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">calculator</text>
+<rect x="294.3" y="103.0" width="130.3" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="414.8" y="123.0" text-anchor="end" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">3</text>
+<rect x="432.5" y="103.0" width="150.1" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="572.7" y="123.0" text-anchor="end" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">14.50</text>
+<text x="152.2" y="167.0" text-anchor="middle" fill="var(--syntax-fn)" font-family="var(--font-sans)" font-size="12">14 places, left</text>
+<text x="359.5" y="167.0" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="12">7, right</text>
+<text x="507.5" y="167.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="12">8, right, 2 decimals</text>
+</svg>
+
+<p>A number after the colon is a width: the value gets that many places and is filled up with spaces. <code>&lt;</code> aligns left, <code>&gt;</code> right. You put text on the left and numbers on the right, so that the units are under each other. <code>&gt;8.2f</code> combines both: eight places, right, two decimals. The header line uses the same widths, otherwise the titles are not above their column.</p>
+
+<h2>A function returns the text</h2>
+
+<pre><code>def receipt(product, number, price):
+    return f"{number} x {product}: {number * price:.2f} euro"
+
+line = receipt("map", 24, 2.1)
+print(line)
+print(len(line))</code></pre>
+<p>Output:</p>
+<pre><code>24 x map: 50.40 euro
+20</code></pre>
+
+<p>An f-string is an ordinary string. A function can return it, and the main script decides what happens with it: print it, put it in a list or write it to a file later. The length of the line is 20: the spaces and the colon are characters too.</p>
+
+<div class="callout"><p>What an f-string gives is text. You cannot calculate with "50.40" any more. So calculate with the numbers first and format the text only at the end.</p></div>
+</body>
+</html>

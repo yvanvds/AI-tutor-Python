@@ -363,6 +363,37 @@ met `jaar,afwijking`, ...) blijven in het Engels dezelfde.
 
 `merge_sort`, `fib`, `hanoi`, `memo` en `routes` heten in beide talen hetzelfde.
 
+## Tekst, sets en bestanden
+
+| Nederlands | Engels |
+|---|---|
+| stringmethode | string method |
+| opschonen | clean |
+| splitsen, samenvoegen | split, join |
+| scheidingsteken | separator |
+| hoofdletter, kleine letter | capital, small letter |
+| accolade | brace |
+| decimalen, breedte, uitlijnen | decimals, width, align |
+| kopregel | header line |
+| set, dubbels | set, doubles |
+| doorsnede, unie, verschil | intersection, union, difference |
+| venndiagram | Venn diagram |
+| datastructuur | data structure |
+| tekstbestand, regel, regeleinde | text file, line, line end |
+| schrijven, toevoegen (aan een bestand) | write, append |
+| exporteren | export |
+| rekenblad | spreadsheet |
+| omzet | revenue |
+| fout, foutmelding | error, error message |
+| opvangen (van een fout) | catch |
+| ongeldig | invalid |
+| omzetting (naar een getal) | conversion |
+
+De namen van de databestanden (`metingen.txt`, `bezoekers.txt`, `elementen.txt`,
+`waterkringloop.txt`, `verkoop.csv`) en hun kolommen blijven Nederlands in
+de Engelse lessen; een bestand dat de les zelf schrijft, krijgt een Engelse
+naam (`steden.txt` wordt `towns.txt`, `omzet.csv` wordt `revenue.csv`).
+
 ## Namen in de code
 
 Nederlandse variabelenamen, strings en commentaar in de voorbeelden zijn mee
@@ -446,5 +477,10 @@ Dries) blijven.
 | `samenvoegen(a, b)` | `merge(a, b)` | `routes(rij, kolom, memo)` | `routes(row, column, memo)` |
 | `trappen(n)`, `tabel` | `stairs(n)`, `table` | `minste_munten(munten, bedrag)`, `beste`, `munt`, `b` | `fewest_coins(coins, amount)`, `best`, `coin`, `a` |
 | `routes_tabel(rijen, kolommen)`, `r`, `k` | `routes_table(rows, columns)`, `r`, `c` | | |
+| `stad`, `zin`, `regel`, `delen`, `woorden` | `town`, `sentence`, `line`, `parts`, `words` | `tel_woord(tekst, woord)` | `count_word(text, word)` |
+| `kasticket(product, aantal, prijs)`, `verkoop` | `receipt(product, number, price)`, `sales` | `steden`, `uniek`, `gezien`, `delers(n)` | `towns`, `unique`, `seen`, `divisors(n)` |
+| `regels`, `bestand` | `lines`, `file` | `lees_massa(naam)`, `tel_steden(naam)` | `read_mass(name)`, `count_towns(name)` |
+| `schrijver`, `kop` | `writer`, `header` | `lees_verkoop(naam)`, `bereken_omzet(rijen)`, `schrijf_csv(naam, kop, rijen)` | `read_sales(name)`, `calculate_revenue(rows)`, `write_csv(name, header, rows)` |
+| `naar_getal(tekst)` | `to_number(text)` | `lees_metingen(naam)`, `metingen`, `ongeldig`, `lees_regels(naam)` | `read_measurements(name)`, `measurements`, `invalid`, `read_lines(name)` |
 
 Zo wordt `rooster[r][k]` in de Engelse les en doeltekst `grid[r][c]`.

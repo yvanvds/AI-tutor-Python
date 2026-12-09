@@ -1,5 +1,5 @@
 """The data files that go with a goal (`goals/data/NN-<goal-id>/`): each is
-valid JSON or CSV, small enough to be brought with an exercise, listed in the
+valid JSON, CSV or plain text, small enough to be brought with an exercise, listed in the
 folder's README, and named — with its URL — in the teaching tips of the
 goal. Standard library only:
 
@@ -47,6 +47,13 @@ class GoalData(unittest.TestCase):
                 for row in rows:
                     self.assertEqual(len(row), len(rows[0]), f"{path.name}: {row}")
 
+    def test_every_text_file_is_small_ascii(self):
+        for folder in _folders():
+            for path in sorted(folder.glob("*.txt")):
+                raw = path.read_bytes()
+                self.assertLessEqual(len(raw), MAX_BYTES, path.name)
+                self.assertTrue(raw.decode("ascii").strip(), path.name)
+
     def test_the_readme_names_the_columns_of_every_csv_file(self):
         for folder in _folders():
             readme = (folder / "README.md").read_text(encoding="utf-8")
@@ -56,9 +63,9 @@ class GoalData(unittest.TestCase):
 
     def test_files_readme_and_teaching_tips_name_the_same_sources(self):
         for folder in _folders():
-            files = {p.name for p in folder.iterdir() if p.suffix in (".json", ".csv")}
+            files = {p.name for p in folder.iterdir() if p.suffix in (".json", ".csv", ".txt")}
             readme = (folder / "README.md").read_text(encoding="utf-8")
-            listed = set(re.findall(r"^\| `([\w-]+\.(?:json|csv))` \|", readme, flags=re.M))
+            listed = set(re.findall(r"^\| `([\w-]+\.(?:json|csv|txt))` \|", readme, flags=re.M))
             self.assertEqual(listed, files, folder.name)
             goal = push_goal.load(folder.name)
             tips = " ".join(t for sg in goal["subgoals"] for t in sg["teachingTips"])

@@ -38,6 +38,7 @@ Drie keuzes lopen door alle doelen:
 | 10 | Dictionaries en gestructureerde data (`dictionaries`) | live sinds 8 december 2026 |
 | 11 | Echte data onderzoeken (`echte-data`) | live sinds 9 december 2026 |
 | 12 | Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`) | live sinds 9 december 2026 |
+| 13 | Tekst, sets en bestanden (`tekst-en-bestanden`) | doelbestand en lessen geschreven, nog niet live (#379) |
 
 ### 5. Functies
 
@@ -197,6 +198,30 @@ enkel doel zaten.
   en `try`/`except`. Voorgesteld als een volgend doel. Op het examen mogen
   alleen matplotlib, numpy en random: geen pandas, geen requests.
 
+### 13. Tekst, sets en bestanden
+
+Toegevoegd op 9 december 2026: wat het leerstofoverzicht van het
+middenjury-examen verder vraagt en in geen enkel doel zat.
+
+- **Zes subdoelen**, 27 leerdoelen: stringmethodes; uitvoer opmaken met
+  f-strings; sets en de geschikte datastructuur kiezen; tekstbestanden lezen
+  en schrijven; exporteren naar CSV; fouten opvangen met `try` en `except`.
+- **Link:** de verzameling uit de wiskunde met doorsnede, unie en verschil
+  (venndiagram, de ggd als grootste gemeenschappelijke deler); meetgegevens
+  en elementen als wetenschappelijke context, een schoolwinkel als
+  economische.
+- **Vijf vaste databestanden** in `goals/data/13-tekst-en-bestanden/`, met
+  opzet slordig (spaties, hoofdletters, regels zonder getal). Geen
+  webadressen, dus niets op de site.
+- **Een les die een bestand schrijft**, wordt door de vertaalcontrole
+  uitgevoerd in een kopie van de datamap die daarna weggegooid wordt
+  (`WRITING_FOLDERS` in `check_lessons.py`).
+- **Smal gehouden:** `csv.writer` met `writerow`, geen `DictWriter`;
+  `try` met één of twee `except Naam:`, geen `finally`, `raise` of `as e`.
+- **Nog altijd nergens:** `break`, `continue`, `range` met een stap en list
+  comprehensions. Ze staan wel in de hoofdstukken van de cursus die het
+  examen noemt.
+
 ## Keuzedoelen
 
 Nog niet geplaatst in de volgorde. Elk kan als `optional` doel na het doel
@@ -273,11 +298,10 @@ oefening te combineren. Zonder die afspraak stapelde de AI alle valkuilen
 van een subdoel in één vraag, ook op easy. Zie LO_AUTHORING_RUBRIC.md
 (checklist punt 16).
 
-### Nog niet gezien na doel 12
+### Nog niet gezien na doel 13
 
-f-strings, `break`, `range` met een stap, stringmethodes,
-`try`/`except`, `global`, `lambda`, list comprehensions,
-sets, scipy, en bestanden schrijven.
+`break`, `continue`, `range` met een stap, `global`, `lambda`,
+list comprehensions en scipy.
 
 Wel gezien, naast doel 1 tot 4 (daarin ook `+=` en `-=`, sinds de les over
 `for` in doel 3): `def` en `return`, standaardwaarden,
@@ -309,6 +333,13 @@ en `np.polyfit(x, y, 1)`. Geen `groupby`, `loc`, `df.plot` of voorwaarden met
 Uit doel 12: een functie die zichzelf aanroept, en een tuple als sleutel van
 een dictionary. Verder niets nieuws in de taal; geen `functools`, geen
 `sys.setrecursionlimit`.
+Uit doel 13: de stringmethodes `upper`, `lower`, `strip`, `replace`,
+`count`, `find`, `startswith`, `endswith`, `isdigit`, `split` en `join`;
+f-strings met `:.2f`, een breedte en `<` of `>`; sets (`set()`, `add`,
+`remove`, `in`, `&`, `|`, `-`); een lus over de regels van een bestand,
+`bestand.read()`, de modi `"w"` en `"a"`, `bestand.write` en `\n`;
+`csv.writer` met `writerow` en `newline=""`; `try` met `except Naam:`,
+zes soorten fouten, en `None` met `is None`.
 
 Een les die een databestand of een webadres gebruikt, wordt door de
 vertaalcontrole uitgevoerd in de map met de databestanden van haar doel

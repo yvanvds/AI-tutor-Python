@@ -2493,6 +2493,237 @@
           "en": "You can say for a described problem what a cell of the table means, with which rule you fill it and where the table starts."
         }
       ]
+    },
+    {
+      "id": "tekst-en-bestanden",
+      "parentId": null,
+      "nl": {
+        "title": "Tekst, sets en bestanden",
+        "description": "Je kan met tekst en bestanden werken zoals een echt programma dat doet: tekst opschonen en splitsen met stringmethodes, uitvoer netjes opmaken met f-strings, dubbels wegwerken met een set en de geschikte datastructuur kiezen, een tekstbestand regel per regel lezen, resultaten wegschrijven naar een tekst- of CSV-bestand, en fouten opvangen met try en except."
+      },
+      "en": {
+        "title": "Text, sets and files",
+        "description": "You can work with text and files the way a real program does: clean and split text with string methods, format output neatly with f-strings, remove doubles with a set and choose the suitable data structure, read a text file line by line, write results to a text or CSV file, and catch errors with try and except."
+      }
+    },
+    {
+      "id": "stringmethodes",
+      "parentId": "tekst-en-bestanden",
+      "nl": {
+        "title": "Tekst verwerken met stringmethodes",
+        "description": "Je kan tekst opschonen, doorzoeken en splitsen met de methodes van een string: voorspellen wat een methode teruggeeft, slordige invoer gelijk maken, een regel in stukken splitsen en weer samenvoegen, en uitleggen waarom een methode de string zelf niet verandert."
+      },
+      "en": {
+        "title": "Processing text with string methods",
+        "description": "You can clean, search and split text with the methods of a string: predict what a method returns, make sloppy input the same, split a line into pieces and join them again, and explain why a method does not change the string itself."
+      },
+      "objectives": [
+        {
+          "id": "predict_string_method",
+          "nl": "Je kan voorspellen wat een stringmethode teruggeeft en van welk type dat resultaat is.",
+          "en": "You can predict what a string method returns and of which type that result is."
+        },
+        {
+          "id": "write_clean_text",
+          "nl": "Je kan slordige tekst opschonen met strip, lower, upper en replace, zodat gelijke waarden ook gelijk geschreven zijn.",
+          "en": "You can clean sloppy text with strip, lower, upper and replace, so that equal values are also written the same."
+        },
+        {
+          "id": "write_split_join",
+          "nl": "Je kan een string in stukken splitsen met split en een lijst van strings samenvoegen met join.",
+          "en": "You can split a string into pieces with split and join a list of strings with join."
+        },
+        {
+          "id": "write_count_in_text",
+          "nl": "Je kan een vraag over een tekst beantwoorden door stringmethodes te combineren met een lus.",
+          "en": "You can answer a question about a text by combining string methods with a loop."
+        },
+        {
+          "id": "reason_string_unchanged",
+          "nl": "Je kan uitleggen waarom een stringmethode de string zelf niet verandert en hoe je het resultaat bewaart.",
+          "en": "You can explain why a string method does not change the string itself and how you keep the result."
+        }
+      ]
+    },
+    {
+      "id": "f-strings",
+      "parentId": "tekst-en-bestanden",
+      "nl": {
+        "title": "Uitvoer opmaken met f-strings",
+        "description": "Je kan waarden netjes in een tekst zetten met een f-string: variabelen en berekeningen invoegen, een getal afronden op een vast aantal decimalen, kolommen uitlijnen op een vaste breedte, en zo een leesbare tabel afdrukken."
+      },
+      "en": {
+        "title": "Formatting output with f-strings",
+        "description": "You can put values neatly in a text with an f-string: insert variables and calculations, round a number to a fixed number of decimals, align columns at a fixed width, and so print a readable table."
+      },
+      "objectives": [
+        {
+          "id": "predict_fstring",
+          "nl": "Je kan voorspellen welke tekst een f-string precies oplevert.",
+          "en": "You can predict exactly which text an f-string gives."
+        },
+        {
+          "id": "write_fstring_values",
+          "nl": "Je kan variabelen en berekeningen in een tekst zetten met een f-string.",
+          "en": "You can put variables and calculations in a text with an f-string."
+        },
+        {
+          "id": "write_format_number",
+          "nl": "Je kan een getal met een vast aantal decimalen tonen in een f-string.",
+          "en": "You can show a number with a fixed number of decimals in an f-string."
+        },
+        {
+          "id": "write_aligned_table",
+          "nl": "Je kan gegevens als een tabel afdrukken met kolommen van een vaste breedte.",
+          "en": "You can print data as a table with columns of a fixed width."
+        }
+      ]
+    },
+    {
+      "id": "sets",
+      "parentId": "tekst-en-bestanden",
+      "nl": {
+        "title": "Sets en de geschikte datastructuur",
+        "description": "Je kan een set gebruiken voor unieke waarden: dubbels wegwerken, snel nagaan of een waarde voorkomt, twee verzamelingen vergelijken met doorsnede, unie en verschil, en voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set."
+      },
+      "en": {
+        "title": "Sets and the suitable data structure",
+        "description": "You can use a set for unique values: remove doubles, check quickly whether a value occurs, compare two sets with intersection, union and difference, and choose between a list, a tuple, a dictionary and a set for a problem."
+      },
+      "objectives": [
+        {
+          "id": "predict_set_result",
+          "nl": "Je kan voorspellen wat een set bevat na toevoegen, na het omzetten van een lijst met dubbels, of na een bewerking.",
+          "en": "You can predict what a set contains after adding, after converting a list with doubles, or after an operation."
+        },
+        {
+          "id": "write_unique_values",
+          "nl": "Je kan met een set de dubbels uit gegevens halen en tellen hoeveel verschillende waarden er zijn.",
+          "en": "You can remove the doubles from data with a set and count how many different values there are."
+        },
+        {
+          "id": "write_set_operations",
+          "nl": "Je kan twee sets vergelijken met de doorsnede, de unie en het verschil.",
+          "en": "You can compare two sets with the intersection, the union and the difference."
+        },
+        {
+          "id": "reason_choose_structure",
+          "nl": "Je kan voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set, en die keuze verantwoorden.",
+          "en": "You can choose between a list, a tuple, a dictionary and a set for a problem, and justify that choice."
+        }
+      ]
+    },
+    {
+      "id": "tekstbestanden",
+      "parentId": "tekst-en-bestanden",
+      "nl": {
+        "title": "Tekstbestanden lezen en schrijven",
+        "description": "Je kan een tekstbestand regel per regel lezen en verwerken, en zelf een tekstbestand schrijven: de regels opschonen en omzetten, resultaten wegschrijven met een regeleinde, en voorspellen wat schrijven en toevoegen met een bestaand bestand doen."
+      },
+      "en": {
+        "title": "Reading and writing text files",
+        "description": "You can read and process a text file line by line, and write a text file yourself: clean and convert the lines, write results with a line end, and predict what writing and appending do to an existing file."
+      },
+      "objectives": [
+        {
+          "id": "predict_file_lines",
+          "nl": "Je kan voorspellen wat een lus over de regels van een tekstbestand oplevert, met het regeleinde en de omzetting naar een getal.",
+          "en": "You can predict what a loop over the lines of a text file gives, with the line end and the conversion to a number."
+        },
+        {
+          "id": "write_read_lines",
+          "nl": "Je kan een tekstbestand regel per regel lezen en de regels opgeschoond of als getallen in een lijst zetten.",
+          "en": "You can read a text file line by line and put the lines in a list, cleaned or as numbers."
+        },
+        {
+          "id": "write_process_lines",
+          "nl": "Je kan de regels van een bestand verwerken met stringmethodes tot een lijst, een dictionary of een set.",
+          "en": "You can process the lines of a file with string methods into a list, a dictionary or a set."
+        },
+        {
+          "id": "write_text_file",
+          "nl": "Je kan resultaten naar een tekstbestand schrijven, met op elke regel een regeleinde.",
+          "en": "You can write results to a text file, with a line end on every line."
+        },
+        {
+          "id": "predict_write_mode",
+          "nl": "Je kan voorspellen wat een bestand bevat nadat een programma erin schreef of eraan toevoegde.",
+          "en": "You can predict what a file contains after a program wrote to it or appended to it."
+        }
+      ]
+    },
+    {
+      "id": "csv-schrijven",
+      "parentId": "tekst-en-bestanden",
+      "nl": {
+        "title": "Exporteren naar een CSV-bestand",
+        "description": "Je kan gegevens exporteren naar een CSV-bestand dat een rekenblad kan openen: een kopregel en rijen wegschrijven, gegevens uit een bestand lezen, er iets mee berekenen en het resultaat in een nieuw bestand bewaren."
+      },
+      "en": {
+        "title": "Exporting to a CSV file",
+        "description": "You can export data to a CSV file that a spreadsheet can open: write a header line and rows, read data from a file, calculate something with it and keep the result in a new file."
+      },
+      "objectives": [
+        {
+          "id": "predict_csv_content",
+          "nl": "Je kan voorspellen welke regels een programma naar een CSV-bestand schrijft.",
+          "en": "You can predict which lines a program writes to a CSV file."
+        },
+        {
+          "id": "write_csv_rows",
+          "nl": "Je kan een kopregel en rijen naar een CSV-bestand schrijven met csv.writer.",
+          "en": "You can write a header line and rows to a CSV file with csv.writer."
+        },
+        {
+          "id": "write_read_compute_write",
+          "nl": "Je kan gegevens uit een bestand lezen, er iets mee berekenen en het resultaat naar een nieuw CSV-bestand exporteren.",
+          "en": "You can read data from a file, calculate something with it and export the result to a new CSV file."
+        },
+        {
+          "id": "reason_csv_format",
+          "nl": "Je kan uitleggen waarom een export een kopregel en een vast scheidingsteken nodig heeft, en wat er misloopt zonder.",
+          "en": "You can explain why an export needs a header line and a fixed separator, and what goes wrong without them."
+        }
+      ]
+    },
+    {
+      "id": "fouten-opvangen",
+      "parentId": "tekst-en-bestanden",
+      "nl": {
+        "title": "Fouten opvangen met try en except",
+        "description": "Je kan een programma laten verder werken wanneer er iets misloopt: voorspellen welke fout een regel geeft, die fout opvangen met try en except, ongeldige gegevens overslaan en tellen, en uitleggen welke fouten je opvangt en welke niet."
+      },
+      "en": {
+        "title": "Catching errors with try and except",
+        "description": "You can let a program go on when something goes wrong: predict which error a line gives, catch that error with try and except, skip and count invalid data, and explain which errors you catch and which you do not."
+      },
+      "objectives": [
+        {
+          "id": "predict_error_type",
+          "nl": "Je kan voorspellen welke fout een regel code geeft, zoals een ValueError, een KeyError of een FileNotFoundError.",
+          "en": "You can predict which error a line of code gives, such as a ValueError, a KeyError or a FileNotFoundError."
+        },
+        {
+          "id": "predict_try_flow",
+          "nl": "Je kan voorspellen welke regels uitgevoerd worden in een try met except, met en zonder fout.",
+          "en": "You can predict which lines are run in a try with except, with and without an error."
+        },
+        {
+          "id": "write_safe_conversion",
+          "nl": "Je kan een omzetting naar een getal beveiligen met try en except, zodat ongeldige tekst het programma niet stopt.",
+          "en": "You can protect a conversion to a number with try and except, so that invalid text does not stop the program."
+        },
+        {
+          "id": "write_skip_invalid_lines",
+          "nl": "Je kan een bestand met ongeldige regels verwerken: de geldige regels houden en de ongeldige overslaan en tellen.",
+          "en": "You can process a file with invalid lines: keep the valid lines and skip and count the invalid ones."
+        },
+        {
+          "id": "reason_what_to_catch",
+          "nl": "Je kan uitleggen welke fout je opvangt en rond welke regel, en waarom een except zonder naam een slecht idee is.",
+          "en": "You can explain which error you catch and around which line, and why an except without a name is a bad idea."
+        }
+      ]
     }
   ]
 }

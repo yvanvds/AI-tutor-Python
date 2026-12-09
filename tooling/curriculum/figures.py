@@ -909,6 +909,140 @@ def _grid_table(lang):
     return p.svg()
 
 
+# ---- goal 13: tekst, sets en bestanden ----------------------------------------------------
+
+
+def _arrow_down(p, x, ya, yb, colour="faint"):
+    p.segment(x, ya, x, yb, colour, 1.5)
+    p.segment(x - 0.08, yb + 0.14, x, yb, colour, 1.5)
+    p.segment(x + 0.08, yb + 0.14, x, yb, colour, 1.5)
+
+
+def _arrow_right(p, xa, xb, y, colour="faint"):
+    p.segment(xa, y, xb, y, colour, 1.5)
+    p.segment(xb - 0.12, y + 0.1, xb, y, colour, 1.5)
+    p.segment(xb - 0.12, y - 0.1, xb, y, colour, 1.5)
+
+
+def _split_join(lang):
+    t = {
+        "nl": ("split knipt een string in een lijst van stukken op het scheidingsteken; join plakt een lijst van strings weer aan elkaar", "een string", "een lijst van drie strings", "weer een string"),
+        "en": ("split cuts a string into a list of pieces at the separator; join glues a list of strings together again", "one string", "a list of three strings", "one string again"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=260, left=10, right=10, top=10, bottom=10)
+    _cell(p, 4, 4.4, 3.4, '"Fe;ijzer;55.845"', "fg", fill="blue")
+    p.text(8.2, 4.4, t[1], "mute", dy=5, size=13)
+    _arrow_down(p, 4, 4.0, 3.2)
+    p.text(4.25, 3.6, '.split(";")', "yellow", anchor="start", dy=5, mono=True, size=13)
+    for x, s in ((2.2, '"Fe"'), (4, '"ijzer"'), (5.9, '"55.845"')):
+        _cell(p, x, 2.7, 1.6, s, "fg", fill="accent")
+    p.text(8.2, 2.7, t[2], "mute", dy=5, size=13)
+    _arrow_down(p, 4, 2.3, 1.5)
+    p.text(4.25, 1.9, '" - ".join(...)', "yellow", anchor="start", dy=5, mono=True, size=13)
+    _cell(p, 4, 1.0, 3.8, '"Fe - ijzer - 55.845"', "fg", fill="blue")
+    p.text(8.2, 1.0, t[3], "mute", dy=5, size=13)
+    return p.svg()
+
+
+def _columns(lang):
+    t = {
+        "nl": ("Drie kolommen met een vaste breedte: tekst links uitgelijnd in 14 plaatsen, het aantal rechts in 7 en de prijs rechts in 8 met twee decimalen", "14 plaatsen, links", "7, rechts", "8, rechts, 2 decimalen", "schrift", "rekenmachine"),
+        "en": ("Three columns of a fixed width: text aligned left in 14 places, the number right in 7 and the price right in 8 with two decimals", "14 places, left", "7, right", "8, right, 2 decimals", "notebook", "calculator"),
+    }[lang]
+    p = Plot(0, 31, 0, 5, t[0], height=220, left=14, right=14, top=10, bottom=10)
+    spans = ((0.2, 13.8, "blue"), (14.2, 20.8, "accent"), (21.2, 28.8, "yellow"))
+    for a, b, colour in spans:
+        p.text((a + b) / 2, 4.4, ("{product:<14}", "{aantal:>7}", "{prijs:>8.2f}")[spans.index((a, b, colour))] if lang == "nl" else ("{product:<14}", "{number:>7}", "{price:>8.2f}")[spans.index((a, b, colour))], colour, dy=5, mono=True, size=13)
+    for y, row in ((3.3, (t[4], "42", "1.20")), (2.3, (t[5], "3", "14.50"))):
+        for (a, b, colour), value, left in zip(spans, row, (True, False, False)):
+            p.bar(a, b, y, colour, thickness=30, opacity=0.28)
+            p.text(a + 0.5 if left else b - 0.5, y, value, "fg", anchor="start" if left else "end", dy=5, mono=True, size=14)
+    for (a, b, colour), label in zip(spans, t[1:4]):
+        p.text((a + b) / 2, 1.2, label, colour, dy=5, size=12)
+    return p.svg()
+
+
+def _venn(lang):
+    t = {
+        "nl": ("De delers van 12 en van 18 als twee verzamelingen: de doorsnede bevat 1, 2, 3 en 6", "delers van 12", "delers van 18", "a & b: doorsnede", "a | b: unie, alles samen", "a - b: alleen links"),
+        "en": ("The divisors of 12 and of 18 as two sets: the intersection holds 1, 2, 3 and 6", "divisors of 12", "divisors of 18", "a & b: intersection", "a | b: union, everything together", "a - b: only on the left"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=270, left=10, right=10, top=10, bottom=10)
+    for x, colour in ((3.2, "blue"), (5.2, "yellow")):
+        p.parts.append(f'<circle cx="{p.px(x)}" cy="{p.py(2.7)}" r="96" fill="{COLOURS[colour]}" opacity="0.22"/>')
+    p.text(2.3, 4.75, t[1], "blue", dy=5, size=13)
+    p.text(6.1, 4.75, t[2], "yellow", dy=5, size=13)
+    for x, y, s in ((2.2, 3.2, "4"), (2.4, 2.2, "12"), (3.9, 3.4, "1"), (4.5, 3.0, "2"), (3.9, 2.4, "3"), (4.5, 2.0, "6"), (6.1, 3.2, "9"), (6.0, 2.2, "18")):
+        p.text(x, y, s, "fg", dy=5, mono=True, size=15)
+    p.text(7.3, 1.3, t[3], "accent", anchor="start", dy=5, size=13)
+    p.text(7.3, 0.85, t[4], "mute", anchor="start", dy=5, size=13)
+    p.text(7.3, 0.4, t[5], "blue", anchor="start", dy=5, size=13)
+    return p.svg()
+
+
+def _line_ends(lang):
+    t = {
+        "nl": ("Een tekstbestand is een rij regels, en elke regel eindigt op een regeleinde dat strip weghaalt", "wat je in het bestand ziet", "wat de lus je geeft", "na strip()"),
+        "en": ("A text file is a sequence of lines, and every line ends with a line end that strip takes off", "what you see in the file", "what the loop gives you", "after strip()"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=230, left=10, right=10, top=10, bottom=10)
+    for x, s in ((1.7, t[1]), (5.0, t[2]), (8.4, t[3])):
+        p.text(x, 4.4, s, "mute", dy=5, size=13)
+    for i, line in enumerate(("Gent", " Brugge", "gent")):
+        y = 3.4 - i * 1.0
+        p.text(1.0, y, line.replace(" ", "·"), "fg", anchor="start", dy=5, mono=True, size=14)
+        _arrow_right(p, 2.7, 3.3, y)
+        p.bar(3.6, 5.6, y, "blue", thickness=30, opacity=0.28)
+        p.text(3.75, y, '"' + line, "fg", anchor="start", dy=5, mono=True, size=14)
+        p.bar(5.6, 6.3, y, "red", thickness=30, opacity=0.4)
+        p.text(5.95, y, "\\n", "fg", dy=5, mono=True, size=14)
+        p.text(6.45, y, '"', "fg", dy=5, mono=True, size=14)
+        _arrow_right(p, 6.8, 7.4, y)
+        _cell(p, 8.5, y, 1.7, '"' + line.strip() + '"', "fg", fill="accent")
+    return p.svg()
+
+
+def _csv_chain(lang):
+    t = {
+        "nl": ("De keten van een dataprogramma: een bestand lezen, met de gegevens rekenen en het resultaat naar een nieuw bestand schrijven", "lezen", "berekenen", "schrijven", "bestand", "lijst in het geheugen", "nieuwe lijst", "nieuw bestand", "csv.DictReader", "aantal * prijs", "csv.writer"),
+        "en": ("The chain of a data program: read a file, calculate with the data and write the result to a new file", "read", "calculate", "write", "file", "list in memory", "new list", "new file", "csv.DictReader", "number * price", "csv.writer"),
+    }[lang]
+    names = ("verkoop.csv", "rijen", "omzet", "omzet.csv") if lang == "nl" else ("verkoop.csv", "rows", "revenue", "revenue.csv")
+    p = Plot(0, 10, 0, 5, t[0], height=210, left=10, right=10, top=10, bottom=10)
+    xs = (1.1, 3.7, 6.3, 8.9)
+    for i, x in enumerate(xs):
+        _cell(p, x, 2.8, 1.7, names[i], "fg", fill="yellow" if i in (0, 3) else "blue")
+        p.text(x, 1.9, t[4 + i], "mute", dy=5, size=12)
+    for i in range(3):
+        _arrow_right(p, xs[i] + 0.95, xs[i + 1] - 0.95, 2.8, "fg")
+        mid = (xs[i] + xs[i + 1]) / 2
+        p.text(mid, 3.9, t[1 + i], "accent", dy=5, size=14)
+        p.text(mid, 3.4, t[8 + i], "faint", dy=5, mono=True, size=11)
+    return p.svg()
+
+
+def _try_flow(lang):
+    t = {
+        "nl": ("Het verloop van try en except: zonder fout wordt het except-blok overgeslagen, met een fout de rest van het try-blok", "zonder fout", "met een fout", "overgeslagen", 'tekst = "19.9"', 'tekst = "19,9"', 'print("gelukt")', 'print("geen getal")', 'print("verder")'),
+        "en": ("The flow of try and except: without an error the except block is skipped, with an error the rest of the try block", "without an error", "with an error", "skipped", 'text = "19.9"', 'text = "19,9"', 'print("worked")', 'print("not a number")', 'print("go on")'),
+    }[lang]
+    var = "tekst" if lang == "nl" else "text"
+    num = "getal" if lang == "nl" else "number"
+    lines = ("try:", f"    {num} = float({var})", "    " + t[6], "except ValueError:", "    " + t[7], t[8])
+    p = Plot(0, 10, 0, 6.4, t[0], height=310, left=10, right=10, top=10, bottom=10)
+    for col, (x, title, first, run, fail) in enumerate(((0.4, t[1], t[4], (0, 1, 2, 5), None), (5.3, t[2], t[5], (0, 1, 3, 4, 5), 1))):
+        p.text(x, 6.0, title, "accent" if col == 0 else "red", anchor="start", dy=5, size=14)
+        p.text(x, 5.3, first, "mute", anchor="start", dy=5, mono=True, size=13)
+        for i, line in enumerate(lines):
+            y = 4.5 - i * 0.75
+            on = i in run
+            if on:
+                p.bar(x - 0.15, x + 4.2, y, "red" if i == fail else "accent", thickness=26, opacity=0.3 if i == fail else 0.2)
+            p.text(x, y, line, "fg" if on else "faint", anchor="start", dy=5, mono=True, size=13)
+    p.text(9.7, 0.15, t[3] + ": " + ("grijs" if lang == "nl" else "grey"), "faint", anchor="end", dy=0, size=12)
+    return p.svg()
+
+
 FIGURES = {
     "lijngrafiek": _line_graph,
     "puntenwolk": _scatter,
@@ -945,6 +1079,12 @@ FIGURES = {
     "fib-geheugen": _fib_memo_tree,
     "muntentabel": _coin_table,
     "roostertabel": _grid_table,
+    "split-join": _split_join,
+    "kolommen": _columns,
+    "venn": _venn,
+    "regeleinde": _line_ends,
+    "csv-keten": _csv_chain,
+    "try-verloop": _try_flow,
 }
 
 

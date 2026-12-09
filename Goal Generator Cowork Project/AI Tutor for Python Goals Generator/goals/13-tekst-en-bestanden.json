@@ -1,0 +1,341 @@
+{
+  "goal": {
+    "id": "tekst-en-bestanden",
+    "type": "goal",
+    "moduleId": "python-basics",
+    "title": "Tekst, sets en bestanden",
+    "description": "Je kan met tekst en bestanden werken zoals een echt programma dat doet: tekst opschonen en splitsen met stringmethodes, uitvoer netjes opmaken met f-strings, dubbels wegwerken met een set en de geschikte datastructuur kiezen, een tekstbestand regel per regel lezen, resultaten wegschrijven naar een tekst- of CSV-bestand, en fouten opvangen met try en except.",
+    "order": 13000,
+    "optional": false,
+    "parentId": null
+  },
+  "subgoals": [
+    {
+      "id": "stringmethodes",
+      "type": "goal",
+      "parentId": "tekst-en-bestanden",
+      "title": "Tekst verwerken met stringmethodes",
+      "description": "Je kan tekst opschonen, doorzoeken en splitsen met de methodes van een string: voorspellen wat een methode teruggeeft, slordige invoer gelijk maken, een regel in stukken splitsen en weer samenvoegen, en uitleggen waarom een methode de string zelf niet verandert.",
+      "order": 1000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A string has methods: functions you call on the string itself, with a dot. Every method returns a new value and leaves the string as it was, because a string cannot be changed. The set of this subgoal: `upper`, `lower`, `strip`, `replace`, `count`, `find`, `startswith`, `endswith`, `isdigit`, `split` and `join`. Use no other string methods.",
+        "For `predict_string_method`: Give one or two method calls on a short literal string and ask what they return, and of which type: `count` and `find` give a number (`find` gives -1 when the text is not there), `startswith`, `endswith` and `isdigit` give True or False, `split` gives a list, the others a string. Calls can be chained: `tekst.strip().lower()`.",
+        "For `write_clean_text`: Make sloppy text the same before comparing or counting it: `strip` for spaces and the line end, `lower` or `upper` for capitals, `replace` for a character that must go or change (a comma into a point before `float`, a full stop into nothing). A function gets a string or a list of strings and returns the cleaned version.",
+        "For `write_split_join`: `split()` without an argument cuts at every stretch of spaces; `split(\";\")` cuts at a separator and keeps empty pieces. The pieces are strings: a number among them still needs `int` or `float`. `join` is the way back and is called on the separator: `\", \".join(woorden)`; it wants a list of strings, not of numbers. Typical tasks: a line `Fe;ijzer;55.845` into its three parts, a sentence into words, a list of words into one line.",
+        "For `write_count_in_text`: Answer a question about a text by combining methods with a loop: how many words a sentence has, how often a word occurs regardless of capitals, which words start with a given letter, the longest word, how many characters are digits. For a count per word, use a dictionary as in the dictionaries goal.",
+        "For `reason_string_unchanged`: Show code that calls `naam.upper()` or `regel.strip()` on a line of its own and then prints the variable, and let the student explain why nothing changed and how to repair it: a method returns a new string, so the result must be assigned (`naam = naam.upper()`). Contrast with `lijst.append(x)`, which does change the list.",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. In this subgoal the text is a literal in the code; files come later in this goal.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: the string methods `upper`, `lower`, `strip`, `replace`, `count`, `find`, `startswith`, `endswith`, `isdigit`, `split` and `join`. Already seen on strings: indexing, slicing, `len`, `in`, `+` and a `for` loop over the characters. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, f-strings, sets, writing files, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_string_method",
+          "statement": "Je kan voorspellen wat een stringmethode teruggeeft en van welk type dat resultaat is.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_clean_text",
+          "statement": "Je kan slordige tekst opschonen met strip, lower, upper en replace, zodat gelijke waarden ook gelijk geschreven zijn.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_split_join",
+          "statement": "Je kan een string in stukken splitsen met split en een lijst van strings samenvoegen met join.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_count_in_text",
+          "statement": "Je kan een vraag over een tekst beantwoorden door stringmethodes te combineren met een lus.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_string_unchanged",
+          "statement": "Je kan uitleggen waarom een stringmethode de string zelf niet verandert en hoe je het resultaat bewaart.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "f-strings",
+      "type": "goal",
+      "parentId": "tekst-en-bestanden",
+      "title": "Uitvoer opmaken met f-strings",
+      "description": "Je kan waarden netjes in een tekst zetten met een f-string: variabelen en berekeningen invoegen, een getal afronden op een vast aantal decimalen, kolommen uitlijnen op een vaste breedte, en zo een leesbare tabel afdrukken.",
+      "order": 2000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "An f-string is a string with an `f` before the opening quote, in which `{...}` is replaced by the value of what is between the braces. It replaces the long `print(\"a\", b, \"c\")` with commas and the `str(...)` with `+` of the first goals. Formatting changes how a value is shown, never the value itself.",
+        "For `predict_fstring`: Give an f-string with one to three fields and ask for the exact text it makes, spaces included. Use a variable, a calculation (`{aantal * prijs}`), and a format (`{x:.2f}`, `{n:5}`). A classic: without the `f` the braces are printed as they are.",
+        "For `write_fstring_values`: Put variables and calculations in a sentence: a result with its unit, a line of a receipt, a message with a name and a count. A function returns the string; the main script prints it. Inside the braces of an f-string written with double quotes, a dictionary key takes single quotes: `{prijzen['gom']}`.",
+        "For `write_format_number`: `{x:.2f}` shows a number with two decimals, rounded: prices in euro, a mean, a percentage (`{deel / totaal * 100:.1f} %`). It always shows the decimals, also `3.50` and `2.00`, where `round(x, 2)` gives 3.5 and 2.0. The result is text: you cannot calculate with it any more.",
+        "For `write_aligned_table`: A width after the colon puts a value in a column: `{naam:<12}` to the left in 12 places, `{aantal:>5}` to the right, `{prijs:8.2f}` a number in 8 places with 2 decimals. Text is aligned left by default and numbers right. Ask for a loop that prints a list of tuples or a dictionary as a table with a header line, at most 3 columns.",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. When the exact output matters, say so and give the expected line as an example in the question.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: f-strings with a variable or an expression between the braces, and the formats `:.2f` (decimals), `:8` or `:8.2f` (width), `:<12` and `:>12` (alignment). No `%` formatting, no `.format()`, no `:,`, no `=` in the braces. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, sets, writing files, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_fstring",
+          "statement": "Je kan voorspellen welke tekst een f-string precies oplevert.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_fstring_values",
+          "statement": "Je kan variabelen en berekeningen in een tekst zetten met een f-string.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_format_number",
+          "statement": "Je kan een getal met een vast aantal decimalen tonen in een f-string.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_aligned_table",
+          "statement": "Je kan gegevens als een tabel afdrukken met kolommen van een vaste breedte.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "sets",
+      "type": "goal",
+      "parentId": "tekst-en-bestanden",
+      "title": "Sets en de geschikte datastructuur",
+      "description": "Je kan een set gebruiken voor unieke waarden: dubbels wegwerken, snel nagaan of een waarde voorkomt, twee verzamelingen vergelijken met doorsnede, unie en verschil, en voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set.",
+      "order": 3000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A set is a collection in which every value occurs once and which has no order: the set of the maths lessons. Name that link, and the operations with their maths names: intersection (`&`, doorsnede), union (`|`, unie) and difference (`-`, verschil). A set has no index and no slice, and printing it can show the values in any order: never ask for the exact printed order of a set; ask for `sorted(...)` of it or for its length.",
+        "For `predict_set_result`: Give a few lines with a set and ask for `len`, for the result of `in`, or for the sorted content after `add` or after making a set of a list with doubles. Adding a value that is already in the set changes nothing. `{}` is an empty dictionary; an empty set is `set()`.",
+        "For `write_unique_values`: Remove doubles with `set(lijst)`, count how many different values there are with `len(set(lijst))`, and go back to a sorted list with `sorted(...)`. Or build the set in a loop with `add`, cleaning each value first (`strip`, `lower`) so that `Gent` and `gent ` count as one town.",
+        "For `write_set_operations`: Two sets compared: who is in both clubs (`a & b`), in at least one (`a | b`), in the first but not the second (`a - b`). Contexts: the divisors two numbers share, elements in two compounds, products sold in both of two weeks, words two texts have in common. A function gets two lists or sets and returns a set or a sorted list.",
+        "For `reason_choose_structure`: Describe data and what the program must do with it, and let the student choose between a list, a tuple, a dictionary and a set, with the reason. The guide: order or doubles matter, and values change: a list; a fixed group of values that belong together (a point, a date): a tuple; look up a value by a name or key: a dictionary; only whether something occurs, or unique values: a set. Ask for the choice and one sentence of why; several answers can be defended when the reason fits.",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: a set written as `{1, 2, 3}`, `set()` for an empty one, `set(lijst)`, `add`, `remove`, `in`, `len`, a `for` loop over a set, `sorted(s)`, and the operators `&`, `|` and `-`. No `union()`/`intersection()` methods, no `^`, no `discard`, no frozenset. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, writing files, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_set_result",
+          "statement": "Je kan voorspellen wat een set bevat na toevoegen, na het omzetten van een lijst met dubbels, of na een bewerking.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_unique_values",
+          "statement": "Je kan met een set de dubbels uit gegevens halen en tellen hoeveel verschillende waarden er zijn.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_set_operations",
+          "statement": "Je kan twee sets vergelijken met de doorsnede, de unie en het verschil.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_choose_structure",
+          "statement": "Je kan voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set, en die keuze verantwoorden.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "tekstbestanden",
+      "type": "goal",
+      "parentId": "tekst-en-bestanden",
+      "title": "Tekstbestanden lezen en schrijven",
+      "description": "Je kan een tekstbestand regel per regel lezen en verwerken, en zelf een tekstbestand schrijven: de regels opschonen en omzetten, resultaten wegschrijven met een regeleinde, en voorspellen wat schrijven en toevoegen met een bestaand bestand doen.",
+      "order": 4000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A text file is a sequence of lines, and every line ends with a line end, written `\\n` in Python. Reading gives strings; writing wants strings. The students opened a file before (`with open(naam) as bestand:` for JSON and CSV); here they read the lines themselves and write a file for the first time.",
+        "For `predict_file_lines`: Give a small file and a loop over its lines and ask what is printed or what the list contains. The points to see: every line still carries its `\\n` until `strip()` takes it off, a number read from a file is text until `int` or `float` converts it, and an empty line is the empty string after `strip()`.",
+        "For `write_read_lines`: `for regel in bestand:` gives the lines one by one. A function gets the file name and returns a list: the cleaned lines, the numbers as floats, or the lines that meet a condition. Skip empty lines with an `if`. In this subgoal the file has only valid lines; lines that are not a number belong to the subgoal on catching errors.",
+        "For `write_process_lines`: Combine reading with the string methods: split each line of `elementen.txt` at the semicolon into symbol, name and mass (a list of tuples or a dictionary), count the words or the sentences of `waterkringloop.txt`, clean the towns of `bezoekers.txt` and count the different ones with a set or the visitors per town with a dictionary.",
+        "For `write_text_file`: `with open(naam, \"w\") as bestand:` and `bestand.write(tekst)`. `write` takes one string and adds no line end: the `\\n` has to be in the string, and a number goes in through an f-string. Typical: write a list of results one per line, a small report with a title and a total, the cleaned version of a file. The new file gets a name of its own (`rapport.txt`, `steden.txt`); never overwrite the file that was read.",
+        "For `predict_write_mode`: `\"w\"` makes the file new every time and throws the old content away; `\"a\"` adds at the end; no mode, or `\"r\"`, only reads, and then the file must exist. Give a short program that writes in one mode or the other, run once or twice, and ask what the file contains afterwards, or how many lines it has. Include the case of a forgotten `\\n`: everything ends up on one line.",
+        "The files of this goal come from a fixed set of five. Use only these, with exactly these file names and shapes. Each is plain ASCII (no accents). A data file brought with an exercise is an excerpt of 5 to 20 lines in this shape (the full files are in goals/data/13-tekst-en-bestanden): (1) `metingen.txt`, the temperature in °C through a day, one measurement per line, such as `14.2`, `21.3`; on purpose a few lines are not a number (`fout`, `n/a`, `19,9` with a comma, an empty line) and some numbers have a space before or after them; (2) `waterkringloop.txt`, a short text of six lines about the water cycle, in ordinary sentences with capitals, full stops, commas and colons, such as `De zon verwarmt het water van de zee. Het water verdampt en stijgt op als waterdamp.`; (3) `elementen.txt`, chemical elements with symbol, name and atomic mass, separated by a semicolon, without a header line: `H;waterstof;1.008`, `O;zuurstof;15.999`, `Fe;ijzer;55.845`; (4) `bezoekers.txt`, the home town of the visitors of a museum, one per line, typed sloppily: capitals and small letters mixed and spaces before or after the name (`Gent`, ` Brugge`, `gent`, `ANTWERPEN`, `Gent `), so the same town occurs in several spellings; (5) `verkoop.csv`, what a school shop sold in a month, a CSV with a header line: `product,aantal,prijs`, rows like `schrift,42,1.20`, `passer,6,4.90`, `rekenmachine,3,14.50`. Keep the sloppiness in the excerpt: it is what `strip`, `lower` and `try`/`except` are for. No file contains names of people. Vary which file an exercise uses, and alternate the science files (1, 2, 3) with the everyday and economic ones (4, 5).",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. Every exercise of this subgoal that runs code brings its data file, unless the program only writes. A question that traces reading by hand shows a file of at most 5 lines in the question itself.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: a `for` loop over the lines of an open file, `bestand.read()` for the whole text as one string, the modes `\"w\"` and `\"a\"` of `open`, `bestand.write(tekst)` and the line end `\\n`. No `readlines`, no `readline`, no `writelines`, no `print(..., file=...)`, no `os` or paths: a file name only. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_file_lines",
+          "statement": "Je kan voorspellen wat een lus over de regels van een tekstbestand oplevert, met het regeleinde en de omzetting naar een getal.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_read_lines",
+          "statement": "Je kan een tekstbestand regel per regel lezen en de regels opgeschoond of als getallen in een lijst zetten.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_process_lines",
+          "statement": "Je kan de regels van een bestand verwerken met stringmethodes tot een lijst, een dictionary of een set.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_text_file",
+          "statement": "Je kan resultaten naar een tekstbestand schrijven, met op elke regel een regeleinde.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_write_mode",
+          "statement": "Je kan voorspellen wat een bestand bevat nadat een programma erin schreef of eraan toevoegde.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "csv-schrijven",
+      "type": "goal",
+      "parentId": "tekst-en-bestanden",
+      "title": "Exporteren naar een CSV-bestand",
+      "description": "Je kan gegevens exporteren naar een CSV-bestand dat een rekenblad kan openen: een kopregel en rijen wegschrijven, gegevens uit een bestand lezen, er iets mee berekenen en het resultaat in een nieuw bestand bewaren.",
+      "order": 5000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A CSV file is a text file with a table in it: a header line with the column names, then one line per row, a comma between the values. The students read such files with `csv.DictReader`; here they write them, so that a result can be opened in a spreadsheet or read by another program. Reading, calculating and writing a new file is the shape of most real data programs.",
+        "For `predict_csv_content`: Give a short program that writes rows and ask what the file contains, line by line. `writerow` takes one list and writes one line; numbers become text; a value with a comma in it gets quotes around it.",
+        "For `write_csv_rows`: `with open(naam, \"w\", newline=\"\") as bestand:`, then `schrijver = csv.writer(bestand)` and one `schrijver.writerow([...])` per line, the header first. The data is a list of tuples, two lists that run in parallel, or a dictionary (one row per key and value). The `newline=\"\"` belongs to writing CSV: without it Windows puts an empty line between the rows; give it in the question or the starter code the first times.",
+        "For `write_read_compute_write`: The whole chain. Read `verkoop.csv` with `csv.DictReader`, convert the numbers, calculate something per row (the revenue `aantal * prijs`) or select rows (more than 20 sold), and write the result to a new CSV with a header. Or read `elementen.txt` or `metingen.txt` and export it as a proper CSV. Split the work in functions: one reads and returns a list, one calculates, one writes.",
+        "For `reason_csv_format`: Let the student explain a choice about the format: why a header line, why a CSV rather than a sentence per line when another program has to read it, why a number with a decimal comma or a value with a comma in it is a problem in a comma-separated file, why the program writes to a new file instead of over its source.",
+        "The files of this goal come from a fixed set of five. Use only these, with exactly these file names and shapes. Each is plain ASCII (no accents). A data file brought with an exercise is an excerpt of 5 to 20 lines in this shape (the full files are in goals/data/13-tekst-en-bestanden): (1) `metingen.txt`, the temperature in °C through a day, one measurement per line, such as `14.2`, `21.3`; on purpose a few lines are not a number (`fout`, `n/a`, `19,9` with a comma, an empty line) and some numbers have a space before or after them; (2) `waterkringloop.txt`, a short text of six lines about the water cycle, in ordinary sentences with capitals, full stops, commas and colons, such as `De zon verwarmt het water van de zee. Het water verdampt en stijgt op als waterdamp.`; (3) `elementen.txt`, chemical elements with symbol, name and atomic mass, separated by a semicolon, without a header line: `H;waterstof;1.008`, `O;zuurstof;15.999`, `Fe;ijzer;55.845`; (4) `bezoekers.txt`, the home town of the visitors of a museum, one per line, typed sloppily: capitals and small letters mixed and spaces before or after the name (`Gent`, ` Brugge`, `gent`, `ANTWERPEN`, `Gent `), so the same town occurs in several spellings; (5) `verkoop.csv`, what a school shop sold in a month, a CSV with a header line: `product,aantal,prijs`, rows like `schrift,42,1.20`, `passer,6,4.90`, `rekenmachine,3,14.50`. Keep the sloppiness in the excerpt: it is what `strip`, `lower` and `try`/`except` are for. No file contains names of people. Vary which file an exercise uses, and alternate the science files (1, 2, 3) with the everyday and economic ones (4, 5).",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. Every exercise of this subgoal that reads a file brings it; the file the program writes gets a new name (`omzet.csv`, `elementen.csv`).",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: `csv.writer(bestand)` with `writerow(lijst)`, and `newline=\"\"` in `open` when writing a CSV. Already seen: `csv.DictReader`. No `DictWriter`, no `writerows`, no `delimiter=`, no pandas (`to_csv`): the exam allows only matplotlib, numpy and random besides the standard library. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_csv_content",
+          "statement": "Je kan voorspellen welke regels een programma naar een CSV-bestand schrijft.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_csv_rows",
+          "statement": "Je kan een kopregel en rijen naar een CSV-bestand schrijven met csv.writer.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_read_compute_write",
+          "statement": "Je kan gegevens uit een bestand lezen, er iets mee berekenen en het resultaat naar een nieuw CSV-bestand exporteren.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_csv_format",
+          "statement": "Je kan uitleggen waarom een export een kopregel en een vast scheidingsteken nodig heeft, en wat er misloopt zonder.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "fouten-opvangen",
+      "type": "goal",
+      "parentId": "tekst-en-bestanden",
+      "title": "Fouten opvangen met try en except",
+      "description": "Je kan een programma laten verder werken wanneer er iets misloopt: voorspellen welke fout een regel geeft, die fout opvangen met try en except, ongeldige gegevens overslaan en tellen, en uitleggen welke fouten je opvangt en welke niet.",
+      "order": 6000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Real data is not clean: a line that is not a number, a file that is not there, a key that is missing. Without help the program stops at the first such error. `try` and `except` let it go on: the code that can fail goes under `try`, what to do instead under `except` with the name of the error. Testing and debugging is part of this subgoal: an error message names the kind of error and the line, and that is where to look.",
+        "For `predict_error_type`: Give one line or a few and ask which error Python gives: `ValueError` (`int(\"twaalf\")`, `float(\"19,9\")`), `ZeroDivisionError`, `IndexError` (an index that does not exist), `KeyError` (a key that is not in the dictionary), `TypeError` (`\"3\" + 4`), `FileNotFoundError` (opening a file that is not there to read). Use only these six.",
+        "For `predict_try_flow`: Give a `try` with two or three lines and an `except`, and ask what is printed. When a line under `try` fails, the rest of the `try` block is skipped, the `except` block runs, and the program goes on after it. Without an error the `except` block is skipped. An error of another kind than the one named is not caught.",
+        "For `write_safe_conversion`: A function that converts text to a number and returns a fallback when that fails: `naar_getal(tekst)` returns the float, or `None` (or a value the question names) on a `ValueError`. Clean first where it helps (`strip`, a comma into a point). In the main script: ask again with a `while` loop until the input is a number.",
+        "For `write_skip_invalid_lines`: Read `metingen.txt`, keep the lines that are a number and count the ones that are not: the `try` goes around the conversion of one line, inside the loop, so that one bad line does not end the reading. The function returns both the list and the count. Also: open a file that may be missing and return an empty list on a `FileNotFoundError`.",
+        "For `reason_what_to_catch`: Let the student judge a use of `try`: a bare `except:` hides every mistake, also a typing error in a variable name; a `try` around the whole program says nothing about what went wrong; an error you can prevent with an `if` (dividing by a count that may be 0, a key you can test with `in`) does not need a `try`. Catch the one error you expect, around the one line that can give it.",
+        "The files of this goal come from a fixed set of five. Use only these, with exactly these file names and shapes. Each is plain ASCII (no accents). A data file brought with an exercise is an excerpt of 5 to 20 lines in this shape (the full files are in goals/data/13-tekst-en-bestanden): (1) `metingen.txt`, the temperature in °C through a day, one measurement per line, such as `14.2`, `21.3`; on purpose a few lines are not a number (`fout`, `n/a`, `19,9` with a comma, an empty line) and some numbers have a space before or after them; (2) `waterkringloop.txt`, a short text of six lines about the water cycle, in ordinary sentences with capitals, full stops, commas and colons, such as `De zon verwarmt het water van de zee. Het water verdampt en stijgt op als waterdamp.`; (3) `elementen.txt`, chemical elements with symbol, name and atomic mass, separated by a semicolon, without a header line: `H;waterstof;1.008`, `O;zuurstof;15.999`, `Fe;ijzer;55.845`; (4) `bezoekers.txt`, the home town of the visitors of a museum, one per line, typed sloppily: capitals and small letters mixed and spaces before or after the name (`Gent`, ` Brugge`, `gent`, `ANTWERPEN`, `Gent `), so the same town occurs in several spellings; (5) `verkoop.csv`, what a school shop sold in a month, a CSV with a header line: `product,aantal,prijs`, rows like `schrift,42,1.20`, `passer,6,4.90`, `rekenmachine,3,14.50`. Keep the sloppiness in the excerpt: it is what `strip`, `lower` and `try`/`except` are for. No file contains names of people. Vary which file an exercise uses, and alternate the science files (1, 2, 3) with the everyday and economic ones (4, 5).",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. An exercise that reads `metingen.txt` brings an excerpt with at least two lines that are not a number.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: `try:` with one or two `except Naam:` blocks, and the error names `ValueError`, `ZeroDivisionError`, `IndexError`, `KeyError`, `TypeError` and `FileNotFoundError`. `None` as a return value and `is None` to test for it. No `else` or `finally` on a `try`, no `raise`, no `as e`, no bare `except:` except as the mistake to find. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_error_type",
+          "statement": "Je kan voorspellen welke fout een regel code geeft, zoals een ValueError, een KeyError of een FileNotFoundError.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_try_flow",
+          "statement": "Je kan voorspellen welke regels uitgevoerd worden in een try met except, met en zonder fout.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_safe_conversion",
+          "statement": "Je kan een omzetting naar een getal beveiligen met try en except, zodat ongeldige tekst het programma niet stopt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_skip_invalid_lines",
+          "statement": "Je kan een bestand met ongeldige regels verwerken: de geldige regels houden en de ongeldige overslaan en tellen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_what_to_catch",
+          "statement": "Je kan uitleggen welke fout je opvangt en rond welke regel, en waarom een except zonder naam een slecht idee is.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

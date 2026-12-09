@@ -163,6 +163,8 @@ CASES: dict[str, dict[int, dict]] = {
     "recursie": {3: {"error": "RecursionError"}},
     "vertakkende-recursie": {3: {"turtle": {"segments": 30, "closed": True}}},
     "verdeel-en-heers": {1: {"plot": {"lines": 2, "points": [7, 7], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    # Goal 13: a conversion that fails on purpose.
+    "fouten-opvangen": {0: {"error": "ValueError"}},
 }
 
 # Inline code whose result the prose states, run in the lesson's namespace
@@ -299,6 +301,35 @@ INLINE: dict[str, list[tuple[str, str, str]]] = {
         ("*", "fib(5)", "TypeError"),
         ("*", "{[1, 2]: 3}", "TypeError"),
         ("*", "2 * routes(16, 16, {}) - 1 > 1000000000", "True"),
+    ],
+    "stringmethodes": [
+        ("nl", 'zin.count("het")', "1"),
+        ("en", 'sentence.count("the")', "1"),
+        ("*", '"warm," == "warm"', "False"),
+    ],
+    "f-strings": [
+        ("*", "round(3.5, 2)", "3.5"),
+        ("*", 'float("50.40") + 1', "51.4"),
+        ("*", 'len("{aantal} keer")', "13"),
+    ],
+    "sets": [
+        ("nl", "uniek[0]", "TypeError"),
+        ("en", "unique[0]", "TypeError"),
+        ("*", "type({}) == dict", "True"),
+    ],
+    "tekstbestanden": [
+        ("nl", "len(regels[0]) - len(regels[0].strip())", "1"),
+        ("en", "len(lines[0]) - len(lines[0].strip())", "1"),
+    ],
+    "csv-schrijven": [
+        ("nl", "len(rijen[0])", "3"),
+        ("en", "len(rows[0])", "3"),
+    ],
+    "fouten-opvangen": [
+        ("nl", 'naar_getal("n/a") is None', "True"),
+        ("en", 'to_number("n/a") is None', "True"),
+        ("*", 'int("twaalf")', "ValueError"),
+        ("*", '"3" + 4', "TypeError"),
     ],
     "dynamisch-programmeren": [
         ("nl", "trappen(1)", "[1, 1]"),
@@ -513,7 +544,13 @@ LESSON_DATA = {
     "voortschrijdend-gemiddelde": "11-echte-data",
     "trendlijn": "11-echte-data",
     "pandas": "11-echte-data",
+    "tekstbestanden": "13-tekst-en-bestanden",
+    "csv-schrijven": "13-tekst-en-bestanden",
+    "fouten-opvangen": "13-tekst-en-bestanden",
 }
+# The lessons of these folders write files too: they run in a copy of the
+# folder that is thrown away afterwards, so the data folder stays as it is.
+WRITING_FOLDERS = {"13-tekst-en-bestanden"}
 DATA_SITE = "https://yvanvds.github.io/AI-tutor-Python/data/"
 URL_FILES = {
     "https://earthquake.usgs.gov/earthquakes/feed/": "bevingen.json",
@@ -561,8 +598,16 @@ def lesson_environment(lid: str):
     folder = LESSON_DATA.get(lid)
     here = os.getcwd()
     pandas, read_csv = None, None
+    scratch = None
     if folder:
-        os.chdir(GENERATOR / "goals" / "data" / folder)
+        source = GENERATOR / "goals" / "data" / folder
+        if folder in WRITING_FOLDERS:
+            import shutil
+            import tempfile
+
+            scratch = tempfile.mkdtemp(prefix="lesson-data-")
+            source = shutil.copytree(source, os.path.join(scratch, folder))
+        os.chdir(source)
         sys.modules["requests"] = _requests_module()
         try:
             import pandas
@@ -583,6 +628,8 @@ def lesson_environment(lid: str):
         yield
     finally:
         os.chdir(here)
+        if scratch:
+            shutil.rmtree(scratch, ignore_errors=True)
         sys.modules.pop("requests", None)
         if read_csv is not None:
             pandas.read_csv = read_csv

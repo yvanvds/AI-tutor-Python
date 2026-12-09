@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exporting to a CSV file</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>A result on the screen is gone as soon as the program stops. If you write it to a CSV file, a spreadsheet can open it and another program can go on with it. A CSV file is a text file with a table in it: a header line with the column names, then one line per row, with commas between the values.</p>
+
+<h2>Writing rows</h2>
+
+<pre><code>import csv
+
+mass = [("H", 1.008), ("O", 15.999), ("Fe", 55.845)]
+
+with open("mass.csv", "w", newline="") as file:
+    writer = csv.writer(file)
+    writer.writerow(["symbol", "mass"])
+    for symbol, m in mass:
+        writer.writerow([symbol, m])
+
+with open("mass.csv") as file:
+    print(file.read())</code></pre>
+<p>Output:</p>
+<pre><code>symbol,mass
+H,1.008
+O,15.999
+Fe,55.845</code></pre>
+
+<p><code>csv.writer</code> turns the open file into a writer. Every <code>writerow</code> takes one list and writes one line: the values with commas between them and a line end after them. It converts numbers to text itself. You write the header line first.</p>
+
+<div class="callout warn"><p>Always open a CSV file for writing with <code>newline=""</code>. Without that argument Windows puts an empty line between every two rows.</p></div>
+
+<h2>Read, calculate, write</h2>
+
+<svg viewBox="0 0 640 210" width="100%" role="img">
+<title>The chain of a data program: read a file, calculate with the data and write the result to a new file</title>
+<rect x="25.5" y="78.6" width="105.4" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="78.2" y="98.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">verkoop.csv</text>
+<text x="78.2" y="132.8" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="12">file</text>
+<rect x="186.7" y="78.6" width="105.4" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="239.4" y="98.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">rows</text>
+<text x="239.4" y="132.8" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="12">list in memory</text>
+<rect x="347.9" y="78.6" width="105.4" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="400.6" y="98.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">revenue</text>
+<text x="400.6" y="132.8" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="12">new list</text>
+<rect x="509.1" y="78.6" width="105.4" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="561.8" y="98.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">revenue.csv</text>
+<text x="561.8" y="132.8" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="12">new file</text>
+<line x1="137.1" y1="93.6" x2="180.5" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<line x1="173.1" y1="89.8" x2="180.5" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<line x1="173.1" y1="97.4" x2="180.5" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="158.8" y="56.8" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="14">read</text>
+<text x="158.8" y="75.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="11">csv.DictReader</text>
+<line x1="298.3" y1="93.6" x2="341.7" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<line x1="334.3" y1="89.8" x2="341.7" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<line x1="334.3" y1="97.4" x2="341.7" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="320.0" y="56.8" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="14">calculate</text>
+<text x="320.0" y="75.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="11">number * price</text>
+<line x1="459.5" y1="93.6" x2="502.9" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<line x1="495.5" y1="89.8" x2="502.9" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<line x1="495.5" y1="97.4" x2="502.9" y2="93.6" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="481.2" y="56.8" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="14">write</text>
+<text x="481.2" y="75.8" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="11">csv.writer</text>
+</svg>
+
+<pre><code>def read_sales(name):
+    with open(name) as file:
+        return list(csv.DictReader(file))
+
+def calculate_revenue(rows):
+    result = []
+    for row in rows:
+        revenue = int(row["aantal"]) * float(row["prijs"])
+        if revenue &gt;= 30:
+            result.append([row["product"], round(revenue, 2)])
+    return result
+
+def write_csv(name, header, rows):
+    with open(name, "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(header)
+        for row in rows:
+            writer.writerow(row)
+
+rows = read_sales("verkoop.csv")
+revenue = calculate_revenue(rows)
+write_csv("revenue.csv", ["product", "revenue"], revenue)
+
+print(len(rows), len(revenue))
+with open("revenue.csv") as file:
+    print(file.read())</code></pre>
+<p>Output:</p>
+<pre><code>10 4
+product,revenue
+schrift,50.4
+balpen,52.0
+rekenmachine,43.5
+map,50.4</code></pre>
+
+<p>Most data programs have this shape, and every step is a function. The first reads <code>verkoop.csv</code> and returns a list of dictionaries. The second works out the revenue for every product, number times price, and keeps the products with at least 30 euro of revenue. The third writes a header line and the rows to a new file. Because <code>write_csv</code> gets the name, the header line and the rows as parameters, you can use it for any table.</p>
+
+<p>The source file stays untouched: the export gets a name of its own. That way you can run the program again when there was a mistake in your calculation.</p>
+
+<h2>Why so strict?</h2>
+
+<pre><code>with open("test.csv", "w", newline="") as file:
+    writer = csv.writer(file)
+    writer.writerow(["product", "price"])
+    writer.writerow(["eraser, white", 0.6])
+
+with open("test.csv") as file:
+    print(file.read())</code></pre>
+<p>Output:</p>
+<pre><code>product,price
+"eraser, white",0.6</code></pre>
+
+<p>Another program reads your file without thinking: it counts commas. A value that has a comma in it would cut the row in three; that is why the writer puts quotes around it. It is also the reason why a number in a CSV has a point as its decimal sign, and why the header line belongs there: without column names the reader does not know what 0.6 means. If you write the lines yourself with <code>write</code>, you have to think of all those cases yourself.</p>
+</body>
+</html>

@@ -176,3 +176,20 @@ Je kan een probleem oplossen door het terug te brengen tot kleinere versies van 
   - LOs: `predict_overlapping_subproblems`, `write_memo_dictionary`, `predict_memo_calls`, `write_memo_two_parameters`, `reason_when_memo_helps`
 - **Dynamisch programmeren met een tabel** (`dynamisch-programmeren`)
   - LOs: `predict_table_fill`, `write_table_1d`, `write_best_choice_table`, `write_table_2d`, `reason_greedy_fails`, `decompose_dp_problem`
+
+### 13. Tekst, sets en bestanden (`tekst-en-bestanden`)
+
+Je kan met tekst en bestanden werken zoals een echt programma dat doet: tekst opschonen en splitsen met stringmethodes, uitvoer netjes opmaken met f-strings, dubbels wegwerken met een set en de geschikte datastructuur kiezen, een tekstbestand regel per regel lezen, resultaten wegschrijven naar een tekst- of CSV-bestand, en fouten opvangen met try en except.
+
+- **Tekst verwerken met stringmethodes** (`stringmethodes`)
+  - LOs: `predict_string_method`, `write_clean_text`, `write_split_join`, `write_count_in_text`, `reason_string_unchanged`
+- **Uitvoer opmaken met f-strings** (`f-strings`)
+  - LOs: `predict_fstring`, `write_fstring_values`, `write_format_number`, `write_aligned_table`
+- **Sets en de geschikte datastructuur** (`sets`)
+  - LOs: `predict_set_result`, `write_unique_values`, `write_set_operations`, `reason_choose_structure`
+- **Tekstbestanden lezen en schrijven** (`tekstbestanden`)
+  - LOs: `predict_file_lines`, `write_read_lines`, `write_process_lines`, `write_text_file`, `predict_write_mode`
+- **Exporteren naar een CSV-bestand** (`csv-schrijven`)
+  - LOs: `predict_csv_content`, `write_csv_rows`, `write_read_compute_write`, `reason_csv_format`
+- **Fouten opvangen met try en except** (`fouten-opvangen`)
+  - LOs: `predict_error_type`, `predict_try_flow`, `write_safe_conversion`, `write_skip_invalid_lines`, `reason_what_to_catch`
