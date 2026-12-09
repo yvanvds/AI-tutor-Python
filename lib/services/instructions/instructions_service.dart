@@ -17,12 +17,16 @@ class InstructionsService extends Notifier<List<Instruction>> {
 
   static const String _pk = CosmosPartitions.instruction;
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'instructions';
+
   final CosmosContainer? _containerOverride;
 
   CosmosContainer get _container =>
       _containerOverride ?? CosmosPaths.instructions();
 
-  /// Polled while someone is signed in, like `config/global` (#345).
+  /// Polled while someone is signed in, like `config/global` (#345), every
+  /// [kCosmosAuthoredPollInterval] (#381).
   @override
   List<Instruction> build() {
     if (!ref.watch(signedInProvider)) return const [];
@@ -34,28 +38,52 @@ class InstructionsService extends Notifier<List<Instruction>> {
   /// Synchronous fast-path: latest cached docs, empty until first fetch.
   List<Instruction> get cachedAll => state;
 
-  Stream<List<Instruction>> watchAll() {
-    return safeCosmosStream(pollingStream(() => safeCosmos(_fetchAll)));
-  }
+  /// Every instruction, fetched again only when the partition's change
+  /// stamp moved (#381).
+  Stream<List<Instruction>> watchAll() => authoredPollingStream(
+    _fetchAll,
+    changeStamp: () => CosmosChangeStamp.read(_container, partitionKey: _pk),
+    topic: _topic,
+  );
 
   Future<List<Instruction>> getAll() => safeCosmos(_fetchAll);
 
-  Stream<Instruction?> watchById(String id) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchById(id))),
-    );
-  }
+  /// One instruction, read with `If-None-Match` (#381).
+  Stream<Instruction?> watchById(String id) => authoredPollingRead(
+    (etag) =>
+        _container.readIfNoneMatch(id, partitionKey: _pk, ifNoneMatch: etag),
+    (doc) => doc == null ? null : Instruction.fromCosmos(doc),
+    topic: _topic,
+  );
 
   Future<Instruction?> getById(String id) => safeCosmos(() => _fetchById(id));
 
+  /// Stores [instruction] and patches the cached list with it, so the
+  /// tutor works with it before the next poll; the other polls of
+  /// `instructions` on this machine — the editor's — fetch at once (#381).
   Future<void> upsert(Instruction instruction) async {
     await safeCosmos(
       () => _container.upsert(instruction.toMap(), partitionKey: _pk),
     );
+    final cached = state.any((i) => i.id == instruction.id);
+    state = List.unmodifiable([
+      for (final i in state) i.id == instruction.id ? instruction : i,
+      if (!cached) instruction,
+    ]);
+    refreshCosmosPolls(_topic);
   }
 
+  /// Deletes the instruction [id] and drops it from the cached list, as
+  /// [upsert] patches it (#381).
   Future<void> delete(String id) async {
     await safeCosmos(() => _container.delete(id, partitionKey: _pk));
+    if (state.any((i) => i.id == id)) {
+      state = List.unmodifiable([
+        for (final i in state)
+          if (i.id != id) i,
+      ]);
+    }
+    refreshCosmosPolls(_topic);
   }
 
   Future<List<Instruction>> _fetchAll() async {

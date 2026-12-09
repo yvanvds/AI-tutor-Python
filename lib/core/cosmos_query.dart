@@ -11,6 +11,12 @@
 //   [WHERE <condition>]
 //   [ORDER BY c.a [ASC|DESC], ...]
 //
+//   SELECT VALUE {n: COUNT(1), ts: MAX(c.a), s: SUM(c.a), ...} FROM c
+//   [WHERE <condition>]
+//
+// The second form is the change stamp of a poll (#381,
+// `CosmosChangeStamp`): one row of aggregates over the selected docs.
+//
 // with conditions built from `=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, `AND`,
 // `OR`, `NOT`, parentheses, `IS_DEFINED`, `IS_NULL` and `ARRAY_LENGTH`, over
 // paths into the document, `@parameters` and literals.
@@ -26,7 +32,9 @@
 //     only when its condition is `true`;
 //   - ORDER BY sorts undefined < null < booleans < numbers < strings, and
 //     keeps rows that lack the field;
-//   - a projection leaves out the fields a document does not have.
+//   - a projection leaves out the fields a document does not have;
+//   - `MAX` skips undefined values and is left out over none; `SUM` adds the
+//     numbers, is 0 over none, and is left out when a value is not a number.
 
 import 'dart:convert';
 
@@ -39,8 +47,9 @@ class CosmosQuery {
     this._top,
     this._projection,
     this._where,
-    this._order,
-  );
+    this._order, [
+    this._aggregates,
+  ]);
 
   /// Parses [sql], or throws a [CosmosException] with status 400 when it is
   /// not part of the subset this interpreter understands.
@@ -69,6 +78,10 @@ class CosmosQuery {
   final _Expr? _where;
   final List<_OrderBy> _order;
 
+  /// `SELECT VALUE {name: AGGREGATE(...), ...}`: one row over every
+  /// selected doc. `null` for the other forms.
+  final List<_Aggregate>? _aggregates;
+
   /// The rows of [docs] this query selects, in its order, projected. The
   /// rows are copies: changing them changes no document.
   List<Map<String, dynamic>> execute(
@@ -80,6 +93,17 @@ class CosmosQuery {
       for (final d in docs)
         if (where == null || where.eval(d, parameters, sql) == true) d,
     ];
+    final aggregates = _aggregates;
+    if (aggregates != null) {
+      return [
+        {
+          for (final a in aggregates)
+            if (a.over(rows, parameters, sql) case final v
+                when !identical(v, _undefined))
+              a.name: v,
+        },
+      ];
+    }
     if (_order.isNotEmpty) {
       // Stable: rows that tie keep the order they came in.
       final indexed = rows.asMap().entries.toList();
@@ -344,6 +368,46 @@ class _OrderBy {
   final bool descending;
 }
 
+/// One field of `SELECT VALUE {...}`: `COUNT(1)`, `MAX(path)` or
+/// `SUM(path)`, named [name].
+class _Aggregate {
+  _Aggregate(this.name, this.function, this.path);
+  final String name;
+  final String function;
+
+  /// `null` for `COUNT(1)`.
+  final _Path? path;
+
+  /// The aggregate over [rows], or [_undefined].
+  Object? over(
+    List<Map<String, dynamic>> rows,
+    Map<String, Object?> params,
+    String sql,
+  ) {
+    final path = this.path;
+    if (path == null) return rows.length;
+    final values = [
+      for (final r in rows)
+        if (path.eval(r, params, sql) case final v
+            when !identical(v, _undefined))
+          v,
+    ];
+    switch (function) {
+      case 'MAX':
+        if (values.isEmpty) return _undefined;
+        return values.reduce((a, b) => _compareForOrder(a, b) >= 0 ? a : b);
+      case 'SUM':
+        num sum = 0;
+        for (final v in values) {
+          if (v is! num) return _undefined;
+          sum += v;
+        }
+        return sum;
+    }
+    return _undefined;
+  }
+}
+
 // --- Lexer -----------------------------------------------------------------
 
 enum _T { word, param, number, string, punct, end }
@@ -420,7 +484,7 @@ List<_Token> _lex(String sql) {
       i += 2;
       continue;
     }
-    if ('*,.()[]=<>'.contains(ch)) {
+    if ('*,.()[]=<>{}:'.contains(ch)) {
       out.add(_Token(_T.punct, ch));
       i++;
       continue;
@@ -457,6 +521,8 @@ const Set<String> _keywords = {
 
 const Set<String> _functions = {'IS_DEFINED', 'IS_NULL', 'ARRAY_LENGTH'};
 
+const Set<String> _aggregateFunctions = {'COUNT', 'MAX', 'SUM'};
+
 class _Parser {
   _Parser(this.sql) : _tokens = _lex(sql);
 
@@ -492,6 +558,11 @@ class _Parser {
       top = t.value as int;
     }
 
+    // `SELECT VALUE {...}`: the aggregates of a change stamp (#381).
+    final aggregates = _peek.isWord('VALUE') && _tokens[_pos + 1].isPunct('{');
+    if (aggregates && top != null) _fail('TOP with aggregates');
+    if (aggregates) _next();
+
     // The projection names the alias before FROM declares it: read it as
     // tokens first, resolve it once the alias is known.
     final projectionStart = _pos;
@@ -510,7 +581,8 @@ class _Parser {
     final afterFrom = _pos;
 
     _pos = projectionStart;
-    final projection = _parseProjection(projectionEnd);
+    final aggregateList = aggregates ? _parseAggregates(projectionEnd) : null;
+    final projection = aggregates ? null : _parseProjection(projectionEnd);
     _pos = afterFrom;
 
     _Expr? where;
@@ -538,7 +610,43 @@ class _Parser {
     }
 
     if (_peek.type != _T.end) _fail('unexpected $_peek');
-    return CosmosQuery._(sql, top, projection, where, order);
+    if (aggregateList != null && order.isNotEmpty) {
+      _fail('ORDER BY with aggregates');
+    }
+    return CosmosQuery._(sql, top, projection, where, order, aggregateList);
+  }
+
+  /// `{name: COUNT(1), name: MAX(path), name: SUM(path), ...}`, up to [end].
+  List<_Aggregate> _parseAggregates(int end) {
+    _expectPunct('{');
+    final out = <_Aggregate>[];
+    while (true) {
+      final name = _next();
+      if (name.type != _T.word) _fail('expected a field name, found $name');
+      _expectPunct(':');
+      final fn = _next();
+      final function = fn.text.toUpperCase();
+      if (fn.type != _T.word || !_aggregateFunctions.contains(function)) {
+        _fail('expected COUNT, MAX or SUM, found $fn');
+      }
+      _expectPunct('(');
+      _Path? path;
+      if (function == 'COUNT') {
+        final one = _next();
+        if (one.type != _T.number || one.value != 1) {
+          _fail('only COUNT(1) is supported, found $one');
+        }
+      } else {
+        path = _parsePath();
+      }
+      _expectPunct(')');
+      out.add(_Aggregate(name.text, function, path));
+      if (_peek.isPunct('}')) break;
+      _expectPunct(',');
+    }
+    _expectPunct('}');
+    if (_pos != end) _fail('unexpected ${_tokens[_pos]} after }');
+    return out;
   }
 
   List<_Projection>? _parseProjection(int end) {

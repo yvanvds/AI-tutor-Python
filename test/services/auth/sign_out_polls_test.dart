@@ -6,6 +6,11 @@
 // test/services/config/global_config_service_test.dart; these are the rest
 // of them, each held the way the app holds it and counted by its reads.
 //
+// The data the teacher authors is polled every
+// `kCosmosAuthoredPollInterval` (#381): a query's first tick is its change
+// stamp and the full result (two reads), every later tick only the stamp;
+// a single doc is one read per tick, with `If-None-Match`.
+//
 // The mastery XP polled `progress` from an `async*` body waiting in
 // `await for`, which hears of its cancellation only at the next value; a
 // poll that keeps failing after the sign-out never brought one, so that
@@ -36,12 +41,15 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/in_memory_cosmos.dart';
 import '../../helpers/switchable_auth.dart';
 
-/// A poller under test: the provider, and the overrides that put it on
-/// [store].
+/// A poller under test: the provider, the overrides that put it on
+/// [store], its cadence, and the reads of its first tick (a later tick that
+/// finds nothing changed is one).
 typedef _Poller = ({
   ProviderListenable<Object?> provider,
   List<Override> Function(InMemoryCosmos store) overrides,
   InMemoryCosmos Function() store,
+  Duration interval,
+  int firstReads,
 });
 
 final Map<String, _Poller> _pollers = {
@@ -53,6 +61,8 @@ final Map<String, _Poller> _pollers = {
       ),
     ],
     store: InMemoryCosmos.new,
+    interval: kCosmosAuthoredPollInterval,
+    firstReads: 1,
   ),
   'the lessons (content)': (
     provider: contentServiceProvider,
@@ -62,6 +72,8 @@ final Map<String, _Poller> _pollers = {
       ),
     ],
     store: InMemoryCosmos.new,
+    interval: kCosmosAuthoredPollInterval,
+    firstReads: 2,
   ),
   'the prompts (instructions)': (
     provider: instructionsServiceProvider,
@@ -71,6 +83,8 @@ final Map<String, _Poller> _pollers = {
       ),
     ],
     store: InMemoryCosmos.new,
+    interval: kCosmosAuthoredPollInterval,
+    firstReads: 2,
   ),
   'the trajecten (config/trajecten)': (
     provider: trajectenServiceProvider,
@@ -80,6 +94,8 @@ final Map<String, _Poller> _pollers = {
       ),
     ],
     store: InMemoryCosmos.new,
+    interval: kCosmosAuthoredPollInterval,
+    firstReads: 1,
   ),
   'the translations of the app language (translations)': (
     provider: translationsProvider,
@@ -90,6 +106,8 @@ final Map<String, _Poller> _pollers = {
       ),
     ],
     store: () => InMemoryCosmos.partitioned('language'),
+    interval: kCosmosAuthoredPollInterval,
+    firstReads: 2,
   ),
 };
 
@@ -110,15 +128,16 @@ void main() {
         container.listen(poller.provider, (_, _) {});
         final auth = container.read(authServiceProvider.notifier);
 
+        final first = poller.firstReads;
         async.elapse(Duration.zero);
-        expect(store.reads, 1, reason: 'the first poll, right away');
-        async.elapse(kCosmosPollInterval * 2);
-        expect(store.reads, 3);
+        expect(store.reads, first, reason: 'the first poll, right away');
+        async.elapse(poller.interval * 2);
+        expect(store.reads, first + 2);
 
         auth.signOut();
         async.elapse(Duration.zero);
         final atSignOut = store.reads;
-        async.elapse(kCosmosPollInterval * 4);
+        async.elapse(poller.interval * 4);
         expect(
           store.reads,
           atSignOut,
@@ -127,9 +146,9 @@ void main() {
 
         auth.signIn();
         async.elapse(Duration.zero);
-        expect(store.reads, atSignOut + 1);
-        async.elapse(kCosmosPollInterval);
-        expect(store.reads, atSignOut + 2);
+        expect(store.reads, atSignOut + first);
+        async.elapse(poller.interval);
+        expect(store.reads, atSignOut + first + 1);
 
         container.dispose();
       });

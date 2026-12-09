@@ -20,7 +20,8 @@ import 'package:ai_tutor_python/core/app_mode.dart';
 import 'package:ai_tutor_python/core/local_cosmos_client.dart';
 import 'package:ai_tutor_python/services/auth/cosmos_token_source.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show debugPrint, immutable, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 const String _apiVersion = '2018-12-31';
@@ -316,7 +317,7 @@ class CosmosClient {
   final Duration _transientRetryBaseDelay;
 
   CosmosContainer container(String containerId) =>
-      CosmosContainer._(this, _databaseId, containerId);
+      _RestContainer(this, _databaseId, containerId);
 
   /// Collection links (`dbs/{db}/colls/{coll}`) this client has seen exist.
   /// A container does not vanish while the app runs, so one positive answer
@@ -681,6 +682,101 @@ class CosmosContainer {
       message,
       code: code,
       activityId: response.headers['x-ms-activity-id'],
+    );
+  }
+}
+
+/// What a read with `If-None-Match` found (#381): the doc as it is stored
+/// now ([doc], `null` when there is none), or [notModified] — the doc still
+/// has the ETag that was sent, so nothing came over the wire.
+@immutable
+class CosmosPointRead {
+  const CosmosPointRead(this.doc) : notModified = false;
+
+  const CosmosPointRead.notModified() : doc = null, notModified = true;
+
+  final Map<String, dynamic>? doc;
+  final bool notModified;
+
+  /// The ETag of [doc] (its `_etag`): what the next read sends as
+  /// `If-None-Match`. `null` without a doc.
+  String? get etag => switch (doc?['_etag']) {
+    final String etag => etag,
+    _ => null,
+  };
+}
+
+/// A container that answers a read with "not modified" when the doc still
+/// has the ETag the caller holds (#381): Cosmos' `If-None-Match`, a `304`
+/// without a body. The database's own containers do; the local storage and
+/// test doubles may.
+abstract interface class CosmosConditionalReader {
+  Future<CosmosPointRead> readUnlessMatch(
+    String id, {
+    required Object partitionKey,
+    required String etag,
+  });
+}
+
+/// Reads with `If-None-Match` on any [CosmosContainer] (#381).
+extension CosmosReadIfNoneMatch on CosmosContainer {
+  /// Reads [id] unless it still has the ETag [ifNoneMatch]: then the answer
+  /// is [CosmosPointRead.notModified]. Without [ifNoneMatch] this is a plain
+  /// [CosmosContainer.read]. A container that cannot ask the database
+  /// ([CosmosConditionalReader]) reads the doc and compares its `_etag`
+  /// here: the same answer, without the saving.
+  Future<CosmosPointRead> readIfNoneMatch(
+    String id, {
+    required Object partitionKey,
+    String? ifNoneMatch,
+  }) async {
+    if (ifNoneMatch != null) {
+      if (this case final CosmosConditionalReader reader) {
+        return reader.readUnlessMatch(
+          id,
+          partitionKey: partitionKey,
+          etag: ifNoneMatch,
+        );
+      }
+    }
+    final found = CosmosPointRead(await read(id, partitionKey: partitionKey));
+    if (ifNoneMatch != null && found.etag == ifNoneMatch) {
+      return const CosmosPointRead.notModified();
+    }
+    return found;
+  }
+}
+
+/// The database's own container: [CosmosContainer] with `If-None-Match`
+/// (#381). On a subclass rather than on [CosmosContainer] itself, so the
+/// local storage and the test doubles that implement [CosmosContainer]'s
+/// interface need not: [CosmosReadIfNoneMatch.readIfNoneMatch] falls back
+/// to a plain read for them.
+class _RestContainer extends CosmosContainer
+    implements CosmosConditionalReader {
+  _RestContainer(super._client, super._db, super._coll) : super._();
+
+  @override
+  Future<CosmosPointRead> readUnlessMatch(
+    String id, {
+    required Object partitionKey,
+    required String etag,
+  }) async {
+    final response = await _client._send(
+      verb: 'GET',
+      resourceType: 'docs',
+      resourceLink: _docLink(id),
+      pathSegment: _docPath(id),
+      extraHeaders: {..._pkHeader(partitionKey), 'If-None-Match': etag},
+    );
+    if (response.statusCode == 304) return const CosmosPointRead.notModified();
+    if (response.statusCode == 404) {
+      await _throwIfContainerMissing();
+      return const CosmosPointRead(null);
+    }
+    await _ensureOk(response);
+    return CosmosPointRead(
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
     );
   }
 }

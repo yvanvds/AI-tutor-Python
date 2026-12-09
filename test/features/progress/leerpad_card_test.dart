@@ -608,7 +608,7 @@ void main() {
         ).toMap(),
         partitionKey: 'en',
       );
-      await tester.pump(kCosmosPollInterval);
+      await tester.pump(kCosmosAuthoredPollInterval);
       await settle(tester);
 
       expect(_in(_chip('s1'), find.text('Printing')), findsOneWidget);

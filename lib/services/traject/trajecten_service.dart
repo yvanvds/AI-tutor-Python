@@ -75,6 +75,9 @@ class TrajectenService extends Notifier<TrajectList?> {
   static const String _docId = CosmosDocId.trajecten;
   static const Uuid _uuid = Uuid();
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'config/trajecten';
+
   final CosmosContainer? _containerOverride;
   final Future<List<String>> Function()? _rootGoalIdsOverride;
 
@@ -87,7 +90,8 @@ class TrajectenService extends Notifier<TrajectList?> {
           g.id,
       ];
 
-  /// Polled while someone is signed in and something watches it.
+  /// Polled while someone is signed in and something watches it: every
+  /// `kCosmosAuthoredPollInterval`, with `If-None-Match` (#381).
   @override
   TrajectList? build() {
     if (!ref.watch(signedInProvider)) return null;
@@ -104,8 +108,15 @@ class TrajectenService extends Notifier<TrajectList?> {
   /// One read of the list, now.
   Future<TrajectList> getTrajecten() => safeCosmos(_fetchOnce);
 
-  Stream<TrajectList> watchTrajecten() =>
-      safeCosmosStream(pollingStream(() => safeCosmos(_fetchOnce)));
+  Stream<TrajectList> watchTrajecten() => authoredPollingRead(
+    (etag) => _container.readIfNoneMatch(
+      _docId,
+      partitionKey: _pk,
+      ifNoneMatch: etag,
+    ),
+    TrajectList.fromDoc,
+    topic: _topic,
+  );
 
   /// Adds a traject called [name] (trimmed), without root goals, at the end
   /// of the list. Returns it, with its new id.
@@ -259,6 +270,7 @@ class TrajectenService extends Notifier<TrajectList?> {
       await _container.upsert(doc, partitionKey: _pk);
       state = next;
     });
+    refreshCosmosPolls(_topic);
   }
 
   Future<TrajectList> _fetchOnce() => readOnce(container: _container);

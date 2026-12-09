@@ -19,6 +19,7 @@
 import 'package:integration_test/integration_test.dart';
 
 import 'flows/app_mode.dart' as app_mode;
+import 'flows/authored_polls_idle.dart' as authored_polls_idle;
 import 'flows/badge_toast_place.dart' as badge_toast_place;
 import 'flows/badges.dart' as badges;
 import 'flows/bug_report_file.dart' as bug_report_file;
@@ -145,6 +146,7 @@ void main() {
   traject_leerpad.main();
   traject_teacher.main();
   explain_poll_steady.main();
+  authored_polls_idle.main();
   chat_collapse.main();
   chat_composer_growth.main();
   content_question.main();

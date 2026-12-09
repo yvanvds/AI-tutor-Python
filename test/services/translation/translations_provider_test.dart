@@ -321,11 +321,15 @@ void main() {
 
       var notified = 0;
       container.listen(translationsProvider, (_, _) => notified++);
-      async.elapse(kCosmosPollInterval * 3);
+      async.elapse(kCosmosAuthoredPollInterval * 3);
       expect(notified, 0);
 
-      cosmos.docs['en/content_s1']!['title'] = 'Variables!';
-      async.elapse(kCosmosPollInterval);
+      // Changed on another machine: the next poll's change stamp moves.
+      cosmos.upsert({
+        ...cosmos.docs['en/content_s1']!,
+        'title': 'Variables!',
+      }, partitionKey: 'en');
+      async.elapse(kCosmosAuthoredPollInterval);
       expect(notified, 1);
       expect(
         container.read(translationsProvider).contentFor('s1')!.title,

@@ -28,14 +28,22 @@
 // changed since (#223). [InMemoryCosmos.beforeReplace] lets a test put
 // another app's write between a read and the replace that follows it.
 //
+// Every write also gives the doc a newer `_ts`, which the polls' change
+// stamp reads (#381, `CosmosChangeStamp`). Unlike Cosmos' seconds it is a
+// counter, one up per write, so a test never depends on two writes falling
+// in different seconds. A read with `If-None-Match` of a doc that still has
+// that `_etag` answers "not modified", as Cosmos' 304 does.
+//
 // [InMemoryCosmosClient.auth] puts the app's own access in front of every
 // request (#336): the header the real client would send is made, and
 // recorded, so a test sees how the app reached its database.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ai_tutor_python/core/cosmos_client.dart';
 import 'package:ai_tutor_python/core/cosmos_query.dart';
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 
 class InMemoryCosmos {
   InMemoryCosmos([Iterable<Map<String, dynamic>> seed = const []])
@@ -85,11 +93,28 @@ class InMemoryCosmos {
   Future<void> Function(String id, Map<String, Object?> doc)? beforeReplace;
 
   /// How many reads and queries went through [container]: what a test
-  /// counts polls by (#345).
+  /// counts polls by (#345). A change stamp ([stampReads]) and a read
+  /// answered "not modified" ([notModified]) count too.
   int reads = 0;
 
+  /// How many of [reads] were a poll's change stamp
+  /// (`CosmosChangeStamp.sql`, #381).
+  int stampReads = 0;
+
+  /// How many of [reads] were a read with `If-None-Match` answered "not
+  /// modified" (#381): nothing handed out.
+  int notModified = 0;
+
+  /// The bytes handed out through [container], as the JSON the docs would
+  /// be on the wire: what a test weighs a poll by (#381).
+  int bytesRead = 0;
+
   final Map<String, String> _etags = {};
+  final Map<String, int> _tss = {};
   int _writes = 0;
+
+  /// The `_ts` of the first write; each write after it is one more.
+  static const int _firstTs = 1700000000;
 
   /// The `_etag` of the doc under [key]: a new one on every write.
   String? etagOf(String key) => _etags[key];
@@ -97,19 +122,29 @@ class InMemoryCosmos {
   void _put(String key, Map<String, dynamic> d) {
     docs[key] = d;
     _etags[key] = '"etag-${++_writes}"';
+    _tss[key] = _firstTs + _writes;
   }
 
   void _remove(String key) {
     docs.remove(key);
     _etags.remove(key);
+    _tss.remove(key);
   }
 
-  /// A copy of the doc under [key] as Cosmos hands it out, with its `_etag`.
+  /// A copy of the doc under [key] as Cosmos hands it out, with its `_etag`
+  /// and `_ts`.
   Map<String, dynamic> _out(String key) {
     final d = _copy(docs[key]!);
     final etag = _etags[key];
     if (etag != null) d['_etag'] = etag;
+    final ts = _tss[key];
+    if (ts != null) d['_ts'] = ts;
     return d;
+  }
+
+  T _handOut<T>(T result) {
+    if (result != null) bytesRead += utf8.encode(jsonEncode(result)).length;
+    return result;
   }
 
   Map<String, dynamic>? operator [](String key) => docs[key];
@@ -239,7 +274,7 @@ class InMemoryCosmos {
   }
 }
 
-class _InMemoryContainer implements CosmosContainer {
+class _InMemoryContainer implements CosmosContainer, CosmosConditionalReader {
   _InMemoryContainer(this._store);
 
   final InMemoryCosmos _store;
@@ -250,7 +285,24 @@ class _InMemoryContainer implements CosmosContainer {
     required Object partitionKey,
   }) async {
     _store.reads++;
-    return _store.read(id, partitionKey: partitionKey);
+    return _store._handOut(_store.read(id, partitionKey: partitionKey));
+  }
+
+  @override
+  Future<CosmosPointRead> readUnlessMatch(
+    String id, {
+    required Object partitionKey,
+    required String etag,
+  }) async {
+    _store.reads++;
+    final key = _store._key(id, partitionKey);
+    if (_store.docs.containsKey(key) && _store._etags[key] == etag) {
+      _store.notModified++;
+      return const CosmosPointRead.notModified();
+    }
+    return CosmosPointRead(
+      _store._handOut(_store.read(id, partitionKey: partitionKey)),
+    );
   }
 
   @override
@@ -261,11 +313,14 @@ class _InMemoryContainer implements CosmosContainer {
     bool crossPartition = false,
   }) async {
     _store.reads++;
-    return _store.query(
-      sql,
-      parameters,
-      partitionKey: partitionKey,
-      crossPartition: crossPartition,
+    if (sql == CosmosChangeStamp.sql) _store.stampReads++;
+    return _store._handOut(
+      _store.query(
+        sql,
+        parameters,
+        partitionKey: partitionKey,
+        crossPartition: crossPartition,
+      ),
     );
   }
 
@@ -384,7 +439,7 @@ class InMemoryCosmosClient implements CosmosClient {
 
 /// [_inner], with an `Authorization` header asked of [_auth] before each
 /// request (see [InMemoryCosmosClient.auth]).
-class _AuthorizedContainer implements CosmosContainer {
+class _AuthorizedContainer implements CosmosContainer, CosmosConditionalReader {
   _AuthorizedContainer(
     this._inner,
     this._id,
@@ -420,6 +475,20 @@ class _AuthorizedContainer implements CosmosContainer {
   }) async {
     await _authorize('GET', id);
     return _inner.read(id, partitionKey: partitionKey);
+  }
+
+  @override
+  Future<CosmosPointRead> readUnlessMatch(
+    String id, {
+    required Object partitionKey,
+    required String etag,
+  }) async {
+    await _authorize('GET', id);
+    return _inner.readIfNoneMatch(
+      id,
+      partitionKey: partitionKey,
+      ifNoneMatch: etag,
+    );
   }
 
   @override

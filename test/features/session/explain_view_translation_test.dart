@@ -193,9 +193,10 @@ void main() {
     await settle(tester);
   }
 
-  /// One poll interval: every service fetches again.
+  /// One poll interval of the data the teacher authors (#381): every
+  /// service asks again whether anything changed.
   Future<void> poll(WidgetTester tester) async {
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
   }
 

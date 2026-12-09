@@ -21,6 +21,7 @@
 // Run just this flow:
 //   flutter test integration_test/flows/students_bulk_class.dart -d windows
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/account/accounts_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,8 @@ void main() {
     accounts.upsert(_studentDoc('it-cara', 'Cara', className: '5B'));
     accounts.upsert(_studentDoc('it-dave', 'Dave'));
     harness.cosmos['config'].upsert(_classesDoc(['5A', '5B', '6C', '7A']));
+    // `config/classes` is polled every five minutes (#381): the tick now.
+    debugTickCosmosPolls();
 
     await tester.tap(find.byTooltip('Students'));
     await pumpUntilFound(tester, find.byType(AccountsPage));

@@ -81,8 +81,9 @@ class _ExplainViewState extends ConsumerState<ExplainView> {
     _viewed = ref.read(viewedContentIdProvider.notifier);
     _rootId = ref.read(goalSelectionProvider).activeRootGoal?.id;
     _sub = ref.read(goalsServiceProvider).streamAllGoals().listen((goals) {
-      // The poll emits every 5 s whether or not anything changed; only a
-      // real change is worth a rebuild of the whole view (#128).
+      // The poll emits after any change to a goal, and on a save on this
+      // machine whether or not this curriculum changed (#381); only a real
+      // change of it is worth a rebuild of the whole view (#128).
       final next = CurriculumOrder(goals);
       if (mounted && !_sameCurriculum(_curriculum, next)) {
         setState(() {
@@ -274,7 +275,7 @@ class _ContentWebView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Rebuilds only when the text shown changes — the Dutch lesson, its
-    // translation, or the language — so 5 s polls that change none of them
+    // translation, or the language — so polls that change none of them
     // don't rebuild the WebView host. This only stops rebuilds that
     // originate here; the "flicker on an unchanged fragment" it was added
     // for came from `LessonHtmlView` re-creating its `WebViewWidget` on

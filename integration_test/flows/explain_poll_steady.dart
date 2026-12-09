@@ -12,6 +12,13 @@
 // (its own `<pre class="run">` reaches the runner) in that same texture —
 // a content change navigates in place, it does not re-mount either.
 //
+// Since #381 the lesson, its goals and its translations are polled every
+// five minutes, and a tick that finds nothing changed brings nothing back.
+// The flow drives those ticks itself (`debugTickCosmosPolls`), and forces
+// full fetches of unchanged data (`refreshCosmosPolls`, what a save on this
+// machine does) — the emissions that used to rebuild the view. The live
+// polls of the student keep their own 5 s under the view.
+//
 // Run (all flows, one app process — see app_test.dart):
 //   flutter test integration_test -d windows
 // Run just this flow:
@@ -80,12 +87,24 @@ void main() {
     final surfaceBefore = tester.element(surface);
     final runsBefore = harness.lessonRunner.ran.length;
 
-    // Sit through two sibling/content polls, looking at every frame.
+    // Sit through two rounds of polls, looking at every frame: the live
+    // polls at their own 5 s; the lesson's goals and content ticked, and
+    // fetched again in full with nothing changed.
     var blankFrames = 0;
-    final deadline = DateTime.now().add(
+    final start = DateTime.now();
+    final deadline = start.add(
       kCosmosPollInterval * 2 + const Duration(seconds: 1),
     );
+    var round = 0;
     while (DateTime.now().isBefore(deadline)) {
+      final elapsed = DateTime.now().difference(start);
+      if (round < 2 && elapsed >= kCosmosPollInterval * round) {
+        round++;
+        debugTickCosmosPolls();
+        refreshCosmosPolls('goals');
+        refreshCosmosPolls('content');
+        refreshCosmosPolls('translations');
+      }
       await tester.pump(const Duration(milliseconds: 100));
       if (surface.evaluate().isEmpty) blankFrames++;
     }
@@ -109,9 +128,11 @@ void main() {
     expect(harness.lessonRunner.ran, hasLength(runsBefore));
     expect(find.text('1 / 2'), findsOneWidget);
 
-    // The teacher edits the lesson; the next content poll brings the new
-    // page — into the same surface.
-    harness.cosmos['content'].docs['s1']!['body'] = kEditedBody;
+    // The teacher edits the lesson on another machine; the next content
+    // poll brings the new page — into the same surface.
+    final content = harness.cosmos['content'];
+    content.upsert({...content.read('s1')!, 'body': kEditedBody});
+    debugTickCosmosPolls();
     await lessonOnScreen(kEditedExampleCode);
 
     expect(

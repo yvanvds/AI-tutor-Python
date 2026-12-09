@@ -15,6 +15,7 @@
 
 import 'dart:convert';
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/lesson_content/lesson_content_page.dart';
 import 'package:ai_tutor_python/features/session/modes/explain_view.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
@@ -280,8 +281,8 @@ void main() {
       expect(runner.ran, [_helloCode]);
 
       // Teacher edits the lesson; the next poll reloads the page.
-      content.docs['s1']!['body'] = '<p>nieuw</p>';
-      await tester.pump(const Duration(seconds: 6));
+      content.upsert({...content['s1']!, 'body': '<p>nieuw</p>'});
+      await tester.pump(kCosmosAuthoredPollInterval);
       await tester.pump();
       await tester.pump();
       expect(page().loadedHtml, hasLength(2));

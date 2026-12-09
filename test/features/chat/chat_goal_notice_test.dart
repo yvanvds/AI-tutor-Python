@@ -225,7 +225,7 @@ void main() {
     expect(find.textContaining('Dutch'), findsNothing);
 
     store.upsert(_english(), partitionKey: 'en');
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
 
     expect(pills(tester), containsAll([warmUpEn, recheckEn, newGoalEn]));

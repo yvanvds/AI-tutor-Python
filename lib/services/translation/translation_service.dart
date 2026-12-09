@@ -4,8 +4,9 @@
 // Two kinds of caller, two error contracts, as for the question bank (#185):
 //
 //   - The student's app reads one language: [watchLanguage], polled like the
-//     other services, one single-partition query per poll, and nothing at
-//     all for Dutch. A missing container is logged and then left alone for
+//     other data the teacher authors (#381): a change stamp of the partition
+//     every `kCosmosAuthoredPollInterval`, the full query only when it moved,
+//     and nothing at all for Dutch. A missing container is logged and then left alone for
 //     [kTranslationsRetryAfter]; until then the language reads as having no
 //     translations, so every lesson and goal text falls back to Dutch.
 //     Other failures are absorbed by `safeCosmosStream` like everywhere
@@ -42,16 +43,44 @@ class TranslationService {
   /// Until when the reads skip the container after a `ContainerNotFound`.
   DateTime? _unavailableUntil;
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'translations';
+
   // ---- Student side: tolerant reads ---------------------------------------
 
-  /// Every translation into [language], re-fetched every
-  /// `kCosmosPollInterval`. For [kSourceLanguage] it emits one empty list and
-  /// fetches nothing: Dutch is in `content` and `goals`.
+  /// Every translation into [language], fetched again when the change
+  /// stamp of its partition moved, which is asked every
+  /// `kCosmosAuthoredPollInterval` (#381), or at once after a write on this
+  /// machine. For [kSourceLanguage] it emits one empty list and fetches
+  /// nothing: Dutch is in `content` and `goals`.
   Stream<List<Translation>> watchLanguage(String language) {
     if (language == kSourceLanguage) {
       return Stream<List<Translation>>.value(const []);
     }
-    return safeCosmosStream(pollingStream(() => listLanguage(language)));
+    return safeCosmosStream(
+      pollingStream(
+        () => listLanguage(language),
+        interval: kCosmosAuthoredPollInterval,
+        changeStamp: () => _changeStamp(language),
+        refreshOn: _topic,
+      ),
+    );
+  }
+
+  /// The change stamp of the partition [language]; `null` while the
+  /// container is known to be missing, as [listLanguage] answers then: a
+  /// missing container is not a change.
+  Future<CosmosChangeStamp?> _changeStamp(String language) async {
+    if (!_available) return null;
+    try {
+      return await safeCosmos(
+        () => CosmosChangeStamp.read(_container, partitionKey: language),
+      );
+    } on CosmosException catch (e) {
+      if (!e.isContainerNotFound) rethrow;
+      _pause(e);
+      return null;
+    }
   }
 
   /// One fetch of [watchLanguage]: a query within the partition [language].
@@ -105,6 +134,7 @@ class TranslationService {
     await safeCosmos(
       () => _container.upsert(stamped.toMap(), partitionKey: stamped.language),
     );
+    refreshCosmosPolls(_topic);
     return stamped;
   }
 
@@ -122,6 +152,7 @@ class TranslationService {
         partitionKey: language,
       ),
     );
+    refreshCosmosPolls(_topic);
   }
 
   /// Moves the translations of the lesson [fromContentId] to [toContentId],
@@ -165,6 +196,7 @@ class TranslationService {
         ..['refId'] = toContentId;
       await safeCosmos(() => _container.upsert(moved, partitionKey: language));
       await safeCosmos(() => _container.delete(fromId, partitionKey: language));
+      refreshCosmosPolls(_topic);
     }
   }
 

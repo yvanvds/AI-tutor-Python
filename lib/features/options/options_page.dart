@@ -582,7 +582,7 @@ bool _isValidModelId(String text) =>
 /// after Test has passed for the text as it stands**: a probe is bound to the
 /// trimmed id it ran on, and any edit puts the field back to untested. That
 /// matters most for the school-wide card, where a saved id moves every
-/// student within `kCosmosPollInterval`.
+/// student within `kCosmosAuthoredPollInterval`.
 ///
 /// [initialValue] is what the field starts on and what it follows while the
 /// user has not typed: the school-wide card's value arrives one poll after

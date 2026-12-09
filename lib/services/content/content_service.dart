@@ -12,11 +12,15 @@ class ContentService extends Notifier<List<Content>> {
 
   static const String _pk = CosmosPartitions.content;
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'content';
+
   final CosmosContainer? _containerOverride;
 
   CosmosContainer get _container => _containerOverride ?? CosmosPaths.content();
 
-  /// Polled while someone is signed in, like `config/global` (#345).
+  /// Polled while someone is signed in, like `config/global` (#345), every
+  /// [kCosmosAuthoredPollInterval] (#381).
   @override
   List<Content> build() {
     if (!ref.watch(signedInProvider)) return const [];
@@ -28,22 +32,29 @@ class ContentService extends Notifier<List<Content>> {
   /// Latest cached docs; empty until the first poll completes.
   List<Content> get cachedAll => state;
 
-  Stream<List<Content>> watchAll() {
-    return safeCosmosStream(pollingStream(() => safeCosmos(_fetchAll)));
-  }
+  /// Every lesson, fetched again only when the partition's change stamp
+  /// moved (#381).
+  Stream<List<Content>> watchAll() => authoredPollingStream(
+    _fetchAll,
+    changeStamp: () => CosmosChangeStamp.read(_container, partitionKey: _pk),
+    topic: _topic,
+  );
 
-  Stream<Content?> watchById(String id) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchById(id))),
-    );
-  }
+  /// One lesson, read with `If-None-Match` (#381).
+  Stream<Content?> watchById(String id) => authoredPollingRead(
+    (etag) =>
+        _container.readIfNoneMatch(id, partitionKey: _pk, ifNoneMatch: etag),
+    (doc) => doc == null ? null : Content.fromCosmos(doc),
+    topic: _topic,
+  );
 
   Future<Content?> getById(String id) => safeCosmos(() => _fetchById(id));
 
   /// Stores [content] and patches the cached list with it, as [reassign]
   /// does, so what was just written shows before the next poll — the
   /// Lesinhoud tree marks a translation stale as soon as the Dutch lesson
-  /// is saved (#208).
+  /// is saved (#208). The other polls of `content` on this machine fetch at
+  /// once (#381).
   Future<void> upsert(Content content) async {
     await safeCosmos(
       () => _container.upsert(content.toMap(), partitionKey: _pk),
@@ -53,10 +64,20 @@ class ContentService extends Notifier<List<Content>> {
       for (final c in state) c.id == content.id ? content : c,
       if (!cached) content,
     ]);
+    refreshCosmosPolls(_topic);
   }
 
+  /// Deletes the lesson [id] and drops it from the cached list, as
+  /// [upsert] patches it (#381).
   Future<void> delete(String id) async {
     await safeCosmos(() => _container.delete(id, partitionKey: _pk));
+    if (state.any((c) => c.id == id)) {
+      state = List.unmodifiable([
+        for (final c in state)
+          if (c.id != id) c,
+      ]);
+    }
+    refreshCosmosPolls(_topic);
   }
 
   /// Moves an orphaned content doc under [targetGoalId], keeping the

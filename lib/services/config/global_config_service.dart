@@ -19,13 +19,18 @@ class GlobalConfigService extends Notifier<GlobalConfig?> {
   static const String _pk = CosmosPartitions.config;
   static const String _docId = CosmosDocId.globalConfig;
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'config/global';
+
   final CosmosContainer? _containerOverride;
 
   CosmosContainer get _container => _containerOverride ?? CosmosPaths.config();
 
   /// Polls `config/global` while someone is signed in, and stops at the
   /// sign-out (#345): with the database on the sign-in a poll after it has
-  /// no token, and pushed the recovery screen over the sign-in screen.
+  /// no token, and pushed the recovery screen over the sign-in screen. Every
+  /// `kCosmosAuthoredPollInterval`, with `If-None-Match` (#381): a minimum
+  /// version the teacher raises reaches the students within five minutes.
   @override
   GlobalConfig? build() {
     if (!ref.watch(signedInProvider)) return null;
@@ -39,9 +44,15 @@ class GlobalConfigService extends Notifier<GlobalConfig?> {
 
   Future<GlobalConfig?> getConfig() => safeCosmos(_fetchOnce);
 
-  Stream<GlobalConfig?> watchConfig() {
-    return safeCosmosStream(pollingStream(() => safeCosmos(_fetchOnce)));
-  }
+  Stream<GlobalConfig?> watchConfig() => authoredPollingRead(
+    (etag) => _container.readIfNoneMatch(
+      _docId,
+      partitionKey: _pk,
+      ifNoneMatch: etag,
+    ),
+    (doc) => doc == null ? null : GlobalConfig.fromMap(doc),
+    topic: _topic,
+  );
 
   /// Points the whole school at [model] by writing the single `global` doc
   /// in the `config` container (#118).
@@ -82,10 +93,12 @@ class GlobalConfigService extends Notifier<GlobalConfig?> {
         ..removeWhere((k, _) => k.startsWith('_'));
       final doc = <String, dynamic>{...base, ...next.toMap()};
       await _container.upsert(doc, partitionKey: _pk);
-      // The poll would get here within `kCosmosPollInterval`; publishing now
-      // means the teacher's own radio row moves on the next frame.
+      // The poll would get here within `kCosmosAuthoredPollInterval`;
+      // publishing now means the teacher's own radio row moves on the next
+      // frame.
       state = next;
     });
+    refreshCosmosPolls(_topic);
   }
 
   Future<GlobalConfig?> _fetchOnce() async {

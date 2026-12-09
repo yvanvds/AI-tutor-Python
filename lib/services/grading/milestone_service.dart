@@ -14,6 +14,9 @@ class MilestoneService {
 
   static const String _pk = CosmosPartitions.milestone;
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'milestones';
+
   final CosmosContainer? _containerOverride;
 
   CosmosContainer get _container =>
@@ -22,20 +25,30 @@ class MilestoneService {
   /// Every milestone, earliest due date first.
   Future<List<Milestone>> getAllOnce() => safeCosmos(_fetchAll);
 
-  Stream<List<Milestone>> watchAll() =>
-      safeCosmosStream(pollingStream(() => safeCosmos(_fetchAll)));
+  /// Every milestone, fetched again only when the partition's change stamp
+  /// moved, which is asked every `kCosmosAuthoredPollInterval` (#381).
+  Stream<List<Milestone>> watchAll() => authoredPollingStream(
+    _fetchAll,
+    changeStamp: () => CosmosChangeStamp.read(_container, partitionKey: _pk),
+    topic: _topic,
+  );
 
   Future<Milestone?> getById(String id) => safeCosmos(() async {
     final doc = await _container.read(id, partitionKey: _pk);
     return doc == null ? null : Milestone.fromCosmos(doc);
   });
 
+  /// Stores [m]; the milestone polls on this machine fetch at once (#381).
   Future<void> upsert(Milestone m) async {
     await safeCosmos(() => _container.upsert(m.toMap(), partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
+  /// Deletes milestone [id]; the milestone polls on this machine fetch at
+  /// once (#381).
   Future<void> delete(String id) async {
     await safeCosmos(() => _container.delete(id, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   Future<List<Milestone>> _fetchAll() async {

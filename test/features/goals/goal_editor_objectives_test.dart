@@ -333,7 +333,7 @@ void main() {
         storedObjectives()[1],
       ],
     });
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
     expect(
       fieldText(tester, field('lo-loop', 'statement')),
@@ -344,7 +344,7 @@ void main() {
     // Typed, not saved: the next poll leaves it.
     await tester.enterText(field('lo-loop', 'statement'), 'Half getypt');
     await tester.pump();
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
     expect(fieldText(tester, field('lo-loop', 'statement')), 'Half getypt');
     expect(enabled(tester, save), isTrue);
@@ -409,7 +409,7 @@ void main() {
         storedObjectives()[1],
       ],
     });
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
     expect(field('lo-loop', 'translation-stale'), findsOneWidget);
     expect(

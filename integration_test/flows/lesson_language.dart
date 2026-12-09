@@ -21,6 +21,7 @@
 
 import 'dart:convert';
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/chat/widgets/composer_idle.dart';
 import 'package:ai_tutor_python/features/options/options_page.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
@@ -189,11 +190,13 @@ void main() {
       greaterThan(300),
     );
 
-    // The teacher adds the translation: the next poll brings it in.
+    // The teacher adds the translation on another machine: the next poll
+    // of the translations (every five minutes since #381) brings it in.
     harness.cosmos['translations'].upsert(
       englishTranslation(),
       partitionKey: 'en',
     );
+    debugTickCosmosPolls();
     await lessonOnScreen(tester, harness, kEnglishExampleCode);
     await pumpUntilGone(tester, find.text(kNotice));
 
