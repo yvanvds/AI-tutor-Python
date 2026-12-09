@@ -26,9 +26,9 @@ zijn die van de bron, opgehaald op 8 december 2026.
   bronnen zelf geven geen CSV die een leerling in één regel kan inlezen: de
   NASA-tabel heeft een titelregel en negentien kolommen, die van NOAA begint
   met veertig regels commentaar, Our World in Data weigert `pd.read_csv`
-  (403), en de Wereldbank geeft CSV alleen als zip. De bestanden komen
-  daarom in `public/data/` van de site, met de inhoud van deze map. **Dat
-  moet nog gebeuren**: tot dan bestaan de adressen niet.
+  (403), en de Wereldbank geeft CSV alleen als zip. De bestanden staan
+  daarom in `public/data/` van de site, met de inhoud van deze map. Wie hier
+  een bestand wijzigt, kopieert het daarheen; een test houdt de twee gelijk.
 - **Geen oefening hangt af van een waarde die alleen met de volledige data
   te kennen is.** Het bestand bij een oefening is een uittreksel dat de AI
   maakt; de waarden hebben de grootte van de echte.

@@ -807,6 +807,38 @@
               </div>
             </details>
           </li>
+          <li>
+            <details class="curriculum-goal">
+              <summary>
+                <span class="curriculum-number">11</span>
+                <span class="curriculum-heading">
+                  <span class="curriculum-title">Echte data onderzoeken</span>
+                  <span class="curriculum-count">4 subdoelen</span>
+                </span>
+              </summary>
+              <div class="curriculum-body">
+                <p>Je kan met echte meetreeksen een vraag beantwoorden: een CSV-bestand inlezen en controleren, de ruis wegwerken met een voortschrijdend gemiddelde, een rechte door de punten leggen en haar helling uitleggen, hetzelfde werk in enkele regels doen met pandas, en zeggen welke conclusie de data wel en niet dragen.</p>
+                <dl class="curriculum-subgoals">
+                  <div id="subgoal-csv-inlezen">
+                    <dt>Een CSV-bestand inlezen en controleren</dt>
+                    <dd>Je kan een CSV-bestand inlezen als lijst van dictionaries, een kolom omzetten naar getallen, de data controleren op ontbrekende en onmogelijke waarden voor je ermee rekent, en een kolom tekenen tegenover de tijd.</dd>
+                  </div>
+                  <div id="subgoal-voortschrijdend-gemiddelde">
+                    <dt>Ruis en trend: het voortschrijdend gemiddelde</dt>
+                    <dd>Je kan in een meetreeks de trend zichtbaar maken: een voortschrijdend gemiddelde voorspellen en zelf schrijven, de gladde lijn boven de ruwe data tekenen, twee periodes vergelijken, en uitleggen wat de keuze van het venster doet.</dd>
+                  </div>
+                  <div id="subgoal-trendlijn">
+                    <dt>Een rechte door de punten: de trendlijn</dt>
+                    <dd>Je kan de rechte berekenen die het best door een reeks meetpunten gaat, haar samen met de punten tekenen, uitleggen wat de helling met haar eenheid betekent, en zeggen waarom een voorspelling ver buiten de metingen onzeker is.</dd>
+                  </div>
+                  <div id="subgoal-pandas">
+                    <dt>Sneller met pandas: van vraag tot conclusie</dt>
+                    <dd>Je kan met pandas een CSV-bestand inlezen uit een bestand of van een webadres, de tabel bekijken, rijen filteren en een kolom samenvatten, een voortschrijdend gemiddelde en een trendlijn in één regel berekenen, en uitleggen welke conclusie de data wel en niet dragen.</dd>
+                  </div>
+                </dl>
+              </div>
+            </details>
+          </li>
         </ol>
         <!-- curriculum:end -->
       </div>
@@ -1443,6 +1475,14 @@
                     <p class="reference-lesson">Les: <a href="#subgoal-rekenen-numpy">Sneller met numpy</a></p>
                   </dd>
                 </div>
+                <div>
+                  <dt><code>np.polyfit(x, y, 1)</code></dt>
+                  <dd>
+                    <p>De trendlijn door de punten: geeft de helling en het snijpunt van de best passende rechte. De 1 vraagt een rechte.</p>
+                    <div class="code"><pre><code>x = np.array([0, 1, 2, 3])&#10;y = np.array([1, 3, 5, 7])&#10;a, b = np.polyfit(x, y, 1)&#10;print(round(a, 2), round(b, 2))  # 2.0 1.0</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
+                  </dd>
+                </div>
               </dl>
             </div>
           </details>
@@ -1497,6 +1537,94 @@
                     <p>Leest het antwoord als JSON en geeft de Python-structuur terug, zoals <code>json.load</code> bij een bestand.</p>
                     <div class="code"><pre><code>data = antwoord.json()&#10;for munt, koers in data["rates"].items():&#10;    print(munt, koers)</code></pre></div>
                     <p class="reference-lesson">Les: <a href="#subgoal-json">JSON: data uit een bestand en van het web</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">csv</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import csv</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>csv.DictReader(file)</code></dt>
+                  <dd>
+                    <p>Leest een geopend CSV-bestand rij per rij: elke rij wordt een woordenboek met de kolomnamen als sleutels. Elke waarde is een tekst.</p>
+                    <div class="code"><pre><code>with open("co2.csv") as bestand:&#10;    rijen = list(csv.DictReader(bestand))&#10;print(rijen[0])  # {'jaar': '1959', 'ppm': '315.98'}</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-csv-inlezen">Een CSV-bestand inlezen en controleren</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">pandas</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import pandas as pd</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>pd.read_csv(name)</code></dt>
+                  <dd>
+                    <p>Leest een CSV-bestand in als tabel (DataFrame). Tussen de aanhalingstekens staat een bestandsnaam of een webadres.</p>
+                    <div class="code"><pre><code>df = pd.read_csv("co2.csv")&#10;print(len(df))  # 67</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">Een tabel (pandas.DataFrame)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import pandas as pd&#10;df = pd.read_csv("co2.csv")</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.head()</code></dt>
+                  <dd>
+                    <p>De eerste vijf rijen van de tabel, of zoveel als je tussen de haakjes zet.</p>
+                    <div class="code"><pre><code>print(df.head(2))&#10;#    jaar     ppm&#10;# 0  1959  315.98&#10;# 1  1960  316.91</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.describe()</code></dt>
+                  <dd>
+                    <p>Een samenvatting van elke kolom met getallen: het aantal waarden, het gemiddelde, de kleinste en de grootste.</p>
+                    <div class="code"><pre><code>print(df.describe())&#10;# max    2025.000000  427.350000</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">Een kolom van een tabel (pandas.Series)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import pandas as pd&#10;df = pd.read_csv("co2.csv")&#10;ppm = df["ppm"]</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.mean()</code></dt>
+                  <dd>
+                    <p>Het gemiddelde van de kolom. Lege cellen tellen niet mee.</p>
+                    <div class="code"><pre><code>print(round(ppm.mean(), 2))  # 361.25</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.max()</code></dt>
+                  <dd>
+                    <p>De grootste waarde van de kolom; <code>min()</code> geeft de kleinste en <code>sum()</code> de som.</p>
+                    <div class="code"><pre><code>print(ppm.max(), ppm.min())  # 427.35 315.98</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.rolling(n)</code></dt>
+                  <dd>
+                    <p>Een venster van <code>n</code> waarden dat over de kolom schuift. Met <code>.mean()</code> erachter is dat het voortschrijdend gemiddelde; de eerste <code>n - 1</code> waarden zijn leeg (NaN).</p>
+                    <div class="code"><pre><code>glad = ppm.rolling(3).mean()&#10;print(round(glad[2], 2))  # 316.84</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-pandas">Sneller met pandas: van vraag tot conclusie</a></p>
                   </dd>
                 </div>
               </dl>

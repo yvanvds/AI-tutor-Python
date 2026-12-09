@@ -207,17 +207,17 @@ class TheRealReference(unittest.TestCase):
         and pyplot of check_lessons.py, with its data files and stand-in for
         the web. A comment on a line that prints, or
         on a line of its own, is output: in order, it is what the example
-        prints (spaces and line breaks aside). numpy's need numpy."""
+        prints (spaces and line breaks aside). numpy's and pandas' need both."""
         numpy = check_lessons.has_numpy()
         ran = 0
         for group in REF["groups"]:
             for item in group["items"]:
                 example = item["example"]
                 code = f"{group.get('setup') or ''}\n{example}"
-                if "numpy" in code and not numpy:
+                if ("numpy" in code or "pandas" in code) and not numpy:
                     continue
                 with self.subTest(item=reference.key(group, item)):
-                    stdout = self._run(code)
+                    stdout = self._run(code, item.get("lesson") or "json")
                     printed = " ".join(stdout.split())
                     at = 0
                     for comment in self._output_comments(example):
@@ -237,7 +237,7 @@ class TheRealReference(unittest.TestCase):
         return out
 
     @staticmethod
-    def _run(code: str) -> str:
+    def _run(code: str, lesson: str = "json") -> str:
         state: dict = {}
         saved = {name: sys.modules.get(name) for name in ("turtle", "matplotlib", "matplotlib.pyplot")}
         sys.modules["turtle"] = check_lessons._turtle_module(state)
@@ -245,9 +245,10 @@ class TheRealReference(unittest.TestCase):
         package.pyplot = check_lessons._pyplot_module(state)
         sys.modules["matplotlib"], sys.modules["matplotlib.pyplot"] = package, package.pyplot
         try:
-            # In the folder of the goal 10 data files, where `requests.get`
-            # gives the file that goes with its URL: no example reaches the web.
-            with check_lessons.lesson_environment("json"):
+            # In the folder of the data files of the item's lesson (those of
+            # goal 10 for an item without one), where `requests.get` gives the
+            # file that goes with its URL: no example reaches the web.
+            with check_lessons.lesson_environment(lesson):
                 stdout, error = check_lessons._run(code, {"__name__": "__main__"}, ["5"])
         finally:
             for name, module in saved.items():

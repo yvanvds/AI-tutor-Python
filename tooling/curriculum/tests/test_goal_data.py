@@ -67,6 +67,17 @@ class GoalData(unittest.TestCase):
             for url in re.findall(r"<(https?://[^>]+)>", readme):
                 self.assertIn(url, tips, f"{folder.name}: {url} is not in the teaching tips")
 
+    def test_a_file_with_an_address_on_the_site_is_served_there(self):
+        """A README that gives a file an address on the project's own site
+        (`.../AI-tutor-Python/data/<name>`): `public/data/<name>` is that file."""
+        site = push_goal.GOALS.parents[2] / "public" / "data"
+        for folder in _folders():
+            readme = (folder / "README.md").read_text(encoding="utf-8")
+            for name in re.findall(r"<https://yvanvds\.github\.io/AI-tutor-Python/data/([\w.-]+)>", readme):
+                self.assertTrue((site / name).exists(), f"public/data/{name} is missing")
+                served = (site / name).read_bytes().replace(b"\r\n", b"\n")
+                self.assertEqual(served, (folder / name).read_bytes().replace(b"\r\n", b"\n"), name)
+
     def test_a_folder_belongs_to_a_goal_file(self):
         for folder in _folders():
             self.assertTrue((push_goal.GOALS / f"{folder.name}.json").exists(), folder.name)
