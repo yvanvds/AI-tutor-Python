@@ -46,6 +46,7 @@ import 'flows/follow_up_after_partial.dart' as follow_up_after_partial;
 import 'flows/follow_up_code_answer.dart' as follow_up_code_answer;
 import 'flows/follow_up_lapse.dart' as follow_up_lapse;
 import 'flows/follow_up_rise_reason.dart' as follow_up_rise_reason;
+import 'flows/formula_asterisks.dart' as formula_asterisks;
 import 'flows/garbled_reply_retry.dart' as garbled_reply_retry;
 import 'flows/goal_delete_undo.dart' as goal_delete_undo;
 import 'flows/goal_language.dart' as goal_language;
@@ -185,6 +186,7 @@ void main() {
   multiple_choice_stamp.main();
   quiz_ligatures.main();
   quiz_verdict_colors.main();
+  formula_asterisks.main();
   playground_during_mcq.main();
   paste_guard.main();
   quiz_chat.main();
