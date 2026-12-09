@@ -204,7 +204,8 @@ class TheRealReference(unittest.TestCase):
 
     def test_every_example_runs_and_prints_what_its_comments_say(self):
         """Each example runs after its group's setup, on the headless turtle
-        and pyplot of check_lessons.py. A comment on a line that prints, or
+        and pyplot of check_lessons.py, with its data files and stand-in for
+        the web. A comment on a line that prints, or
         on a line of its own, is output: in order, it is what the example
         prints (spaces and line breaks aside). numpy's need numpy."""
         numpy = check_lessons.has_numpy()
@@ -244,7 +245,10 @@ class TheRealReference(unittest.TestCase):
         package.pyplot = check_lessons._pyplot_module(state)
         sys.modules["matplotlib"], sys.modules["matplotlib.pyplot"] = package, package.pyplot
         try:
-            stdout, error = check_lessons._run(code, {"__name__": "__main__"}, ["5"])
+            # In the folder of the goal 10 data files, where `requests.get`
+            # gives the file that goes with its URL: no example reaches the web.
+            with check_lessons.lesson_environment("json"):
+                stdout, error = check_lessons._run(code, {"__name__": "__main__"}, ["5"])
         finally:
             for name, module in saved.items():
                 if module is None:
@@ -329,7 +333,7 @@ class Site(unittest.TestCase):
         with redirect_stdout(out), redirect_stderr(err):
             self.assertEqual(curriculum.main(["--check-reference"]), 0)
         self.assertIn("reference complete for 01-eenvoudige-python-scripts", out.getvalue())
-        self.assertIn("note: in no live lesson yet, so without a lesson: builtins.sorted", out.getvalue())
+        self.assertIn("note: in no live lesson yet, so without a lesson: str.upper", out.getvalue())
         self.assertEqual(err.getvalue(), "")
 
     def test_a_new_live_goal_whose_lesson_uses_something_new(self):
@@ -345,13 +349,13 @@ class Site(unittest.TestCase):
             }), encoding="utf-8")
             (lessons / "09-tijdstappen" / "01-groei.html").write_text(
                 "<html><body><pre><code>import math\nprint(math.exp(1))\nd = {'a': 1}\n"
-                "print(d.get('a'))</code></pre></body></html>", encoding="utf-8")
+                "print(d.pop('a'))</code></pre></body></html>", encoding="utf-8")
             new = curriculum.load_goals(["09-tijdstappen"], goals)
             lessons = reference.lesson_files(LIVE) + reference.lesson_files(new, lessons)
             problems, _ = reference.check(REF, lessons)
         self.assertEqual(problems, [
             "math.exp (used in groei) is not in the reference",
-            "dict.get: no lesson, and live lessons use it (first: groei)",
+            "dict.pop: no lesson, and live lessons use it (first: groei)",
         ])
 
 

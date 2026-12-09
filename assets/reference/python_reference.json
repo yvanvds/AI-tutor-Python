@@ -111,7 +111,35 @@
             "nl": "Geeft een nieuwe lijst terug, van klein naar groot gesorteerd; de lijst zelf blijft zoals ze was. Met `reverse=True` van groot naar klein.",
             "en": "Gives back a new list, sorted from small to large; the list itself stays as it was. With `reverse=True` from large to small."
           },
-          "example": "a = [3, 1, 2]\nprint(sorted(a))  # [1, 2, 3]\nprint(a)          # [3, 1, 2]"
+          "example": "a = [3, 1, 2]\nprint(sorted(a))  # [1, 2, 3]\nprint(a)          # [3, 1, 2]",
+          "lesson": "dictionary-doorlopen"
+        },
+        {
+          "name": "list", "kind": "function", "signature": "list(values)", "returns": "list",
+          "summary": {
+            "nl": "Maakt een lijst van iets wat je kan doorlopen: de sleutels of waarden van een woordenboek, een `range`, de tekens van een tekst.",
+            "en": "Makes a list of something you can loop over: the keys or values of a dictionary, a `range`, the characters of a text."
+          },
+          "example": "d = {\"a\": 1, \"b\": 2}\nprint(list(d.keys()))   # ['a', 'b']\nprint(list(range(3)))   # [0, 1, 2]",
+          "lesson": "dictionary-doorlopen"
+        },
+        {
+          "name": "type", "kind": "function", "signature": "type(value)",
+          "summary": {
+            "nl": "Zegt welk soort waarde je in handen hebt: `int`, `float`, `str`, `list`, `dict`, ...",
+            "en": "Says what kind of value you are holding: `int`, `float`, `str`, `list`, `dict`, ..."
+          },
+          "example": "print(type(3.5))        # <class 'float'>\nprint(type({\"a\": 1}))   # <class 'dict'>",
+          "lesson": "json"
+        },
+        {
+          "name": "open", "kind": "function", "signature": "open(name)",
+          "summary": {
+            "nl": "Opent een bestand om het te lezen. Gebruik het met `with`, dan wordt het bestand vanzelf weer gesloten.",
+            "en": "Opens a file to read it. Use it with `with`, then the file is closed again by itself."
+          },
+          "example": "import json\nwith open(\"bevingen.json\") as bestand:\n    data = json.load(bestand)",
+          "lesson": "json"
         }
       ]
     },
@@ -255,12 +283,14 @@
         {
           "name": "keys", "kind": "method", "signature": "keys()",
           "summary": { "nl": "Alle sleutels van het woordenboek.", "en": "All the keys of the dictionary." },
-          "example": "d = {\"a\": 1, \"b\": 2}\nfor k in d.keys():\n    print(k)  # a b"
+          "example": "d = {\"a\": 1, \"b\": 2}\nfor k in d.keys():\n    print(k)  # a b",
+          "lesson": "dictionary-doorlopen"
         },
         {
           "name": "values", "kind": "method", "signature": "values()",
           "summary": { "nl": "Alle waarden van het woordenboek.", "en": "All the values of the dictionary." },
-          "example": "d = {\"a\": 1, \"b\": 2}\nprint(sum(d.values()))  # 3"
+          "example": "d = {\"a\": 1, \"b\": 2}\nprint(sum(d.values()))  # 3",
+          "lesson": "dictionary-doorlopen"
         },
         {
           "name": "items", "kind": "method", "signature": "items()",
@@ -268,7 +298,8 @@
             "nl": "Alle paren (sleutel, waarde), handig in een `for`-lus.",
             "en": "All the (key, value) pairs, handy in a `for` loop."
           },
-          "example": "d = {\"a\": 1, \"b\": 2}\nfor k, v in d.items():\n    print(k, v)  # a 1 b 2"
+          "example": "d = {\"a\": 1, \"b\": 2}\nfor k, v in d.items():\n    print(k, v)  # a 1 b 2",
+          "lesson": "dictionary-doorlopen"
         },
         {
           "name": "get", "kind": "method", "signature": "get(key, default)",
@@ -276,7 +307,8 @@
             "nl": "De waarde bij `key`, of `default` als `key` er niet in staat, zonder fout.",
             "en": "The value for `key`, or `default` when `key` is not in it, without an error."
           },
-          "example": "d = {\"a\": 1}\nprint(d.get(\"a\", 0))  # 1\nprint(d.get(\"z\", 0))  # 0"
+          "example": "d = {\"a\": 1}\nprint(d.get(\"a\", 0))  # 1\nprint(d.get(\"z\", 0))  # 0",
+          "lesson": "dictionary"
         },
         {
           "name": "pop", "kind": "method", "signature": "pop(key)",
@@ -612,6 +644,66 @@
           "summary": { "nl": "Het getal π, zoals `math.pi`.", "en": "The number π, like `math.pi`." },
           "example": "print(np.pi)  # 3.141592653589793",
           "lesson": "rekenen-numpy"
+        }
+      ]
+    },
+    {
+      "id": "json",
+      "kind": "module",
+      "title": { "nl": "json", "en": "json" },
+      "setup": "import json",
+      "items": [
+        {
+          "name": "loads", "kind": "function", "signature": "loads(text)",
+          "summary": {
+            "nl": "Maakt van een JSON-tekst een Python-structuur van woordenboeken en lijsten.",
+            "en": "Turns a JSON text into a Python structure of dictionaries and lists."
+          },
+          "example": "data = json.loads('{\"naam\": \"ISS\", \"hoogte\": 408}')\nprint(data[\"hoogte\"])  # 408",
+          "lesson": "json"
+        },
+        {
+          "name": "load", "kind": "function", "signature": "load(file)",
+          "summary": {
+            "nl": "Leest een geopend JSON-bestand in als Python-structuur.",
+            "en": "Reads an opened JSON file as a Python structure."
+          },
+          "example": "with open(\"bevingen.json\") as bestand:\n    data = json.load(bestand)\nprint(len(data[\"features\"]))",
+          "lesson": "json"
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "kind": "module",
+      "title": { "nl": "requests", "en": "requests" },
+      "setup": "import requests",
+      "items": [
+        {
+          "name": "get", "kind": "function", "signature": "get(url)", "returns": "requests.Response",
+          "summary": {
+            "nl": "Vraagt een webadres op en geeft het antwoord terug. Heeft een internetverbinding nodig.",
+            "en": "Requests a web address and gives back the answer. Needs an internet connection."
+          },
+          "example": "antwoord = requests.get(\"https://api.frankfurter.dev/v1/latest?base=EUR\")\ndata = antwoord.json()\nprint(data[\"base\"])  # EUR",
+          "lesson": "json"
+        }
+      ]
+    },
+    {
+      "id": "requests.Response",
+      "kind": "type",
+      "title": { "nl": "Een antwoord van het web (requests.Response)", "en": "An answer from the web (requests.Response)" },
+      "setup": "import requests\nantwoord = requests.get(\"https://api.frankfurter.dev/v1/latest?base=EUR\")",
+      "items": [
+        {
+          "name": "json", "kind": "method", "signature": "json()",
+          "summary": {
+            "nl": "Leest het antwoord als JSON en geeft de Python-structuur terug, zoals `json.load` bij een bestand.",
+            "en": "Reads the answer as JSON and gives back the Python structure, as `json.load` does for a file."
+          },
+          "example": "data = antwoord.json()\nfor munt, koers in data[\"rates\"].items():\n    print(munt, koers)",
+          "lesson": "json"
         }
       ]
     }

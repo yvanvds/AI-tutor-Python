@@ -82,6 +82,7 @@ LIVE_GOALS = (
     "07-grafieken",
     "08-vergelijkingen-oplossen",
     "09-tijdstappen",
+    "10-dictionaries",
 )
 
 PAGES = {
