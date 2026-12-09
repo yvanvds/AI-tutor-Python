@@ -20,7 +20,12 @@
 //   [PolicyConstants.noProgressMinAnswers], follow-ups included.
 //
 // Warm-up reviews and rechecks do not count: they are about another
-// subgoal. At most once per session and subgoal.
+// subgoal. An answer to a question with a fault (#374, §3.8) is not one of
+// the answers read either (#385): a pick of a disputed answer key, or a
+// not-right answer to a question the grader called flawed. It stays in the
+// walk — the minutes were spent on the subgoal, and it is an oefening — but
+// it is no progress, and the alert is never raised on it. At most once per
+// session and subgoal.
 //
 // It is a signal for the teacher and nothing else: it writes no belief,
 // changes no weight and no grade, and the student never sees it. It runs
@@ -139,6 +144,19 @@ class NoProgress {
 bool _counts(PersistedTurnRecord r) =>
     r.questionType.isNotEmpty && !r.isWarmUp && !r.isRecheck;
 
+/// Whether [r] is an answer to a question with a fault (#374,
+/// CONDUCTOR_POLICY §3.8) that says nothing about whether the student is
+/// getting anywhere (#385): a pick of the answer key the grader called
+/// wrong, however it was graded — none of its signals counted — or a
+/// not-right answer to a question the grader called flawed — its negatives
+/// did not count. A right answer to a flawed question is a right answer:
+/// its positives counted. On a follow-up chain only the turn that carries
+/// the flag is faulty; the question that started it keeps its grade.
+/// Records written before 3.2.0 carry neither flag.
+bool _faulty(PersistedTurnRecord r) =>
+    r.keyPicked ||
+    (r.questionFlawed && r.overallQuality != AnswerQuality.correct);
+
 /// The answers of [records] that count, oldest first.
 List<PersistedTurnRecord> _answers(List<PersistedTurnRecord> records) => [
   for (final r in records)
@@ -174,6 +192,13 @@ DateTime? sessionStartOf(List<PersistedTurnRecord> records) {
 /// answer itself is progress, not one of the answers since. An LO that
 /// slips under the bar and comes back is not new; the first answer read on
 /// a subgoal is the baseline, and the start of its clock anyway.
+///
+/// An answer to a question with a fault ([_faulty], #385) stays in the walk:
+/// it belongs to the subgoal and the session, so it starts the clock as the
+/// first answer on a subgoal or after a pause, keeps a session from looking
+/// paused, and is one of the `oefeningen`. It is no progress and not one of
+/// the answers read: an LO it left mastered is new at the next answer that
+/// counts. Never stuck on such an answer itself.
 NoProgress? detectNoProgress(List<PersistedTurnRecord> records) {
   final answers = _answers(records);
   if (answers.isEmpty) return null;
@@ -193,6 +218,11 @@ NoProgress? detectNoProgress(List<PersistedTurnRecord> records) {
       start = r.turnAt;
       sinceStart.clear();
     }
+    // A faulty answer: in the walk, but neither progress nor read (#385).
+    if (_faulty(r)) {
+      sinceStart.add(r);
+      continue;
+    }
     final mastered = {
       for (final s in r.loStatusAfter)
         if (s.mastered) s.loId,
@@ -209,14 +239,22 @@ NoProgress? detectNoProgress(List<PersistedTurnRecord> records) {
   }
 
   final last = answers.last;
-  if (sinceStart.isEmpty || !identical(sinceStart.last, last)) return null;
+  if (_faulty(last) ||
+      sinceStart.isEmpty ||
+      !identical(sinceStart.last, last)) {
+    return null;
+  }
   final elapsed = last.turnAt.difference(start);
   if (elapsed < const Duration(minutes: PolicyConstants.noProgressMinMinutes)) {
     return null;
   }
-  final recent = sinceStart.length > PolicyConstants.noProgressWindow
-      ? sinceStart.sublist(sinceStart.length - PolicyConstants.noProgressWindow)
-      : sinceStart;
+  final read = [
+    for (final r in sinceStart)
+      if (!_faulty(r)) r,
+  ];
+  final recent = read.length > PolicyConstants.noProgressWindow
+      ? read.sublist(read.length - PolicyConstants.noProgressWindow)
+      : read;
   if (recent.length < PolicyConstants.noProgressMinAnswers) return null;
   final notRight = recent
       .where((r) => r.overallQuality != AnswerQuality.correct)
@@ -287,14 +325,15 @@ class NoProgressService {
   /// and a failure only costs the teacher a signal.
   ///
   /// One read of the student's records of the last
-  /// [PolicyConstants.noProgressLookback] per graded turn; a warm-up review
-  /// or a recheck is not checked, the next answer on the active subgoal is.
+  /// [PolicyConstants.noProgressLookback] per graded turn; a warm-up review,
+  /// a recheck or an answer to a question with a fault (#385) is not
+  /// checked, the next answer on the active subgoal that counts is.
   Future<NoProgress?> checkAfter({
     required String uid,
     required PersistedTurnRecord turn,
   }) async {
     try {
-      if (!_counts(turn)) return null;
+      if (!_counts(turn) || _faulty(turn)) return null;
       final stored = await _turns.listSince(
         uid,
         from: turn.turnAt.subtract(PolicyConstants.noProgressLookback),

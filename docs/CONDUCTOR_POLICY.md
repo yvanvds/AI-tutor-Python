@@ -3549,8 +3549,8 @@ the student's laptop, off the student's path, alongside the write of
 the turn's record (which it takes as it has it), and silent when it
 fails. It reads the student's records of the last `noProgressLookback`
 (4 hours) on every subgoal (`TurnHistoryService.listSince`). A warm-up
-review or a recheck is not checked; the next answer on the active
-subgoal is.
+review, a recheck or an answer to a question with a fault is not
+checked; the next answer on the active subgoal that counts is.
 
 **What it reads.** The answers on the subgoal the student practised:
 graded turns, follow-ups included, not audit records, warm-up reviews
@@ -3567,6 +3567,23 @@ end the work on this one). In order, the clock starts again:
   answer read left mastered. That answer is progress, not one of the
   answers since. An LO that slips under the bar and comes back is not
   new; the first answer read on a subgoal is the baseline.
+
+An answer to a question with a fault (3.8, #385) is not one of the
+answers read: a pick of the disputed answer key (`keyPicked`), however
+it was graded — none of its signals counted — and a not-right answer to
+a question the grader called flawed (`questionFlawed`) — its negatives
+did not count. A right answer to a flawed question is read as right,
+and may be progress: its positives counted. The faulty answer stays in
+the walk all the same: it belongs to the subgoal and the session, so
+it starts the clock as the first answer on a subgoal or after a pause,
+keeps a session from looking paused (the minutes were spent), and is
+one of the `oefeningen` — as it keeps its XP and its oefening in the
+conductor. It is no progress and does not start the clock again: an LO
+it left mastered is new at the next answer that counts. The alert is
+never raised on it; the next answer that counts is checked as usual.
+On a follow-up chain only the turn that carries the flag is left out:
+the question that started the chain keeps its grade, as its own signals
+counted. Records written before 3.2.0 carry neither flag.
 
 **When it fires** (`PolicyConstants.noProgress*`), on the subgoal of
 the answer just graded: at least `noProgressMinMinutes` (25) since the

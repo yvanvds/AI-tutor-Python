@@ -44,6 +44,8 @@ PersistedTurnRecord _answer(
   List<String> los = const ['lo1', 'lo2'],
   double mean = 0.42,
   QuestionDifficulty calibration = QuestionDifficulty.medium,
+  bool keyPicked = false,
+  bool flawed = false,
   String? id,
 }) => PersistedTurnRecord(
   id: id ?? 'a${_ids++}',
@@ -76,6 +78,9 @@ PersistedTurnRecord _answer(
       ),
   ],
   subgoalAdvanced: advanced,
+  keyDisputed: keyPicked,
+  keyPicked: keyPicked,
+  questionFlawed: flawed,
 );
 
 /// Answers on `s1` at [minutes], with [qualities] in turn (the last one
@@ -332,6 +337,169 @@ void main() {
     });
   });
 
+  group('a question with a fault (#385)', () {
+    // The issue's case: a right answer, then a wrong one, three right ones,
+    // a pick of a disputed key, and an exercise the grader called flawed,
+    // graded partial, with its follow-up, also partial.
+    List<PersistedTurnRecord> faultyRun({required bool flagged}) => [
+      _answer(_t(0), quality: _right),
+      _answer(_t(4)),
+      _answer(_t(8), quality: _right),
+      _answer(_t(12), quality: _right),
+      _answer(_t(16), quality: _right),
+      _answer(_t(20), keyPicked: flagged),
+      _answer(_t(24), quality: _partial, flawed: flagged),
+      _answer(_t(28), quality: _partial, flawed: flagged, followUp: true),
+    ];
+
+    test('a run that fires today no longer fires once its faulty turns '
+        'carry the flags', () {
+      final today = detectNoProgress(faultyRun(flagged: false))!;
+      expect(today.answers, 8);
+      expect(today.notRight, 4);
+      expect(
+        detectNoProgress(faultyRun(flagged: true)),
+        isNull,
+        reason: 'never on the faulty answer itself',
+      );
+
+      // One more wrong answer: 5 of 9 not right today; with the flags 2 of
+      // the 6 answers read.
+      final next = _answer(_t(30));
+      expect(detectNoProgress([...faultyRun(flagged: false), next]), isNotNull);
+      expect(detectNoProgress([...faultyRun(flagged: true), next]), isNull);
+    });
+
+    test('faulty answers are not read, but stay in the clock and the '
+        'oefeningen', () {
+      final records = [
+        ..._run([0, 5, 10, 15, 20]),
+        _answer(_t(22), keyPicked: true),
+        _answer(_t(24), flawed: true),
+      ];
+      expect(detectNoProgress(records), isNull, reason: 'on a faulty answer');
+
+      final stuck = detectNoProgress([...records, _answer(_t(26))])!;
+      expect(stuck.since, _t(0));
+      expect(stuck.minutes, 26);
+      expect(stuck.answers, 6);
+      expect(stuck.notRight, 6);
+      expect(stuck.oefeningen, 8);
+    });
+
+    test('a disputed key picked counts for nothing, however it was '
+        'graded', () {
+      final records = [
+        ..._run([0, 5, 10, 15, 20]),
+        _answer(_t(22), quality: _right, keyPicked: true),
+        _answer(_t(25)),
+      ];
+      final stuck = detectNoProgress(records)!;
+      expect(stuck.answers, 6);
+      expect(stuck.notRight, 6);
+      expect(stuck.oefeningen, 7);
+    });
+
+    test('a right answer to a flawed question still counts as right', () {
+      final records = [
+        for (final (i, q) in [
+          _wrong,
+          _right,
+          _wrong,
+          _right,
+          _wrong,
+          _right,
+        ].indexed)
+          _answer(_t(i * 5), quality: q, flawed: q == _right),
+      ];
+      final stuck = detectNoProgress(records)!;
+      expect(stuck.answers, 6);
+      expect(stuck.notRight, 3);
+
+      // And it may be progress, like any right answer.
+      expect(
+        detectNoProgress([
+          ..._run([0, 5, 10, 15, 20]),
+          _answer(_t(25), quality: _right, flawed: true, mastered: {'lo1'}),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a faulty answer belongs to the subgoal and the session: it starts '
+        'the clock, and a session goes on across it', () {
+      // The first answer on s1 after s2.
+      final first = [
+        ..._run([0, 5], subgoalId: 's2'),
+        _answer(_t(10), flawed: true),
+        ..._run([15, 20, 25, 30, 35, 36]),
+      ];
+      final stuck = detectNoProgress(first)!;
+      expect(stuck.since, _t(10));
+      expect(stuck.minutes, 26);
+      expect(stuck.answers, 6);
+      expect(stuck.oefeningen, 7);
+
+      // Without it, 10 to 60 would be a pause of 50 minutes.
+      final bridged = [
+        ..._run([0, 5, 10]),
+        _answer(_t(35), keyPicked: true),
+        ..._run([60, 62, 64]),
+      ];
+      expect(detectNoProgress(bridged)?.since, _t(0));
+      expect(detectNoProgress(bridged)?.answers, 6);
+    });
+
+    test('a faulty answer is no progress: an LO it left mastered is new at '
+        'the next answer that counts', () {
+      final records = [
+        ..._run([0, 3, 6, 9]),
+        _answer(_t(10), quality: _partial, flawed: true, mastered: {'lo2'}),
+        for (final m in [13, 16, 20, 25, 30, 35])
+          _answer(_t(m), mastered: {'lo2'}),
+      ];
+      expect(detectNoProgress(records), isNull, reason: '22 minutes since');
+
+      final stuck = detectNoProgress([
+        ...records,
+        _answer(_t(38), mastered: {'lo2'}),
+      ])!;
+      expect(stuck.since, _t(13));
+      expect(stuck.answers, 6);
+      expect(stuck.oefeningen, 6);
+    });
+
+    test('on a follow-up chain only the turn with the flag is left out: the '
+        'question that started the chain keeps its grade', () {
+      final records = [
+        ..._run([0, 5, 10, 15], qualities: [_right, _wrong, _right, _wrong]),
+        _answer(_t(20), quality: _partial),
+        _answer(_t(22), quality: _partial, followUp: true, flawed: true),
+        _answer(_t(25)),
+      ];
+      final stuck = detectNoProgress(records)!;
+      expect(stuck.answers, 6);
+      expect(stuck.notRight, 4);
+      expect(stuck.oefeningen, 6);
+    });
+
+    test('a record without the flags behaves as it does now', () {
+      // As a 3.1.0 laptop wrote them: neither key on the doc.
+      final docs = [
+        for (final r in faultyRun(flagged: false))
+          {...r.toMap(uid: 'u1'), 'clientVersion': '3.1.0'},
+      ];
+      expect(docs.any((d) => d.containsKey('keyPicked')), isFalse);
+      expect(docs.any((d) => d.containsKey('questionFlawed')), isFalse);
+      final stuck = detectNoProgress([
+        for (final d in docs) PersistedTurnRecord.fromCosmos(d),
+      ])!;
+      expect(stuck.answers, 8);
+      expect(stuck.notRight, 4);
+      expect(stuck.oefeningen, 7);
+    });
+  });
+
   group('sessionStartOf', () {
     test('the first answer after the last pause of more than 30 minutes', () {
       expect(sessionStartOf(_run([0, 5, 40, 70, 100])), _t(40));
@@ -566,6 +734,25 @@ void main() {
 
       final next = _answer(_t(28));
       expect(await service.checkAfter(uid: 'u1', turn: next), isNotNull);
+    });
+
+    test('an answer to a question with a fault is not checked; the next '
+        'answer that counts is (#385)', () async {
+      await seed(_run([0, 5, 10, 15, 20]));
+      final flawed = _answer(_t(25), flawed: true);
+      await seed([flawed]);
+      expect(await service.checkAfter(uid: 'u1', turn: flawed), isNull);
+      final picked = _answer(_t(26), keyPicked: true);
+      await seed([picked]);
+      expect(await service.checkAfter(uid: 'u1', turn: picked), isNull);
+      expect(alertDocs(), isEmpty);
+
+      final next = _answer(_t(27));
+      final alert = await service.checkAfter(uid: 'u1', turn: next);
+      expect(alert?.since, _t(0));
+      expect(alert?.answers, 6);
+      expect(alert?.notRight, 6);
+      expect(alert?.oefeningen, 8);
     });
 
     test('a session longer than the read window counts from the start of '
