@@ -744,6 +744,171 @@ def _co2_trend(lang):
     return p.svg()
 
 
+# ---- goal 12: recursie, verdeel en heers, dynamisch programmeren ------------------------
+
+
+def _call_chain(lang):
+    t = {
+        "nl": ("De aanroepen van faculteit(3) gaan naar beneden tot het basisgeval; de resultaten komen in omgekeerde volgorde terug", "faculteit", "basisgeval", "aanroepen", "resultaten"),
+        "en": ("The calls of factorial(3) go down to the base case; the results come back in the opposite order", "factorial", "base case", "calls", "results"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=260, left=10, right=10, top=10, bottom=10)
+    results = ("3 · 2 = 6", "2 · 1 = 2", "1 · 1 = 1", "1")
+    for i in range(4):
+        x, y = 1.6 + i * 2.2, 4.2 - i * 1.05
+        _cell(p, x, y, 2.3, f"{t[1]}({3 - i})", "fg", fill="blue" if i < 3 else "accent")
+        p.text(x, y, results[i], "yellow", dy=30, mono=True, size=13)
+        if i < 3:
+            p.segment(x + 1.0, y - 0.3, x + 1.5, y - 0.75, "faint", 1.5)
+    p.text(8.2, 1.05, t[2], "accent", dy=-24, size=12)
+    p.text(8.4, 4.2, t[3] + "  ↘", "mute", dy=5, size=13)
+    p.text(1.6, 1.0, "↖  " + t[4], "yellow", dy=5, size=13)
+    return p.svg()
+
+
+def _tree(p, nodes, edges, name, marked=(), mark_colour="yellow"):
+    for a, b in edges:
+        (xa, ya), (xb, yb) = nodes[a][1:], nodes[b][1:]
+        p.segment(xa, ya - 0.22, xb, yb + 0.22, "faint", 1.5)
+    for i, (n, x, y) in enumerate(nodes):
+        hit = i in marked
+        _cell(p, x, y, 1.25, f"{name}({n})", mark_colour if hit else "fg", fill=mark_colour if hit else "blue")
+
+
+def _fib_tree(lang):
+    t = {
+        "nl": ("De boom van aanroepen van fib(4): negen aanroepen, en fib(2) wordt twee keer berekend", "fib(2) wordt twee keer berekend"),
+        "en": ("The tree of calls of fib(4): nine calls, and fib(2) is calculated twice", "fib(2) is calculated twice"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=270, left=10, right=10, top=10, bottom=10)
+    nodes = [(4, 5.2, 4.5), (3, 3.0, 3.4), (2, 7.6, 3.4), (2, 1.8, 2.3), (1, 4.2, 2.3), (1, 6.8, 2.3), (0, 8.6, 2.3), (1, 1.0, 1.2), (0, 2.6, 1.2)]
+    edges = [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6), (3, 7), (3, 8)]
+    _tree(p, nodes, edges, "fib", marked=(2, 3))
+    p.text(6.6, 0.9, t[1], "yellow", size=13)
+    return p.svg()
+
+
+def _fib_memo_tree(lang):
+    t = {
+        "nl": ("fib(5) met geheugen: zes berekeningen, en drie aanroepen krijgen hun antwoord uit de dictionary", "uit het geheugen", "één keer berekend"),
+        "en": ("fib(5) with a memory: six calculations, and three calls get their answer from the dictionary", "from the memory", "calculated once"),
+    }[lang]
+    p = Plot(0, 10, 0, 5.4, t[0], height=290, left=10, right=10, top=10, bottom=10)
+    nodes = [(5, 5.6, 4.9), (4, 4.2, 3.9), (3, 7.4, 3.9), (3, 3.0, 2.9), (2, 5.6, 2.9), (2, 1.9, 1.9), (1, 4.3, 1.9), (1, 1.0, 0.9), (0, 2.8, 0.9)]
+    edges = [(0, 1), (0, 2), (1, 3), (1, 4), (3, 5), (3, 6), (5, 7), (5, 8)]
+    _tree(p, nodes, edges, "fib", marked=(2, 4, 6))
+    p.text(8.2, 2.9, t[1], "yellow", size=13)
+    p.text(8.2, 2.9, t[2], "blue", dy=22, size=13)
+    return p.svg()
+
+
+def _fractal_tree(lang):
+    t = {
+        "nl": ("De fractaalboom van diepte 4: elke tak eindigt in twee kleinere bomen", "diepte 4: 15 takken"),
+        "en": ("The fractal tree of depth 4: every branch ends in two smaller trees", "depth 4: 15 branches"),
+    }[lang]
+    import math as _math
+
+    p = Plot(-130, 130, -5, 215, t[0], height=300, left=10, right=10, top=10, bottom=10)
+
+    def tree(x, y, heading, length, depth):
+        if depth > 0:
+            nx = x + length * _math.cos(_math.radians(heading))
+            ny = y + length * _math.sin(_math.radians(heading))
+            p.segment(x, y, nx, ny, "accent" if depth < 3 else "fg", 1 + depth * 0.9)
+            tree(nx, ny, heading + 30, length * 0.7, depth - 1)
+            tree(nx, ny, heading - 30, length * 0.7, depth - 1)
+
+    tree(0, 0, 90, 80, 4)
+    p.text(-125, 200, t[1], "mute", anchor="start", size=13)
+    return p.svg()
+
+
+def _binary_search(lang):
+    t = {
+        "nl": ("Binair zoeken naar 34: elke stap bekijkt het midden en gooit de helft weg", "17 is te klein", "30 is te klein", "gevonden", "index"),
+        "en": ("Binary search for 34: every step looks at the middle and throws half away", "17 is too small", "30 is too small", "found", "index"),
+    }[lang]
+    values = (3, 8, 12, 17, 21, 30, 34, 41)
+    p = Plot(0, 10, 0, 5, t[0], height=250, left=10, right=10, top=10, bottom=10)
+    xs = [0.9 + i * 0.85 for i in range(8)]
+    for i, x in enumerate(xs):
+        p.text(x, 4.5, str(i), "faint", dy=5, mono=True, size=12)
+    p.text(8.6, 4.5, t[4], "faint", dy=5, size=12)
+    for row, (lo, hi, mid) in enumerate(((0, 7, 3), (4, 7, 5), (6, 7, 6))):
+        y = 3.6 - row * 1.15
+        for i, x in enumerate(xs):
+            if i == mid:
+                _cell(p, x, y, 0.7, str(values[i]), "accent" if row == 2 else "yellow", fill="accent" if row == 2 else "yellow")
+            elif lo <= i <= hi:
+                _cell(p, x, y, 0.7, str(values[i]), "fg", fill="blue")
+            else:
+                p.text(x, y, str(values[i]), "faint", dy=5, mono=True, size=14)
+        p.text(8.6, y, t[1 + row], "accent" if row == 2 else "yellow", dy=5, size=13)
+    return p.svg()
+
+
+def _step_counts(lang):
+    t = {
+        "nl": ("Het aantal stappen tegenover de lengte van de lijst: element per element groeit mee, binair zoeken nauwelijks", "element per element", "binair zoeken", "lengte van de lijst", "stappen"),
+        "en": ("The number of steps against the length of the list: element by element grows along, binary search hardly", "element by element", "binary search", "length of the list", "steps"),
+    }[lang]
+    lengths = (1, 2, 4, 8, 16, 32, 64)
+    p = Plot(0, 68, 0, 68, t[0], bottom=50)
+    p.axes(xticks=(8, 16, 32, 64), yticks=(8, 16, 32, 48, 64), grid=True)
+    p.path([(n, n) for n in lengths], "red")
+    p.path([(n, len(bin(n)) - 2) for n in lengths], "accent")
+    for n in lengths:
+        p.point(n, n, "red", 3.5)
+        p.point(n, len(bin(n)) - 2, "accent", 3.5)
+    p.text(40, 40, t[1], "red", anchor="end", dx=-10, dy=-6, size=13)
+    p.text(48, 7, t[2], "accent", dy=-10, size=13)
+    p.text(34, 0, t[3], "mute", dy=42, size=13)
+    p.text(0, 68, t[4], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _coin_table(lang):
+    t = {
+        "nl": ("De tabel met het kleinste aantal munten van 1, 3 en 4 voor elk bedrag; de cel van 6 kijkt naar de cellen van 5, 3 en 2", "bedrag", "munten", "tabel[6] = 1 + de kleinste van tabel[5], tabel[3] en tabel[2]", "6 - 1, 6 - 3 en 6 - 4"),
+        "en": ("The table with the fewest coins of 1, 3 and 4 for every amount; the cell of 6 looks at the cells of 5, 3 and 2", "amount", "coins", "table[6] = 1 + the smallest of table[5], table[3] and table[2]", "6 - 1, 6 - 3 and 6 - 4"),
+    }[lang]
+    table = (0, 1, 2, 1, 1, 2, 2)
+    p = Plot(0, 10, 0, 5, t[0], height=230, left=10, right=10, top=10, bottom=10)
+    xs = [2.6 + i * 1.0 for i in range(7)]
+    p.text(1.2, 4.2, t[1], "faint", dy=5, size=13)
+    p.text(1.2, 3.2, t[2], "mute", dy=5, size=13)
+    for i, x in enumerate(xs):
+        p.text(x, 4.2, str(i), "faint", dy=5, mono=True, size=13)
+        colour = "accent" if i == 6 else ("yellow" if i in (2, 3, 5) else "fg")
+        _cell(p, x, 3.2, 0.8, str(table[i]), colour, fill=colour if colour != "fg" else "blue")
+    for i in (2, 3, 5):
+        p.segment(xs[i], 2.85, xs[i], 2.3, "yellow", 1.5)
+    p.segment(xs[2], 2.3, xs[5], 2.3, "yellow", 1.5)
+    p.text(xs[3] + 0.5, 1.8, t[4], "yellow", dy=5, mono=True, size=12)
+    p.text(5, 0.8, t[3], "fg", dy=5, size=13)
+    return p.svg()
+
+
+def _grid_table(lang):
+    t = {
+        "nl": ("De tabel met het aantal routes naar elke cel: elke cel is de cel erboven plus de cel links ervan", "van boven: 3", "van links: 3", "3 + 3 = 6", "de eerste rij en kolom zijn 1"),
+        "en": ("The table with the number of routes to every cell: every cell is the cell above it plus the cell to its left", "from above: 3", "from the left: 3", "3 + 3 = 6", "the first row and column are 1"),
+    }[lang]
+    table = ((1, 1, 1, 1), (1, 2, 3, 4), (1, 3, 6, 10), (1, 4, 10, 20))
+    p = Plot(0, 10, 0, 5, t[0], height=250, left=10, right=10, top=10, bottom=10)
+    for r, row in enumerate(table):
+        for k, v in enumerate(row):
+            x, y = 1.2 + k * 1.1, 4.3 - r * 1.05
+            colour = "accent" if (r, k) == (2, 2) else ("yellow" if (r, k) in ((1, 2), (2, 1)) else ("mute" if r == 0 or k == 0 else "fg"))
+            _cell(p, x, y, 0.9, str(v), colour, fill=colour if colour in ("accent", "yellow") else "blue")
+    p.text(6.2, 3.6, t[1], "yellow", anchor="start", size=13)
+    p.text(6.2, 3.0, t[2], "yellow", anchor="start", size=13)
+    p.text(6.2, 2.3, t[3], "accent", anchor="start", mono=True, size=14)
+    p.text(6.2, 1.2, t[4], "mute", anchor="start", size=13)
+    return p.svg()
+
+
 FIGURES = {
     "lijngrafiek": _line_graph,
     "puntenwolk": _scatter,
@@ -772,6 +937,14 @@ FIGURES = {
     "veer-trendlijn": _spring_trend,
     "co2-trendlijn": _co2_trend,
     "temperatuur-trend": _temperature_trend,
+    "aanroepen": _call_chain,
+    "fib-boom": _fib_tree,
+    "fractaalboom": _fractal_tree,
+    "binair-zoeken": _binary_search,
+    "stappen": _step_counts,
+    "fib-geheugen": _fib_memo_tree,
+    "muntentabel": _coin_table,
+    "roostertabel": _grid_table,
 }
 
 

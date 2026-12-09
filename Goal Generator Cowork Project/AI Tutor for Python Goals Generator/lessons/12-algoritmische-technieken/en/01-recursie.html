@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A function that calls itself</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>In maths you know sequences in which every term follows from the previous one, and the factorial: the factorial of n is n times the factorial of n - 1. Such a definition refers to itself. A function can do that too: call itself on a smaller version of the same problem. That is called recursion.</p>
+
+<h2>Base case and recursive step</h2>
+
+<pre><code>def factorial(n):
+    if n == 0:
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(3))
+print(factorial(10))</code></pre>
+<p>Output:</p>
+<pre><code>6
+3628800</code></pre>
+
+<p>Every recursive function has two parts. The base case gives an answer at once: the factorial of 0 is 1. The recursive step makes the problem smaller and uses the answer to that smaller problem: n times the factorial of n - 1.</p>
+
+<svg viewBox="0 0 640 260" width="100%" role="img">
+<title>The calls of factorial(3) go down to the base case; the results come back in the opposite order</title>
+<rect x="37.9" y="33.4" width="142.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="109.2" y="53.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">factorial(3)</text>
+<text x="109.2" y="78.4" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">3 · 2 = 6</text>
+<line x1="171.2" y1="62.8" x2="202.2" y2="84.4" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="174.3" y="83.8" width="142.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="245.6" y="103.8" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">factorial(2)</text>
+<text x="245.6" y="128.8" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">2 · 1 = 2</text>
+<line x1="307.6" y1="113.2" x2="338.6" y2="134.8" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="310.7" y="134.2" width="142.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="382.0" y="154.2" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">factorial(1)</text>
+<text x="382.0" y="179.2" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">1 · 1 = 1</text>
+<line x1="444.0" y1="163.6" x2="475.0" y2="185.2" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="447.1" y="184.6" width="142.6" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="518.4" y="204.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">factorial(0)</text>
+<text x="518.4" y="229.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="13">1</text>
+<text x="518.4" y="175.6" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="12">base case</text>
+<text x="530.8" y="53.4" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">calls  ↘</text>
+<text x="109.2" y="207.0" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="13">↖  results</text>
+</svg>
+
+<p><code>factorial(3)</code> can only calculate when <code>factorial(2)</code> is done, and that one waits for <code>factorial(1)</code>. The calls pile up until the base case, and then the results come back in the opposite order. For <code>factorial(3)</code> that is four calls, four deep.</p>
+
+<h2>Recursion on a list</h2>
+
+<pre><code>def total(my_list):
+    if len(my_list) == 0:
+        return 0
+    return my_list[0] + total(my_list[1:])
+
+print(total([4, 8, 6]))</code></pre>
+<p>Output:</p>
+<pre><code>18</code></pre>
+
+<p>With a list or a string the problem gets smaller with a slice: the first element, plus the total of the rest. The base case is the empty list.</p>
+
+<h2>An old algorithm: the greatest common divisor</h2>
+
+<pre><code>def gcd(a, b):
+    if b == 0:
+        return a
+    return gcd(b, a % b)
+
+print(gcd(48, 18))</code></pre>
+<p>Output:</p>
+<pre><code>6</code></pre>
+
+<p>Euclid described this rule more than two thousand years ago: the greatest common divisor of a and b is that of b and the remainder of a divided by b. The calls are <code>gcd(48, 18)</code>, <code>gcd(18, 12)</code>, <code>gcd(12, 6)</code> and <code>gcd(6, 0)</code>.</p>
+
+<h2>Without a base case</h2>
+
+<pre><code>def count_down(n):
+    if n == 0:
+        return 0
+    return count_down(n - 2)
+
+print(count_down(5))</code></pre>
+<p>Output:</p>
+<pre><code>RecursionError: maximum recursion depth exceeded</code></pre>
+
+<div class="callout warn"><p>From 5 it goes to 3, 1, -1, -3: the step jumps over the base case. Python stops after about a thousand calls with a <code>RecursionError</code>. It is the infinite loop of recursion. So always check that every step comes closer to the base case, and that it also hits it.</p></div>
+
+<h2>Loop or recursion?</h2>
+
+<pre><code>def factorial_loop(n):
+    result = 1
+    for i in range(1, n + 1):
+        result = result * i
+    return result
+
+print(factorial_loop(10) == factorial(10))</code></pre>
+<p>Output:</p>
+<pre><code>True</code></pre>
+
+<p>Both calculate the same thing. What the counter <code>i</code> is in the loop, is in the recursion the argument that gets smaller; the stop condition of the loop is the base case. For a factorial the loop is just as good. Recursion shows its strength when a problem splits into several smaller problems.</p>
+</body>
+</html>

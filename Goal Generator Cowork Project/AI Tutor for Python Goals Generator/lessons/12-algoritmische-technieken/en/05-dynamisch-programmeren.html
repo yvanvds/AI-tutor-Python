@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dynamic programming with a table</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>With a memory you start at the big problem and remember along the way. Dynamic programming turns that around: you fill a table from the smallest subproblem to the largest, with a plain loop. Every cell uses cells that are filled in already.</p>
+
+<h2>A table from small to large</h2>
+
+<p>In how many ways can you climb a staircase of n steps, when you take 1 or 2 steps at a time? The last move was one of 1 or of 2 steps, so the number of ways for n steps is that for n - 1 plus that for n - 2.</p>
+
+<pre><code>def stairs(n):
+    table = [1, 1]
+    for i in range(2, n + 1):
+        table.append(table[i - 1] + table[i - 2])
+    return table
+
+print(stairs(5))</code></pre>
+<p>Output:</p>
+<pre><code>[1, 1, 2, 3, 5, 8]</code></pre>
+
+<p>No more recursion, and every cell is calculated once. Before you write code, you answer three questions. What does a cell mean? Here: the number of ways for i steps. With which rule do you fill it? The sum of the two before it. Where does the table start? At 1 way for 0 steps and 1 for 1 step.</p>
+
+<h2>The best choice per subproblem</h2>
+
+<p>You want to pay an amount with as few coins as possible, and there are coins of 1, 3 and 4. For every amount you try every coin as the last coin: then a smaller amount is left, and its answer is in the table already.</p>
+
+<pre><code>def fewest_coins(coins, amount):
+    table = [0]
+    for a in range(1, amount + 1):
+        best = amount + 1
+        for coin in coins:
+            if coin &lt;= a and table[a - coin] + 1 &lt; best:
+                best = table[a - coin] + 1
+        table.append(best)
+    return table
+
+print(fewest_coins([1, 3, 4], 6))</code></pre>
+<p>Output:</p>
+<pre><code>[0, 1, 2, 1, 1, 2, 2]</code></pre>
+
+<svg viewBox="0 0 640 230" width="100%" role="img">
+<title>The table with the fewest coins of 1, 3 and 4 for every amount; the cell of 6 looks at the cells of 5, 3 and 2</title>
+<text x="84.4" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="13">amount</text>
+<text x="84.4" y="90.6" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">coins</text>
+<text x="171.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">0</text>
+<rect x="146.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="171.2" y="90.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">0</text>
+<text x="233.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1</text>
+<rect x="208.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="233.2" y="90.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1</text>
+<text x="295.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">2</text>
+<rect x="270.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="295.2" y="90.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">2</text>
+<text x="357.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">3</text>
+<rect x="332.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="357.2" y="90.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">1</text>
+<text x="419.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">4</text>
+<rect x="394.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="419.2" y="90.6" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1</text>
+<text x="481.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">5</text>
+<rect x="456.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="481.2" y="90.6" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">2</text>
+<text x="543.2" y="48.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">6</text>
+<rect x="518.4" y="70.6" width="49.6" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="543.2" y="90.6" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">2</text>
+<line x1="295.2" y1="100.3" x2="295.2" y2="123.4" stroke="var(--syntax-num)" stroke-width="1.5"/>
+<line x1="357.2" y1="100.3" x2="357.2" y2="123.4" stroke="var(--syntax-num)" stroke-width="1.5"/>
+<line x1="481.2" y1="100.3" x2="481.2" y2="123.4" stroke="var(--syntax-num)" stroke-width="1.5"/>
+<line x1="295.2" y1="123.4" x2="481.2" y2="123.4" stroke="var(--syntax-num)" stroke-width="1.5"/>
+<text x="388.2" y="149.4" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="12">6 - 1, 6 - 3 and 6 - 4</text>
+<text x="320.0" y="191.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-sans)" font-size="13">table[6] = 1 + the smallest of table[5], table[3] and table[2]</text>
+</svg>
+
+<p><code>best</code> starts at a value that is surely too large, not at 0: otherwise nothing ever gets smaller.</p>
+
+<div class="callout warn"><p>Always taking the largest coin looks clever, but it fails here. For 6 that greedy choice gives 4 + 1 + 1, three coins, while 3 + 3 takes only two. The table compares all choices for every amount and so never misses the best one. With the euro coins the greedy choice happens to work.</p></div>
+
+<h2>A table in two dimensions</h2>
+
+<pre><code>def routes_table(rows, columns):
+    table = []
+    for r in range(rows):
+        row = []
+        for c in range(columns):
+            if r == 0 or c == 0:
+                row.append(1)
+            else:
+                row.append(table[r - 1][c] + row[c - 1])
+        table.append(row)
+    return table
+
+for row in routes_table(4, 4):
+    print(row)</code></pre>
+<p>Output:</p>
+<pre><code>[1, 1, 1, 1]
+[1, 2, 3, 4]
+[1, 3, 6, 10]
+[1, 4, 10, 20]</code></pre>
+
+<svg viewBox="0 0 640 250" width="100%" role="img">
+<title>The table with the number of routes to every cell: every cell is the cell above it plus the cell to its left</title>
+<rect x="56.5" y="27.200000000000003" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="84.4" y="47.2" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="124.7" y="27.200000000000003" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="152.6" y="47.2" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="192.9" y="27.200000000000003" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="220.8" y="47.2" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="261.1" y="27.200000000000003" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="289.0" y="47.2" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="56.5" y="75.5" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="84.4" y="95.5" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="124.7" y="75.5" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="152.6" y="95.5" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">2</text>
+<rect x="192.9" y="75.5" width="55.8" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="220.8" y="95.5" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">3</text>
+<rect x="261.1" y="75.5" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="289.0" y="95.5" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">4</text>
+<rect x="56.5" y="123.80000000000001" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="84.4" y="143.8" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="124.7" y="123.80000000000001" width="55.8" height="30" rx="3" fill="var(--syntax-num)" opacity="0.28"/>
+<text x="152.6" y="143.8" text-anchor="middle" fill="var(--syntax-num)" font-family="var(--font-mono)" font-size="14">3</text>
+<rect x="192.9" y="123.80000000000001" width="55.8" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="220.8" y="143.8" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">6</text>
+<rect x="261.1" y="123.80000000000001" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="289.0" y="143.8" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">10</text>
+<rect x="56.5" y="172.1" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="84.4" y="192.1" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-mono)" font-size="14">1</text>
+<rect x="124.7" y="172.1" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="152.6" y="192.1" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">4</text>
+<rect x="192.9" y="172.1" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="220.8" y="192.1" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">10</text>
+<rect x="261.1" y="172.1" width="55.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="289.0" y="192.1" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">20</text>
+<text x="394.4" y="74.4" text-anchor="start" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="13">from above: 3</text>
+<text x="394.4" y="102.0" text-anchor="start" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="13">from the left: 3</text>
+<text x="394.4" y="134.2" text-anchor="start" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">3 + 3 = 6</text>
+<text x="394.4" y="184.8" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">the first row and column are 1</text>
+</svg>
+
+<p>The number of routes through a grid, now without recursion: a cell is the sum of the cell above it and the cell to its left. The table is a list of rows, like the grids you already know, and it is filled row by row. Read diagonally, this is Pascal's triangle.</p>
+
+<p>The same approach solves the knapsack problem: which objects do you take along to get the largest value within a budget? A cell then means: the best value with the first i objects and a budget of at most w. For every object you choose the better of two possibilities: not taking it, or taking it and looking further in the row above with the budget that is left.</p>
+</body>
+</html>

@@ -333,6 +333,36 @@ blijven in het Engels dezelfde: de AI gebruikt ze in beide talen.
 De bestandsnamen en de kolomnamen van de vaste databronnen (`temperatuur.csv`
 met `jaar,afwijking`, ...) blijven in het Engels dezelfde.
 
+## Recursie, verdeel en heers, dynamisch programmeren
+
+| Nederlands | Engels |
+|---|---|
+| recursie, recursieve functie | recursion, recursive function |
+| basisgeval, recursieve stap | base case, recursive step |
+| aanroep, boom van aanroepen | call, tree of calls |
+| faculteit | factorial |
+| grootste gemene deler (ggd) | greatest common divisor (gcd) |
+| rij (van Fibonacci), term | sequence, term |
+| meetkundige rij | geometric sequence |
+| torens van Hanoi: schijf, paal, zet | towers of Hanoi: disc, peg, move |
+| fractaal, tak, stam | fractal, branch, trunk |
+| verdeel en heers: verdelen, oplossen, samenvoegen | divide and conquer: divide, solve, combine |
+| binair zoeken | binary search |
+| samenvoegen (van twee gesorteerde lijsten) | merge |
+| halveren | halve |
+| deelprobleem, overlappende deelproblemen | subproblem, overlapping subproblems |
+| geheugen (een dictionary met resultaten), onthouden | memory, remember |
+| dynamisch programmeren | dynamic programming |
+| tabel, cel | table, cell |
+| route (door een rooster) | route |
+| trap, trede | staircase, step |
+| munt, bedrag | coin, amount |
+| gretige keuze | greedy choice |
+| tegenvoorbeeld | counterexample |
+| knapzak, voorwerp, budget | knapsack, object, budget |
+
+`merge_sort`, `fib`, `hanoi`, `memo` en `routes` heten in beide talen hetzelfde.
+
 ## Namen in de code
 
 Nederlandse variabelenamen, strings en commentaar in de voorbeelden zijn mee
@@ -409,5 +439,12 @@ Dries) blijven.
 | `gemiddelde_periode(jaren, waarden, begin, einde)`, `som`, `aantal` | `period_mean(years, values, start, end)`, `total`, `count` | `twee_kolommen(rijen, naam_x, naam_y)` | `two_columns(rows, name_x, name_y)` |
 | `trendlijn(xs, ys)`, `gem_x`, `gem_y`, `teller`, `noemer` | `trend_line(xs, ys)`, `mean_x`, `mean_y`, `numerator`, `denominator` | `massa`, `uitrekking` | `mass`, `extension` |
 | `a_alles`, `b_alles` | `a_all`, `b_all` | `df`, `be`, `temp`, `recent` | dezelfde |
+| `faculteit(n)`, `faculteit_lus(n)`, `resultaat` | `factorial(n)`, `factorial_loop(n)`, `result` | `som(lijst)`, `ggd(a, b)` | `total(my_list)`, `gcd(a, b)` |
+| `aftellen(n)` | `count_down(n)` | `rij` (van Fibonacci), `aanroepen(n)` | `sequence`, `calls(n)` |
+| `hanoi(n, van, naar, hulp)`, `zetten` | `hanoi(n, start, goal, helper)`, `moves` | `boom(lengte, diepte)` | `tree(length, depth)` |
+| `binair_zoeken(lijst, waarde)`, `links`, `rechts`, `midden` | `binary_search(my_list, value)`, `left`, `right`, `middle` | `stappen_binair(n)`, `stappen`, `lengtes`, `binair` | `steps_binary(n)`, `steps`, `lengths`, `binary` |
+| `samenvoegen(a, b)` | `merge(a, b)` | `routes(rij, kolom, memo)` | `routes(row, column, memo)` |
+| `trappen(n)`, `tabel` | `stairs(n)`, `table` | `minste_munten(munten, bedrag)`, `beste`, `munt`, `b` | `fewest_coins(coins, amount)`, `best`, `coin`, `a` |
+| `routes_tabel(rijen, kolommen)`, `r`, `k` | `routes_table(rows, columns)`, `r`, `c` | | |
 
 Zo wordt `rooster[r][k]` in de Engelse les en doeltekst `grid[r][c]`.

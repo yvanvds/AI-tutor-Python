@@ -37,6 +37,7 @@ Drie keuzes lopen door alle doelen:
 | 9 | De wereld in tijdstappen (`tijdstappen`) | live sinds 8 december 2026 |
 | 10 | Dictionaries en gestructureerde data (`dictionaries`) | live sinds 8 december 2026 |
 | 11 | Echte data onderzoeken (`echte-data`) | live sinds 9 december 2026 |
+| 12 | Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`) | doelbestand en lessen geschreven, nog niet live (#377) |
 
 ### 5. Functies
 
@@ -167,6 +168,35 @@ datacontrole en grafiek naar conclusie.
   regel inleest. De bestanden moeten op de site staan voor het doel live
   gaat; de les over pandas leest er één van.
 
+### 12. Recursie, verdeel en heers en dynamisch programmeren
+
+Toegevoegd op 9 december 2026, na het kernpad: de drie algoritmische
+technieken uit het leerstofoverzicht van het middenjury-examen, die in geen
+enkel doel zaten.
+
+- **Vijf subdoelen**, 28 leerdoelen: een functie die zichzelf aanroept;
+  recursie die vertakt (Fibonacci, de torens van Hanoi, een fractaalboom met
+  turtle); verdeel en heers (binair zoeken, merge sort, stappen tellen);
+  onthouden in een dictionary; een tabel van klein naar groot (trap, minste
+  munten, routes in een rooster, de knapzak).
+- **Link:** recursief gedefinieerde rijen, de logaritme met grondtal 2, de
+  meetkundige rij bij het aantal aanroepen, de driehoek van Pascal; een
+  budget en wisselgeld als economische context.
+- **Functies geven terug, ook hier.** Hanoi geeft de lijst van zetten terug
+  in plaats van ze af te drukken. Alleen de fractaal tekent in de functie.
+- **Het geheugen is een parameter:** `fib(n, memo)`, aangeroepen als
+  `fib(40, {})`. Geen `global`, geen dictionary als standaardwaarde, geen
+  `lru_cache`.
+- **Geen databestanden:** alles staat letterlijk in de vraag, klein genoeg
+  om met de hand te volgen.
+- **Neemt drie keuzedoelen grotendeels over:** "Recursie en fractalen",
+  "Zoeken, sorteren en efficiëntie" (zonder bubble en insertion sort) en de
+  knapzak uit "Het beste zoeken".
+- **Wat het examen verder vraagt en nog nergens zit:** stringmethodes en
+  f-strings, sets, tekstbestanden lezen en schrijven, exporteren naar CSV,
+  en `try`/`except`. Voorgesteld als een volgend doel. Op het examen mogen
+  alleen matplotlib, numpy en random: geen pandas, geen requests.
+
 ## Keuzedoelen
 
 Nog niet geplaatst in de volgorde. Elk kan als `optional` doel na het doel
@@ -243,10 +273,10 @@ oefening te combineren. Zonder die afspraak stapelde de AI alle valkuilen
 van een subdoel in één vraag, ook op easy. Zie LO_AUTHORING_RUBRIC.md
 (checklist punt 16).
 
-### Nog niet gezien na doel 11
+### Nog niet gezien na doel 12
 
 f-strings, `break`, `range` met een stap, stringmethodes,
-`try`/`except`, `global`, recursie, `lambda`, list comprehensions,
+`try`/`except`, `global`, `lambda`, list comprehensions,
 sets, scipy, en bestanden schrijven.
 
 Wel gezien, naast doel 1 tot 4 (daarin ook `+=` en `-=`, sinds de les over
@@ -276,6 +306,9 @@ eromheen; en uit pandas alleen `pd.read_csv` (bestand of webadres),
 `df[df["naam"] >= waarde]`, `.rolling(n).mean()`, rekenen op een hele kolom,
 en `np.polyfit(x, y, 1)`. Geen `groupby`, `loc`, `df.plot` of voorwaarden met
 `&`.
+Uit doel 12: een functie die zichzelf aanroept, en een tuple als sleutel van
+een dictionary. Verder niets nieuws in de taal; geen `functools`, geen
+`sys.setrecursionlimit`.
 
 Een les die een databestand of een webadres gebruikt, wordt door de
 vertaalcontrole uitgevoerd in de map met de databestanden van haar doel

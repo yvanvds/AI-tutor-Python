@@ -158,6 +158,11 @@ CASES: dict[str, dict[int, dict]] = {
     "voortschrijdend-gemiddelde": {3: {"plot": {"lines": 2, "points": [146, 137], "legend": True, "texts": ["xlabel", "ylabel"]}}},
     "trendlijn": {2: {"plot": {"scatter": 1, "lines": 1, "points": [2], "legend": True, "texts": ["xlabel", "ylabel"]}}},
     "pandas": {4: {"plot": {"lines": 3, "points": [146, 146, 51], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    # Goal 12: a recursion that never reaches its base case, the fractal tree
+    # (15 branches, each drawn forward and back) and the graph of the steps.
+    "recursie": {3: {"error": "RecursionError"}},
+    "vertakkende-recursie": {3: {"turtle": {"segments": 30, "closed": True}}},
+    "verdeel-en-heers": {1: {"plot": {"lines": 2, "points": [7, 7], "legend": True, "texts": ["xlabel", "ylabel"]}}},
 }
 
 # Inline code whose result the prose states, run in the lesson's namespace
@@ -276,6 +281,31 @@ INLINE: dict[str, list[tuple[str, str, str]]] = {
         ("en", "abs(period_mean(years, difference, 1951, 1980)) < 0.005", "True"),
     ],
     "trendlijn": [("*", "ppm[33] < a * 1992 + b and ppm[-1] > a * 2025 + b", "True")],
+    "recursie": [
+        ("nl", "ggd(18, 12) == ggd(12, 6) == ggd(6, 0) == 6", "True"),
+        ("en", "gcd(18, 12) == gcd(12, 6) == gcd(6, 0) == 6", "True"),
+    ],
+    "vertakkende-recursie": [
+        ("nl", "aanroepen(25) == 2 * fib(26) - 1 and 2 * 1346269 - 1 > 2600000 and fib(31) == 1346269", "True"),
+        ("en", "calls(25) == 2 * fib(26) - 1 and 2 * 1346269 - 1 > 2600000 and fib(31) == 1346269", "True"),
+        ("*", "2 ** 10 - 1", "1023"),
+    ],
+    "verdeel-en-heers": [
+        ("nl", "binair_zoeken([8, 3, 12], 8)", "-1"),
+        ("en", "binary_search([8, 3, 12], 8)", "-1"),
+    ],
+    "memoization": [
+        ("*", "fib(41, {}) * 2 - 1 > 300000000", "True"),
+        ("*", "fib(5)", "TypeError"),
+        ("*", "{[1, 2]: 3}", "TypeError"),
+        ("*", "2 * routes(16, 16, {}) - 1 > 1000000000", "True"),
+    ],
+    "dynamisch-programmeren": [
+        ("nl", "trappen(1)", "[1, 1]"),
+        ("en", "stairs(1)", "[1, 1]"),
+        ("nl", "minste_munten([1, 2, 5, 10, 20, 50], 6)[6]", "2"),
+        ("en", "fewest_coins([1, 2, 5, 10, 20, 50], 6)[6]", "2"),
+    ],
     "pandas": [
         ("nl", "int(glad.isna().sum())", "9"),
         ("en", "int(smooth.isna().sum())", "9"),

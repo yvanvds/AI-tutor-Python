@@ -1,0 +1,328 @@
+{
+  "goal": {
+    "id": "algoritmische-technieken",
+    "type": "goal",
+    "moduleId": "python-basics",
+    "title": "Recursie, verdeel en heers en dynamisch programmeren",
+    "description": "Je kan een probleem oplossen door het terug te brengen tot kleinere versies van zichzelf: een recursieve functie schrijven en haar aanroepen volgen, zien waarom vertakkende recursie traag wordt, een probleem in helften verdelen zoals bij binair zoeken en merge sort, deelresultaten onthouden in een dictionary, en een oplossing van klein naar groot opbouwen in een tabel.",
+    "order": 12000,
+    "optional": false,
+    "parentId": null
+  },
+  "subgoals": [
+    {
+      "id": "recursie",
+      "type": "goal",
+      "parentId": "algoritmische-technieken",
+      "title": "Een functie die zichzelf aanroept",
+      "description": "Je kan een recursieve functie lezen en schrijven: het basisgeval en de recursieve stap aanwijzen, de aanroepen volgen tot het resultaat, voorspellen wat er zonder bereikbaar basisgeval gebeurt, en een lus en een recursie naast elkaar leggen.",
+      "order": 1000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A recursive function solves a problem by calling itself on a smaller version of the same problem. It has two parts: a base case that answers at once, and a recursive step that makes the problem smaller and uses the answer of the smaller problem. Name the link with the maths lessons: a sequence defined by its previous term (u(n) = u(n-1) + 3, n! = n · (n-1)!) is a recursive definition, and the function is that definition written down.",
+        "For `predict_recursive_result`: Give a short recursive function and a small argument and ask what it returns. Let the student write the chain of calls down and then up again: `som(3)` waits for `som(2)`, which waits for `som(1)`; the answers come back in the opposite order.",
+        "For `predict_missing_base_case`: Show a function whose base case is missing or is never reached (the step goes from n to n - 2 and jumps over 0, or goes up instead of down) and ask what happens: Python stops with a RecursionError after about a thousand calls. It is the infinite loop of recursion.",
+        "For `write_recursive_number`: Recursion on a whole number that counts down: the factorial, the sum 1 + 2 + ... + n, a power as repeated multiplication, the number of bacteria after n doublings, the balance after n years of interest, and Euclid's greatest common divisor (`ggd(a, b)` is `ggd(b, a % b)`, and `a` when `b` is 0). Give the recursive rule in words or as a formula.",
+        "For `write_recursive_list`: Recursion on a list or a string that gets shorter with a slice: the first element and the rest (`lijst[0]` and `lijst[1:]`). The sum or the largest of a list, the number of times a value occurs, a string in reverse, a palindrome test. The base case is the empty list or string, or one element.",
+        "For `predict_number_of_calls`: Ask how many times the function is called for a given argument, the first call included, and how deep the calls go. For a function with one recursive call both are the same number.",
+        "For `reason_recursion_vs_loop`: Put a loop and a recursion for the same sum side by side and let the student say what plays the role of the loop variable, of the stop condition and of the running total. Everything in this subgoal can be written as a loop too; recursion pays off when the problem itself splits into smaller problems, as in the next subgoals.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: a function that calls itself; nothing else in the language. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_recursive_result",
+          "statement": "Je kan voorspellen wat een recursieve functie teruggeeft door de aanroepen stap voor stap te volgen.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_missing_base_case",
+          "statement": "Je kan herkennen wanneer een recursieve functie haar basisgeval nooit bereikt, en voorspellen dat dat een RecursionError geeft.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_recursive_number",
+          "statement": "Je kan een recursieve functie op een getal schrijven, met een basisgeval en een stap naar een kleiner getal.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_recursive_list",
+          "statement": "Je kan een recursieve functie op een lijst of string schrijven, die het eerste element verwerkt en zichzelf aanroept op de rest.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_number_of_calls",
+          "statement": "Je kan voorspellen hoeveel keer een recursieve functie aangeroepen wordt en hoe diep de aanroepen gaan.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_recursion_vs_loop",
+          "statement": "Je kan uitleggen hoe een recursie en een lus hetzelfde berekenen, en wat in de recursie de rol van de stopvoorwaarde speelt.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "vertakkende-recursie",
+      "type": "goal",
+      "parentId": "algoritmische-technieken",
+      "title": "Recursie die vertakt",
+      "description": "Je kan een functie schrijven die zichzelf meer dan één keer aanroept, de boom van aanroepen voorspellen en tellen, de torens van Hanoi oplossen, een fractaal tekenen met turtle, en uitleggen waarom het aantal aanroepen zo snel groeit.",
+      "order": 2000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "When a function calls itself twice, the calls form a tree instead of a chain. That is where recursion does what a simple loop cannot: the towers of Hanoi, a fractal, all routes through a grid. It is also where it gets slow: the tree doubles at every level.",
+        "For `predict_call_tree`: Use the Fibonacci function (`fib(n) = fib(n - 1) + fib(n - 2)`, with `fib(0) = 0` and `fib(1) = 1`) or a function of the same shape, with n at most 5. Ask how many calls are made in total, or how often one particular call such as `fib(2)` occurs. `fib(5)` makes 15 calls, and `fib(2)` is calculated 3 times.",
+        "For `write_branching_recursion`: A function with two recursive calls and one or two base cases: Fibonacci (pairs of rabbits), the number of ways to climb n steps with 1 or 2 at a time, a number in Pascal's triangle (the sum of the two above it), the number of routes through a grid when you only go right or down.",
+        "For `write_hanoi`: Move n discs from one peg to another with a third as help: move n - 1 discs to the helper, the largest disc to the goal, and the n - 1 discs on top of it. Give this rule in the question. The function returns the number of moves, or a list of moves as tuples `(van, naar)`; it does not print. n discs take 2 to the power n, minus 1, moves.",
+        "For `write_recursive_drawing`: A fractal with turtle: a tree (a trunk, then two smaller trees at an angle, and back to where it started) or the Koch curve (a line is four shorter Koch curves). The function takes the length and the depth, and draws a plain line at depth 0. The turtle must end where it began, or the next branch starts in the wrong place: that is the usual bug. Ask for the function, or for how many line pieces a given depth draws.",
+        "For `reason_exponential_calls`: Let the student explain why `fib(30)` takes more than a million calls while its answer needs only 30 additions: every call makes two more, and the same small problems are solved again and again. The count grows like a geometric sequence, not like n. This sets up the subgoal on remembering results; do not ask for that fix here.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words. A turtle drawing never goes deeper than 4 levels in a question.",
+        "Python: goals 1 to 11. New in this subgoal: nothing in the language. Turtle uses the commands of the earlier goals (`forward`, `backward`, `left`, `right`, `penup`, `pendown`, `pencolor`, `turtle.done()`). Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_call_tree",
+          "statement": "Je kan voor een functie met twee recursieve aanroepen de boom van aanroepen voorspellen en tellen hoeveel aanroepen er zijn.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_branching_recursion",
+          "statement": "Je kan een functie schrijven die zichzelf twee keer aanroept, zoals voor Fibonacci of het aantal routes door een rooster.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_hanoi",
+          "statement": "Je kan de torens van Hanoi recursief oplossen en het aantal zetten of de lijst van zetten teruggeven.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_recursive_drawing",
+          "statement": "Je kan met turtle een fractaal tekenen met een recursieve functie die een lengte en een diepte krijgt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_exponential_calls",
+          "statement": "Je kan uitleggen waarom het aantal aanroepen van een vertakkende recursie zo snel groeit.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "verdeel-en-heers",
+      "type": "goal",
+      "parentId": "algoritmische-technieken",
+      "title": "Verdeel en heers",
+      "description": "Je kan een probleem oplossen door het in helften te verdelen: binair zoeken in een gesorteerde lijst, twee gesorteerde lijsten samenvoegen en daarmee merge sort schrijven, de stappen van een algoritme tellen en tekenen, en uitleggen waarom halveren zoveel sneller is.",
+      "order": 3000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Divide and conquer (verdeel en heers) has three steps: divide the problem into smaller parts, solve each part (with the same method, so recursively), and combine the answers. The student has met the idea already: bisection in the goal on solving equations halves an interval at every step. Name the maths: how often you can halve n until 1 is left is the logarithm with base 2 of n.",
+        "For `predict_binary_search_steps`: Give a sorted list of at most 8 numbers and a value to find, and ask which elements are looked at, in order, or how many steps it takes. Fix the convention in the question: the middle is `(links + rechts) // 2`. Also ask the size question: a sorted list of 1000 values needs at most 10 steps, one of a million 20.",
+        "For `write_binary_search`: The function returns the index of the value in a sorted list, or -1. With a loop over two borders `links` and `rechts`, or recursively with the borders as parameters. Probe a border that does not move past the middle (`links = midden` instead of `midden + 1`), which never ends, and the use on a list that is not sorted.",
+        "For `write_merge`: Two sorted lists become one sorted list: compare the two front elements, take the smaller, and when one list is used up add the rest of the other. With two indexes and a `while`, not with `sort` or `sorted`.",
+        "For `write_merge_sort`: A list of 0 or 1 elements is sorted; otherwise sort the left half and the right half (`lijst[:midden]` and `lijst[midden:]`) and merge them. Give the `merge` function, or ask for it first in the same exercise. The function returns a new list. `sort` and `sorted` are not allowed where the exercise is about sorting.",
+        "For `write_plot_step_counts`: A function counts its own steps and returns the count: a linear search and a binary search that return how many elements they looked at, for lists of growing length. The main script collects the counts and draws them against the length with `plt.plot`, two lines with a legend. Ask for the code, or for which line lies above the other and by how much.",
+        "For `reason_divide_and_conquer`: Let the student name the three steps in a given algorithm, or explain why halving wins: looking at every element of a list of a million takes up to a million steps, halving takes 20; sorting by comparing all pairs takes about n² steps, merge sort about n times log n.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: nothing in the language: slices, `//`, `while` and a function that calls itself. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_binary_search_steps",
+          "statement": "Je kan voorspellen welke elementen binair zoeken bekijkt in een gesorteerde lijst, en hoeveel stappen het hoogstens nodig heeft.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_binary_search",
+          "statement": "Je kan binair zoeken schrijven: een functie die in een gesorteerde lijst de index van een waarde teruggeeft.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_merge",
+          "statement": "Je kan twee gesorteerde lijsten samenvoegen tot één gesorteerde lijst.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_merge_sort",
+          "statement": "Je kan merge sort schrijven: de lijst halveren, beide helften recursief sorteren en ze samenvoegen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_step_counts",
+          "statement": "Je kan de stappen van twee algoritmes tellen voor lijsten van groeiende lengte en die tellingen tekenen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_divide_and_conquer",
+          "statement": "Je kan in een algoritme de stappen verdelen, oplossen en samenvoegen aanwijzen, en uitleggen waarom halveren zo weinig stappen vraagt.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "memoization",
+      "type": "goal",
+      "parentId": "algoritmische-technieken",
+      "title": "Onthouden wat je al berekende",
+      "description": "Je kan een trage vertakkende recursie snel maken door elk deelresultaat één keer te berekenen en in een dictionary te bewaren, voorspellen hoeveel werk dat bespaart, en uitleggen wanneer onthouden helpt en wanneer niet.",
+      "order": 4000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Memoization: before calculating, look whether the answer is already in a dictionary; after calculating, store it there. The function stays the recursive one of the subgoal on branching recursion, with three lines added. This is the first half of dynamic programming: it works when the same subproblems come back (overlapping subproblems).",
+        "For `predict_overlapping_subproblems`: Give a branching recursion and a small argument and ask which calls occur more than once, and how often. In `fib(5)` the call `fib(3)` occurs 2 times and `fib(2)` 3 times; in merge sort or the factorial no call comes back.",
+        "For `write_memo_dictionary`: The dictionary is a parameter that every call passes on: `fib(n, memo)` starts with `if n in memo: return memo[n]`, and stores `memo[n] = resultaat` before it returns. The main script calls `fib(40, {})`. No `global` and no default value for the dictionary. Probe a function that stores but never looks, and one that forgets to pass `memo` on.",
+        "For `predict_memo_calls`: With the dictionary, every value is calculated once: `fib(n)` fills n + 1 entries, where the plain version makes more than a million calls for n = 30. Ask how many entries the dictionary holds afterwards, or which calls are answered from it.",
+        "For `write_memo_two_parameters`: When the subproblem has two numbers, the key is a tuple: `memo[(rij, kolom)]` for the number of routes through a grid, `memo[(n, k)]` for a number in Pascal's triangle. A tuple can be a key of a dictionary; a list cannot.",
+        "For `reason_when_memo_helps`: Let the student decide for a given recursive function whether a dictionary would help, and why: it helps when the tree of calls holds the same call many times (Fibonacci, routes in a grid), and does nothing when every call is different (the factorial, binary search, merge sort). The price is memory: one entry per subproblem.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: a tuple as the key of a dictionary. A dictionary passed to a function is changed by it, as a list is. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_overlapping_subproblems",
+          "statement": "Je kan voor een vertakkende recursie voorspellen welke aanroepen meer dan één keer voorkomen.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_memo_dictionary",
+          "statement": "Je kan een recursieve functie een dictionary meegeven waarin ze elk resultaat bewaart en opzoekt voor ze rekent.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_memo_calls",
+          "statement": "Je kan voorspellen hoeveel resultaten een functie met geheugen berekent, tegenover het aantal aanroepen zonder.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_memo_two_parameters",
+          "statement": "Je kan resultaten onthouden voor een deelprobleem met twee getallen, met een tuple als sleutel.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_when_memo_helps",
+          "statement": "Je kan uitleggen wanneer onthouden een recursie sneller maakt en wanneer het niets oplevert.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "dynamisch-programmeren",
+      "type": "goal",
+      "parentId": "algoritmische-technieken",
+      "title": "Dynamisch programmeren met een tabel",
+      "description": "Je kan een probleem oplossen door een tabel van klein naar groot te vullen: het deelprobleem, de regel en het begin van de tabel benoemen, een tabel in één en in twee dimensies opbouwen, de beste keuze per deelprobleem bijhouden, en met een tegenvoorbeeld tonen waarom de gretige keuze kan falen.",
+      "order": 5000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Dynamic programming turns the recursion around: instead of starting at the big problem and remembering on the way down, fill a table from the smallest subproblem up, with a loop. Every cell uses cells that are filled already. The thinking is the same as for a recursive sequence in maths: what is a subproblem, which rule builds it from smaller ones, and where does the table start.",
+        "For `predict_table_fill`: Give the rule and the start of a table and ask for the next cells, or for the whole table of a small case: the number of ways to climb 5 steps with 1 or 2 at a time is 1, 1, 2, 3, 5, 8; the fewest coins for the amounts 0 to 6 with coins of 1, 3 and 4 is 0, 1, 2, 1, 1, 2, 2.",
+        "For `write_table_1d`: A list as a table, filled with a loop from small to large: Fibonacci without recursion, the number of ways to climb a staircase, the number of ways to pay an amount. `tabel[i]` is built from `tabel[i - 1]` and `tabel[i - 2]`; the first cells are set by hand.",
+        "For `write_best_choice_table`: A table that keeps the best value per subproblem: the fewest coins for every amount up to the target (try every coin and keep the smallest result), or the best revenue for a rod of every length when each piece length has a price. Give the rule in words. Start a minimum with a number that is surely too large, not with 0.",
+        "For `write_table_2d`: A table of lists in a list, filled row by row: the number of routes to every cell of a grid (the cell above plus the cell to the left; the first row and column are 1), or the knapsack: the best value with the first i objects and a budget or weight of at most w. Give the rule in the question; for the knapsack also give the table's meaning. Build the table with a loop that appends rows, not with `[[0] * n] * m`, which makes every row the same list.",
+        "For `reason_greedy_fails`: The greedy choice takes what looks best now. With coins of 1, 3 and 4 it pays 6 as 4 + 1 + 1, three coins, where 3 + 3 is two. Let the student find or explain such a counterexample, and say what the table does differently: it compares all choices for every amount. With euro coins greedy happens to work; say so when the question uses them.",
+        "For `decompose_dp_problem`: For a described problem, let the student name the three things before any code: what a cell of the table means, the rule that fills it from earlier cells, and the cells that are known at the start. Ask for this in words; the code is another objective.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: nothing in the language: a list or a list of lists as a table, `min` and `max`, loops. The rasters of the lists goal are the two-dimensional tables here. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_table_fill",
+          "statement": "Je kan voor een gegeven regel voorspellen hoe een tabel van klein naar groot gevuld wordt.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_table_1d",
+          "statement": "Je kan een probleem oplossen door een lijst als tabel te vullen met een lus, waarbij elke cel eerdere cellen gebruikt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_best_choice_table",
+          "statement": "Je kan een tabel opbouwen die per deelprobleem de beste waarde bijhoudt, zoals het kleinste aantal munten voor elk bedrag.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_table_2d",
+          "statement": "Je kan een tabel in twee dimensies vullen, zoals het aantal routes naar elke cel van een rooster of de knapzak.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_greedy_fails",
+          "statement": "Je kan met een tegenvoorbeeld uitleggen waarom altijd de beste keuze van het moment nemen niet altijd de beste oplossing geeft.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "decompose_dp_problem",
+          "statement": "Je kan voor een beschreven probleem zeggen wat een cel van de tabel betekent, met welke regel je ze vult en waar de tabel begint.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

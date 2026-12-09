@@ -2271,6 +2271,228 @@
           "en": "You can explain for a research question which conclusion the data do and do not support."
         }
       ]
+    },
+    {
+      "id": "algoritmische-technieken",
+      "parentId": null,
+      "nl": {
+        "title": "Recursie, verdeel en heers en dynamisch programmeren",
+        "description": "Je kan een probleem oplossen door het terug te brengen tot kleinere versies van zichzelf: een recursieve functie schrijven en haar aanroepen volgen, zien waarom vertakkende recursie traag wordt, een probleem in helften verdelen zoals bij binair zoeken en merge sort, deelresultaten onthouden in een dictionary, en een oplossing van klein naar groot opbouwen in een tabel."
+      },
+      "en": {
+        "title": "Recursion, divide and conquer and dynamic programming",
+        "description": "You can solve a problem by reducing it to smaller versions of itself: write a recursive function and follow its calls, see why branching recursion gets slow, divide a problem into halves as in binary search and merge sort, remember partial results in a dictionary, and build a solution from small to large in a table."
+      }
+    },
+    {
+      "id": "recursie",
+      "parentId": "algoritmische-technieken",
+      "nl": {
+        "title": "Een functie die zichzelf aanroept",
+        "description": "Je kan een recursieve functie lezen en schrijven: het basisgeval en de recursieve stap aanwijzen, de aanroepen volgen tot het resultaat, voorspellen wat er zonder bereikbaar basisgeval gebeurt, en een lus en een recursie naast elkaar leggen."
+      },
+      "en": {
+        "title": "A function that calls itself",
+        "description": "You can read and write a recursive function: point out the base case and the recursive step, follow the calls to the result, predict what happens without a reachable base case, and put a loop and a recursion side by side."
+      },
+      "objectives": [
+        {
+          "id": "predict_recursive_result",
+          "nl": "Je kan voorspellen wat een recursieve functie teruggeeft door de aanroepen stap voor stap te volgen.",
+          "en": "You can predict what a recursive function returns by following the calls step by step."
+        },
+        {
+          "id": "predict_missing_base_case",
+          "nl": "Je kan herkennen wanneer een recursieve functie haar basisgeval nooit bereikt, en voorspellen dat dat een RecursionError geeft.",
+          "en": "You can recognize when a recursive function never reaches its base case, and predict that this gives a RecursionError."
+        },
+        {
+          "id": "write_recursive_number",
+          "nl": "Je kan een recursieve functie op een getal schrijven, met een basisgeval en een stap naar een kleiner getal.",
+          "en": "You can write a recursive function on a number, with a base case and a step to a smaller number."
+        },
+        {
+          "id": "write_recursive_list",
+          "nl": "Je kan een recursieve functie op een lijst of string schrijven, die het eerste element verwerkt en zichzelf aanroept op de rest.",
+          "en": "You can write a recursive function on a list or string, which handles the first element and calls itself on the rest."
+        },
+        {
+          "id": "predict_number_of_calls",
+          "nl": "Je kan voorspellen hoeveel keer een recursieve functie aangeroepen wordt en hoe diep de aanroepen gaan.",
+          "en": "You can predict how many times a recursive function is called and how deep the calls go."
+        },
+        {
+          "id": "reason_recursion_vs_loop",
+          "nl": "Je kan uitleggen hoe een recursie en een lus hetzelfde berekenen, en wat in de recursie de rol van de stopvoorwaarde speelt.",
+          "en": "You can explain how a recursion and a loop calculate the same thing, and what plays the role of the stop condition in the recursion."
+        }
+      ]
+    },
+    {
+      "id": "vertakkende-recursie",
+      "parentId": "algoritmische-technieken",
+      "nl": {
+        "title": "Recursie die vertakt",
+        "description": "Je kan een functie schrijven die zichzelf meer dan één keer aanroept, de boom van aanroepen voorspellen en tellen, de torens van Hanoi oplossen, een fractaal tekenen met turtle, en uitleggen waarom het aantal aanroepen zo snel groeit."
+      },
+      "en": {
+        "title": "Recursion that branches",
+        "description": "You can write a function that calls itself more than once, predict and count the tree of calls, solve the towers of Hanoi, draw a fractal with turtle, and explain why the number of calls grows so fast."
+      },
+      "objectives": [
+        {
+          "id": "predict_call_tree",
+          "nl": "Je kan voor een functie met twee recursieve aanroepen de boom van aanroepen voorspellen en tellen hoeveel aanroepen er zijn.",
+          "en": "You can predict the tree of calls for a function with two recursive calls and count how many calls there are."
+        },
+        {
+          "id": "write_branching_recursion",
+          "nl": "Je kan een functie schrijven die zichzelf twee keer aanroept, zoals voor Fibonacci of het aantal routes door een rooster.",
+          "en": "You can write a function that calls itself twice, such as for Fibonacci or the number of routes through a grid."
+        },
+        {
+          "id": "write_hanoi",
+          "nl": "Je kan de torens van Hanoi recursief oplossen en het aantal zetten of de lijst van zetten teruggeven.",
+          "en": "You can solve the towers of Hanoi recursively and return the number of moves or the list of moves."
+        },
+        {
+          "id": "write_recursive_drawing",
+          "nl": "Je kan met turtle een fractaal tekenen met een recursieve functie die een lengte en een diepte krijgt.",
+          "en": "You can draw a fractal with turtle with a recursive function that takes a length and a depth."
+        },
+        {
+          "id": "reason_exponential_calls",
+          "nl": "Je kan uitleggen waarom het aantal aanroepen van een vertakkende recursie zo snel groeit.",
+          "en": "You can explain why the number of calls of a branching recursion grows so fast."
+        }
+      ]
+    },
+    {
+      "id": "verdeel-en-heers",
+      "parentId": "algoritmische-technieken",
+      "nl": {
+        "title": "Verdeel en heers",
+        "description": "Je kan een probleem oplossen door het in helften te verdelen: binair zoeken in een gesorteerde lijst, twee gesorteerde lijsten samenvoegen en daarmee merge sort schrijven, de stappen van een algoritme tellen en tekenen, en uitleggen waarom halveren zoveel sneller is."
+      },
+      "en": {
+        "title": "Divide and conquer",
+        "description": "You can solve a problem by dividing it into halves: binary search in a sorted list, merging two sorted lists and writing merge sort with that, counting and drawing the steps of an algorithm, and explaining why halving is so much faster."
+      },
+      "objectives": [
+        {
+          "id": "predict_binary_search_steps",
+          "nl": "Je kan voorspellen welke elementen binair zoeken bekijkt in een gesorteerde lijst, en hoeveel stappen het hoogstens nodig heeft.",
+          "en": "You can predict which elements binary search looks at in a sorted list, and how many steps it needs at most."
+        },
+        {
+          "id": "write_binary_search",
+          "nl": "Je kan binair zoeken schrijven: een functie die in een gesorteerde lijst de index van een waarde teruggeeft.",
+          "en": "You can write binary search: a function that returns the index of a value in a sorted list."
+        },
+        {
+          "id": "write_merge",
+          "nl": "Je kan twee gesorteerde lijsten samenvoegen tot één gesorteerde lijst.",
+          "en": "You can merge two sorted lists into one sorted list."
+        },
+        {
+          "id": "write_merge_sort",
+          "nl": "Je kan merge sort schrijven: de lijst halveren, beide helften recursief sorteren en ze samenvoegen.",
+          "en": "You can write merge sort: halve the list, sort both halves recursively and merge them."
+        },
+        {
+          "id": "write_plot_step_counts",
+          "nl": "Je kan de stappen van twee algoritmes tellen voor lijsten van groeiende lengte en die tellingen tekenen.",
+          "en": "You can count the steps of two algorithms for lists of growing length and draw those counts."
+        },
+        {
+          "id": "reason_divide_and_conquer",
+          "nl": "Je kan in een algoritme de stappen verdelen, oplossen en samenvoegen aanwijzen, en uitleggen waarom halveren zo weinig stappen vraagt.",
+          "en": "You can point out the steps divide, solve and combine in an algorithm, and explain why halving takes so few steps."
+        }
+      ]
+    },
+    {
+      "id": "memoization",
+      "parentId": "algoritmische-technieken",
+      "nl": {
+        "title": "Onthouden wat je al berekende",
+        "description": "Je kan een trage vertakkende recursie snel maken door elk deelresultaat één keer te berekenen en in een dictionary te bewaren, voorspellen hoeveel werk dat bespaart, en uitleggen wanneer onthouden helpt en wanneer niet."
+      },
+      "en": {
+        "title": "Remembering what you already calculated",
+        "description": "You can make a slow branching recursion fast by calculating every partial result once and storing it in a dictionary, predict how much work that saves, and explain when remembering helps and when it does not."
+      },
+      "objectives": [
+        {
+          "id": "predict_overlapping_subproblems",
+          "nl": "Je kan voor een vertakkende recursie voorspellen welke aanroepen meer dan één keer voorkomen.",
+          "en": "You can predict for a branching recursion which calls occur more than once."
+        },
+        {
+          "id": "write_memo_dictionary",
+          "nl": "Je kan een recursieve functie een dictionary meegeven waarin ze elk resultaat bewaart en opzoekt voor ze rekent.",
+          "en": "You can give a recursive function a dictionary in which it stores every result and looks it up before it calculates."
+        },
+        {
+          "id": "predict_memo_calls",
+          "nl": "Je kan voorspellen hoeveel resultaten een functie met geheugen berekent, tegenover het aantal aanroepen zonder.",
+          "en": "You can predict how many results a function with a memory calculates, against the number of calls without one."
+        },
+        {
+          "id": "write_memo_two_parameters",
+          "nl": "Je kan resultaten onthouden voor een deelprobleem met twee getallen, met een tuple als sleutel.",
+          "en": "You can remember results for a subproblem with two numbers, with a tuple as the key."
+        },
+        {
+          "id": "reason_when_memo_helps",
+          "nl": "Je kan uitleggen wanneer onthouden een recursie sneller maakt en wanneer het niets oplevert.",
+          "en": "You can explain when remembering makes a recursion faster and when it gains nothing."
+        }
+      ]
+    },
+    {
+      "id": "dynamisch-programmeren",
+      "parentId": "algoritmische-technieken",
+      "nl": {
+        "title": "Dynamisch programmeren met een tabel",
+        "description": "Je kan een probleem oplossen door een tabel van klein naar groot te vullen: het deelprobleem, de regel en het begin van de tabel benoemen, een tabel in één en in twee dimensies opbouwen, de beste keuze per deelprobleem bijhouden, en met een tegenvoorbeeld tonen waarom de gretige keuze kan falen."
+      },
+      "en": {
+        "title": "Dynamic programming with a table",
+        "description": "You can solve a problem by filling a table from small to large: name the subproblem, the rule and the start of the table, build a table in one and in two dimensions, keep the best choice per subproblem, and show with a counterexample why the greedy choice can fail."
+      },
+      "objectives": [
+        {
+          "id": "predict_table_fill",
+          "nl": "Je kan voor een gegeven regel voorspellen hoe een tabel van klein naar groot gevuld wordt.",
+          "en": "You can predict for a given rule how a table is filled from small to large."
+        },
+        {
+          "id": "write_table_1d",
+          "nl": "Je kan een probleem oplossen door een lijst als tabel te vullen met een lus, waarbij elke cel eerdere cellen gebruikt.",
+          "en": "You can solve a problem by filling a list as a table with a loop, in which every cell uses earlier cells."
+        },
+        {
+          "id": "write_best_choice_table",
+          "nl": "Je kan een tabel opbouwen die per deelprobleem de beste waarde bijhoudt, zoals het kleinste aantal munten voor elk bedrag.",
+          "en": "You can build a table that keeps the best value per subproblem, such as the fewest coins for every amount."
+        },
+        {
+          "id": "write_table_2d",
+          "nl": "Je kan een tabel in twee dimensies vullen, zoals het aantal routes naar elke cel van een rooster of de knapzak.",
+          "en": "You can fill a table in two dimensions, such as the number of routes to every cell of a grid or the knapsack."
+        },
+        {
+          "id": "reason_greedy_fails",
+          "nl": "Je kan met een tegenvoorbeeld uitleggen waarom altijd de beste keuze van het moment nemen niet altijd de beste oplossing geeft.",
+          "en": "You can explain with a counterexample why always taking the best choice of the moment does not always give the best solution."
+        },
+        {
+          "id": "decompose_dp_problem",
+          "nl": "Je kan voor een beschreven probleem zeggen wat een cel van de tabel betekent, met welke regel je ze vult en waar de tabel begint.",
+          "en": "You can say for a described problem what a cell of the table means, with which rule you fill it and where the table starts."
+        }
+      ]
     }
   ]
 }

@@ -161,3 +161,18 @@ Je kan met echte meetreeksen een vraag beantwoorden: een CSV-bestand inlezen en 
   - LOs: `predict_line_value`, `write_trendline`, `write_plot_trendline`, `reason_slope_meaning`, `reason_extrapolation`
 - **Sneller met pandas: van vraag tot conclusie** (`pandas`)
   - LOs: `write_read_csv_pandas`, `predict_dataframe_ops`, `write_filter_and_summarise`, `write_rolling_mean`, `write_polyfit_trend`, `reason_conclusion`
+
+### 12. Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`)
+
+Je kan een probleem oplossen door het terug te brengen tot kleinere versies van zichzelf: een recursieve functie schrijven en haar aanroepen volgen, zien waarom vertakkende recursie traag wordt, een probleem in helften verdelen zoals bij binair zoeken en merge sort, deelresultaten onthouden in een dictionary, en een oplossing van klein naar groot opbouwen in een tabel.
+
+- **Een functie die zichzelf aanroept** (`recursie`)
+  - LOs: `predict_recursive_result`, `predict_missing_base_case`, `write_recursive_number`, `write_recursive_list`, `predict_number_of_calls`, `reason_recursion_vs_loop`
+- **Recursie die vertakt** (`vertakkende-recursie`)
+  - LOs: `predict_call_tree`, `write_branching_recursion`, `write_hanoi`, `write_recursive_drawing`, `reason_exponential_calls`
+- **Verdeel en heers** (`verdeel-en-heers`)
+  - LOs: `predict_binary_search_steps`, `write_binary_search`, `write_merge`, `write_merge_sort`, `write_plot_step_counts`, `reason_divide_and_conquer`
+- **Onthouden wat je al berekende** (`memoization`)
+  - LOs: `predict_overlapping_subproblems`, `write_memo_dictionary`, `predict_memo_calls`, `write_memo_two_parameters`, `reason_when_memo_helps`
+- **Dynamisch programmeren met een tabel** (`dynamisch-programmeren`)
+  - LOs: `predict_table_fill`, `write_table_1d`, `write_best_choice_table`, `write_table_2d`, `reason_greedy_fails`, `decompose_dp_problem`
