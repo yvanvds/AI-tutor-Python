@@ -38,7 +38,7 @@ Drie keuzes lopen door alle doelen:
 | 10 | Dictionaries en gestructureerde data (`dictionaries`) | live sinds 8 december 2026 |
 | 11 | Echte data onderzoeken (`echte-data`) | live sinds 9 december 2026 |
 | 12 | Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`) | live sinds 9 december 2026 |
-| 13 | Tekst, sets en bestanden (`tekst-en-bestanden`) | doelbestand en lessen geschreven, nog niet live (#379) |
+| 13 | Tekst, sets en bestanden (`tekst-en-bestanden`) | live sinds 9 december 2026 |
 
 ### 5. Functies
 

@@ -111,6 +111,10 @@ class Uses(unittest.TestCase):
     def test_own_functions_output_and_errors_are_not_uses(self):
         self.assertEqual(self.uses("def max(a):\n    return a\nmax(3)", "5\nTraceback (most recent call last):"), set())
 
+    def test_a_file_name_in_the_text_is_not_code(self):
+        body = '<pre><code>metingen = []</code></pre><p>In <code>metingen.txt</code> en <code>verkoop.csv</code>.</p>'
+        self.assertEqual(reference._snippets(body), ["metingen = []"])
+
     def test_a_module_itself_is_not_an_item(self):
         self.assertEqual(self.uses("import matplotlib.pyplot\nmatplotlib.pyplot.show()"),
                          {"matplotlib.pyplot.show"})
@@ -334,7 +338,7 @@ class Site(unittest.TestCase):
         with redirect_stdout(out), redirect_stderr(err):
             self.assertEqual(curriculum.main(["--check-reference"]), 0)
         self.assertIn("reference complete for 01-eenvoudige-python-scripts", out.getvalue())
-        self.assertIn("note: in no live lesson yet, so without a lesson: str.upper", out.getvalue())
+        self.assertIn("note: in no live lesson yet, so without a lesson: dict.pop", out.getvalue())
         self.assertEqual(err.getvalue(), "")
 
     def test_a_new_live_goal_whose_lesson_uses_something_new(self):

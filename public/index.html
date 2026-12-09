@@ -875,6 +875,46 @@
               </div>
             </details>
           </li>
+          <li>
+            <details class="curriculum-goal">
+              <summary>
+                <span class="curriculum-number">13</span>
+                <span class="curriculum-heading">
+                  <span class="curriculum-title">Tekst, sets en bestanden</span>
+                  <span class="curriculum-count">6 subdoelen</span>
+                </span>
+              </summary>
+              <div class="curriculum-body">
+                <p>Je kan met tekst en bestanden werken zoals een echt programma dat doet: tekst opschonen en splitsen met stringmethodes, uitvoer netjes opmaken met f-strings, dubbels wegwerken met een set en de geschikte datastructuur kiezen, een tekstbestand regel per regel lezen, resultaten wegschrijven naar een tekst- of CSV-bestand, en fouten opvangen met try en except.</p>
+                <dl class="curriculum-subgoals">
+                  <div id="subgoal-stringmethodes">
+                    <dt>Tekst verwerken met stringmethodes</dt>
+                    <dd>Je kan tekst opschonen, doorzoeken en splitsen met de methodes van een string: voorspellen wat een methode teruggeeft, slordige invoer gelijk maken, een regel in stukken splitsen en weer samenvoegen, en uitleggen waarom een methode de string zelf niet verandert.</dd>
+                  </div>
+                  <div id="subgoal-f-strings">
+                    <dt>Uitvoer opmaken met f-strings</dt>
+                    <dd>Je kan waarden netjes in een tekst zetten met een f-string: variabelen en berekeningen invoegen, een getal afronden op een vast aantal decimalen, kolommen uitlijnen op een vaste breedte, en zo een leesbare tabel afdrukken.</dd>
+                  </div>
+                  <div id="subgoal-sets">
+                    <dt>Sets en de geschikte datastructuur</dt>
+                    <dd>Je kan een set gebruiken voor unieke waarden: dubbels wegwerken, snel nagaan of een waarde voorkomt, twee verzamelingen vergelijken met doorsnede, unie en verschil, en voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set.</dd>
+                  </div>
+                  <div id="subgoal-tekstbestanden">
+                    <dt>Tekstbestanden lezen en schrijven</dt>
+                    <dd>Je kan een tekstbestand regel per regel lezen en verwerken, en zelf een tekstbestand schrijven: de regels opschonen en omzetten, resultaten wegschrijven met een regeleinde, en voorspellen wat schrijven en toevoegen met een bestaand bestand doen.</dd>
+                  </div>
+                  <div id="subgoal-csv-schrijven">
+                    <dt>Exporteren naar een CSV-bestand</dt>
+                    <dd>Je kan gegevens exporteren naar een CSV-bestand dat een rekenblad kan openen: een kopregel en rijen wegschrijven, gegevens uit een bestand lezen, er iets mee berekenen en het resultaat in een nieuw bestand bewaren.</dd>
+                  </div>
+                  <div id="subgoal-fouten-opvangen">
+                    <dt>Fouten opvangen met try en except</dt>
+                    <dd>Je kan een programma laten verder werken wanneer er iets misloopt: voorspellen welke fout een regel geeft, die fout opvangen met try en except, ongeldige gegevens overslaan en tellen, en uitleggen welke fouten je opvangt en welke niet.</dd>
+                  </div>
+                </dl>
+              </div>
+            </details>
+          </li>
         </ol>
         <!-- curriculum:end -->
       </div>
@@ -1015,11 +1055,19 @@
                   </dd>
                 </div>
                 <div>
-                  <dt><code>open(name)</code></dt>
+                  <dt><code>open(name, mode)</code></dt>
                   <dd>
-                    <p>Opent een bestand om het te lezen. Gebruik het met <code>with</code>, dan wordt het bestand vanzelf weer gesloten.</p>
+                    <p>Opent een bestand. Zonder <code>mode</code> om het te lezen; met <code>"w"</code> om te schrijven (het bestand wordt nieuw gemaakt, wat erin stond is weg) en met <code>"a"</code> om achteraan toe te voegen. Gebruik het met <code>with</code>, dan wordt het bestand vanzelf weer gesloten.</p>
                     <div class="code"><pre><code>import json&#10;with open("bevingen.json") as bestand:&#10;    data = json.load(bestand)</code></pre></div>
                     <p class="reference-lesson">Les: <a href="#subgoal-json">JSON: data uit een bestand en van het web</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>set(values)</code></dt>
+                  <dd>
+                    <p>Maakt een set: een verzameling waarin elke waarde één keer voorkomt, zonder volgorde. <code>set()</code> zonder argument is een lege set. Met <code>&amp;</code>, <code>|</code> en <code>-</code> neem je de doorsnede, de unie en het verschil van twee sets.</p>
+                    <div class="code"><pre><code>steden = ["Gent", "Brugge", "Gent"]&#10;uniek = set(steden)&#10;print(len(uniek))     # 2&#10;print(sorted(uniek))  # ['Brugge', 'Gent']</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-sets">Sets en de geschikte datastructuur</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1034,6 +1082,7 @@
                   <dd>
                     <p>Geeft de tekst terug in hoofdletters.</p>
                     <div class="code"><pre><code>print("abc".upper())  # ABC</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1041,6 +1090,7 @@
                   <dd>
                     <p>Geeft de tekst terug in kleine letters.</p>
                     <div class="code"><pre><code>print("AbC".lower())  # abc</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1048,6 +1098,7 @@
                   <dd>
                     <p>Geeft de tekst terug zonder de spaties en nieuwe regels vooraan en achteraan.</p>
                     <div class="code"><pre><code>print("  42  ".strip() + "!")  # 42!</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1055,6 +1106,7 @@
                   <dd>
                     <p>Knipt de tekst in stukken bij elke <code>sep</code> en geeft de stukken terug in een lijst. Zonder <code>sep</code> knipt hij bij de spaties.</p>
                     <div class="code"><pre><code>print("3,1,4".split(","))  # ['3', '1', '4']</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1062,6 +1114,7 @@
                   <dd>
                     <p>Geeft de tekst terug met elke <code>old</code> vervangen door <code>new</code>.</p>
                     <div class="code"><pre><code>print("3,14".replace(",", "."))  # 3.14</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1069,6 +1122,7 @@
                   <dd>
                     <p>Plakt de strings van een lijst aan elkaar, met deze tekst ertussen.</p>
                     <div class="code"><pre><code>print("-".join(["a", "b", "c"]))  # a-b-c</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1076,6 +1130,7 @@
                   <dd>
                     <p>Telt hoe vaak <code>sub</code> in de tekst voorkomt.</p>
                     <div class="code"><pre><code>print("abracadabra".count("a"))  # 5</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1083,6 +1138,7 @@
                   <dd>
                     <p>De index waar <code>sub</code> voor het eerst voorkomt, of -1 als <code>sub</code> er niet in staat.</p>
                     <div class="code"><pre><code>print("Python".find("t"))  # 2&#10;print("Python".find("z"))  # -1</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1090,6 +1146,7 @@
                   <dd>
                     <p><code>True</code> als de tekst met <code>prefix</code> begint, anders <code>False</code>.</p>
                     <div class="code"><pre><code>print("x = 3".startswith("x"))  # True</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1097,6 +1154,7 @@
                   <dd>
                     <p><code>True</code> als de tekst op <code>suffix</code> eindigt, anders <code>False</code>.</p>
                     <div class="code"><pre><code>print("plot.py".endswith(".py"))  # True</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1104,6 +1162,7 @@
                   <dd>
                     <p><code>True</code> als de tekst niet leeg is en alleen uit cijfers bestaat.</p>
                     <div class="code"><pre><code>print("42".isdigit())   # True&#10;print("4.2".isdigit())  # False</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-stringmethodes">Tekst verwerken met stringmethodes</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1197,6 +1256,21 @@
                   <dd>
                     <p>Haalt <code>key</code> uit het woordenboek en geeft zijn waarde terug.</p>
                     <div class="code"><pre><code>d = {"a": 1, "b": 2}&#10;print(d.pop("a"))  # 1&#10;print(d)  # {'b': 2}</code></pre></div>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">Sets (set)</span></summary>
+            <div class="reference-body">
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.add(value)</code></dt>
+                  <dd>
+                    <p>Voegt een waarde toe aan de set. Zit ze er al in, dan verandert er niets.</p>
+                    <div class="code"><pre><code>gezien = set()&#10;gezien.add("Gent")&#10;gezien.add("Gent")&#10;print(gezien)  # {'Gent'}</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-sets">Sets en de geschikte datastructuur</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1589,6 +1663,53 @@
                     <p>Leest een geopend CSV-bestand rij per rij: elke rij wordt een woordenboek met de kolomnamen als sleutels. Elke waarde is een tekst.</p>
                     <div class="code"><pre><code>with open("co2.csv") as bestand:&#10;    rijen = list(csv.DictReader(bestand))&#10;print(rijen[0])  # {'jaar': '1959', 'ppm': '315.98'}</code></pre></div>
                     <p class="reference-lesson">Les: <a href="#subgoal-csv-inlezen">Een CSV-bestand inlezen en controleren</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>csv.writer(file)</code></dt>
+                  <dd>
+                    <p>Maakt een schrijver voor een CSV-bestand dat geopend is met <code>"w"</code> en <code>newline=""</code>. Met <code>writerow</code> schrijf je er rij per rij naartoe.</p>
+                    <div class="code"><pre><code>with open("massa.csv", "w", newline="") as bestand:&#10;    schrijver = csv.writer(bestand)&#10;    schrijver.writerow(["symbool", "massa"])&#10;    schrijver.writerow(["H", 1.008])&#10;with open("massa.csv") as bestand:&#10;    print(bestand.read())  # symbool,massa H,1.008</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-csv-schrijven">Exporteren naar een CSV-bestand</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">Een CSV-schrijver (csv.writer)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import csv</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.writerow(values)</code></dt>
+                  <dd>
+                    <p>Schrijft één rij: de waarden van de lijst met komma's ertussen en een regeleinde erachter. Een waarde met een komma erin krijgt aanhalingstekens.</p>
+                    <div class="code"><pre><code>with open("test.csv", "w", newline="") as bestand:&#10;    schrijver = csv.writer(bestand)&#10;    schrijver.writerow(["gom, wit", 0.6])&#10;with open("test.csv") as bestand:&#10;    print(bestand.read())  # "gom, wit",0.6</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-csv-schrijven">Exporteren naar een CSV-bestand</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">Een geopend bestand</span></summary>
+            <div class="reference-body">
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.read()</code></dt>
+                  <dd>
+                    <p>Geeft de hele inhoud van het bestand als één tekst, met de regeleinden erin.</p>
+                    <div class="code"><pre><code>with open("elementen.txt") as bestand:&#10;    tekst = bestand.read()&#10;print(tekst[:17])  # H;waterstof;1.008</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-tekstbestanden">Tekstbestanden lezen en schrijven</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.write(text)</code></dt>
+                  <dd>
+                    <p>Schrijft een tekst naar een bestand dat geopend is met <code>"w"</code> of <code>"a"</code>. Er komt geen regeleinde vanzelf bij: schrijf zelf <code>\n</code>.</p>
+                    <div class="code"><pre><code>with open("log.txt", "w") as bestand:&#10;    bestand.write("eerste\n")&#10;    bestand.write("tweede\n")&#10;with open("log.txt") as bestand:&#10;    print(bestand.read())  # eerste tweede</code></pre></div>
+                    <p class="reference-lesson">Les: <a href="#subgoal-tekstbestanden">Tekstbestanden lezen en schrijven</a></p>
                   </dd>
                 </div>
               </dl>

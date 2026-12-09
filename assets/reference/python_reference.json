@@ -133,13 +133,22 @@
           "lesson": "json"
         },
         {
-          "name": "open", "kind": "function", "signature": "open(name)",
+          "name": "open", "kind": "function", "signature": "open(name, mode)",
           "summary": {
-            "nl": "Opent een bestand om het te lezen. Gebruik het met `with`, dan wordt het bestand vanzelf weer gesloten.",
-            "en": "Opens a file to read it. Use it with `with`, then the file is closed again by itself."
+            "nl": "Opent een bestand. Zonder `mode` om het te lezen; met `\"w\"` om te schrijven (het bestand wordt nieuw gemaakt, wat erin stond is weg) en met `\"a\"` om achteraan toe te voegen. Gebruik het met `with`, dan wordt het bestand vanzelf weer gesloten.",
+            "en": "Opens a file. Without `mode` to read it; with `\"w\"` to write (the file is made new, what was in it is gone) and with `\"a\"` to add at the end. Use it with `with`, then the file is closed again by itself."
           },
           "example": "import json\nwith open(\"bevingen.json\") as bestand:\n    data = json.load(bestand)",
           "lesson": "json"
+        },
+        {
+          "name": "set", "kind": "function", "signature": "set(values)", "returns": "set",
+          "summary": {
+            "nl": "Maakt een set: een verzameling waarin elke waarde één keer voorkomt, zonder volgorde. `set()` zonder argument is een lege set. Met `&`, `|` en `-` neem je de doorsnede, de unie en het verschil van twee sets.",
+            "en": "Makes a set: a collection in which every value occurs once, without an order. `set()` without an argument is an empty set. With `&`, `|` and `-` you take the intersection, the union and the difference of two sets."
+          },
+          "example": "steden = [\"Gent\", \"Brugge\", \"Gent\"]\nuniek = set(steden)\nprint(len(uniek))     # 2\nprint(sorted(uniek))  # ['Brugge', 'Gent']",
+          "lesson": "sets"
         }
       ]
     },
@@ -151,12 +160,14 @@
         {
           "name": "upper", "kind": "method", "signature": "upper()", "returns": "str",
           "summary": { "nl": "Geeft de tekst terug in hoofdletters.", "en": "Gives back the text in capital letters." },
-          "example": "print(\"abc\".upper())  # ABC"
+          "example": "print(\"abc\".upper())  # ABC",
+          "lesson": "stringmethodes"
         },
         {
           "name": "lower", "kind": "method", "signature": "lower()", "returns": "str",
           "summary": { "nl": "Geeft de tekst terug in kleine letters.", "en": "Gives back the text in small letters." },
-          "example": "print(\"AbC\".lower())  # abc"
+          "example": "print(\"AbC\".lower())  # abc",
+          "lesson": "stringmethodes"
         },
         {
           "name": "strip", "kind": "method", "signature": "strip()", "returns": "str",
@@ -164,7 +175,8 @@
             "nl": "Geeft de tekst terug zonder de spaties en nieuwe regels vooraan en achteraan.",
             "en": "Gives back the text without the spaces and new lines at the start and the end."
           },
-          "example": "print(\"  42  \".strip() + \"!\")  # 42!"
+          "example": "print(\"  42  \".strip() + \"!\")  # 42!",
+          "lesson": "stringmethodes"
         },
         {
           "name": "split", "kind": "method", "signature": "split(sep)", "returns": "list",
@@ -172,7 +184,8 @@
             "nl": "Knipt de tekst in stukken bij elke `sep` en geeft de stukken terug in een lijst. Zonder `sep` knipt hij bij de spaties.",
             "en": "Cuts the text into pieces at every `sep` and gives the pieces back in a list. Without `sep` it cuts at the spaces."
           },
-          "example": "print(\"3,1,4\".split(\",\"))  # ['3', '1', '4']"
+          "example": "print(\"3,1,4\".split(\",\"))  # ['3', '1', '4']",
+          "lesson": "stringmethodes"
         },
         {
           "name": "replace", "kind": "method", "signature": "replace(old, new)", "returns": "str",
@@ -180,7 +193,8 @@
             "nl": "Geeft de tekst terug met elke `old` vervangen door `new`.",
             "en": "Gives back the text with every `old` replaced by `new`."
           },
-          "example": "print(\"3,14\".replace(\",\", \".\"))  # 3.14"
+          "example": "print(\"3,14\".replace(\",\", \".\"))  # 3.14",
+          "lesson": "stringmethodes"
         },
         {
           "name": "join", "kind": "method", "signature": "join(values)", "returns": "str",
@@ -188,12 +202,14 @@
             "nl": "Plakt de strings van een lijst aan elkaar, met deze tekst ertussen.",
             "en": "Glues the strings of a list together, with this text between them."
           },
-          "example": "print(\"-\".join([\"a\", \"b\", \"c\"]))  # a-b-c"
+          "example": "print(\"-\".join([\"a\", \"b\", \"c\"]))  # a-b-c",
+          "lesson": "stringmethodes"
         },
         {
           "name": "count", "kind": "method", "signature": "count(sub)", "returns": "int",
           "summary": { "nl": "Telt hoe vaak `sub` in de tekst voorkomt.", "en": "Counts how often `sub` occurs in the text." },
-          "example": "print(\"abracadabra\".count(\"a\"))  # 5"
+          "example": "print(\"abracadabra\".count(\"a\"))  # 5",
+          "lesson": "stringmethodes"
         },
         {
           "name": "find", "kind": "method", "signature": "find(sub)", "returns": "int",
@@ -201,17 +217,20 @@
             "nl": "De index waar `sub` voor het eerst voorkomt, of -1 als `sub` er niet in staat.",
             "en": "The index where `sub` first occurs, or -1 when `sub` does not occur."
           },
-          "example": "print(\"Python\".find(\"t\"))  # 2\nprint(\"Python\".find(\"z\"))  # -1"
+          "example": "print(\"Python\".find(\"t\"))  # 2\nprint(\"Python\".find(\"z\"))  # -1",
+          "lesson": "stringmethodes"
         },
         {
           "name": "startswith", "kind": "method", "signature": "startswith(prefix)", "returns": "bool",
           "summary": { "nl": "`True` als de tekst met `prefix` begint, anders `False`.", "en": "`True` when the text starts with `prefix`, otherwise `False`." },
-          "example": "print(\"x = 3\".startswith(\"x\"))  # True"
+          "example": "print(\"x = 3\".startswith(\"x\"))  # True",
+          "lesson": "stringmethodes"
         },
         {
           "name": "endswith", "kind": "method", "signature": "endswith(suffix)", "returns": "bool",
           "summary": { "nl": "`True` als de tekst op `suffix` eindigt, anders `False`.", "en": "`True` when the text ends with `suffix`, otherwise `False`." },
-          "example": "print(\"plot.py\".endswith(\".py\"))  # True"
+          "example": "print(\"plot.py\".endswith(\".py\"))  # True",
+          "lesson": "stringmethodes"
         },
         {
           "name": "isdigit", "kind": "method", "signature": "isdigit()", "returns": "bool",
@@ -219,7 +238,8 @@
             "nl": "`True` als de tekst niet leeg is en alleen uit cijfers bestaat.",
             "en": "`True` when the text is not empty and has nothing but digits."
           },
-          "example": "print(\"42\".isdigit())   # True\nprint(\"4.2\".isdigit())  # False"
+          "example": "print(\"42\".isdigit())   # True\nprint(\"4.2\".isdigit())  # False",
+          "lesson": "stringmethodes"
         }
       ]
     },
@@ -317,6 +337,22 @@
             "en": "Takes `key` out of the dictionary and gives back its value."
           },
           "example": "d = {\"a\": 1, \"b\": 2}\nprint(d.pop(\"a\"))  # 1\nprint(d)  # {'b': 2}"
+        }
+      ]
+    },
+    {
+      "id": "set",
+      "kind": "type",
+      "title": { "nl": "Sets (set)", "en": "Sets (set)" },
+      "items": [
+        {
+          "name": "add", "kind": "method", "signature": "add(value)",
+          "summary": {
+            "nl": "Voegt een waarde toe aan de set. Zit ze er al in, dan verandert er niets.",
+            "en": "Adds a value to the set. If it is in the set already, nothing changes."
+          },
+          "example": "gezien = set()\ngezien.add(\"Gent\")\ngezien.add(\"Gent\")\nprint(gezien)  # {'Gent'}",
+          "lesson": "sets"
         }
       ]
     },
@@ -730,6 +766,57 @@
           },
           "example": "with open(\"co2.csv\") as bestand:\n    rijen = list(csv.DictReader(bestand))\nprint(rijen[0])  # {'jaar': '1959', 'ppm': '315.98'}",
           "lesson": "csv-inlezen"
+        },
+        {
+          "name": "writer", "kind": "function", "signature": "writer(file)", "returns": "csv.writer",
+          "summary": {
+            "nl": "Maakt een schrijver voor een CSV-bestand dat geopend is met `\"w\"` en `newline=\"\"`. Met `writerow` schrijf je er rij per rij naartoe.",
+            "en": "Makes a writer for a CSV file that was opened with `\"w\"` and `newline=\"\"`. With `writerow` you write to it row by row."
+          },
+          "example": "with open(\"massa.csv\", \"w\", newline=\"\") as bestand:\n    schrijver = csv.writer(bestand)\n    schrijver.writerow([\"symbool\", \"massa\"])\n    schrijver.writerow([\"H\", 1.008])\nwith open(\"massa.csv\") as bestand:\n    print(bestand.read())  # symbool,massa H,1.008",
+          "lesson": "csv-schrijven"
+        }
+      ]
+    },
+    {
+      "id": "csv.writer",
+      "kind": "type",
+      "title": { "nl": "Een CSV-schrijver (csv.writer)", "en": "A CSV writer (csv.writer)" },
+      "setup": "import csv",
+      "items": [
+        {
+          "name": "writerow", "kind": "method", "signature": "writerow(values)",
+          "summary": {
+            "nl": "Schrijft één rij: de waarden van de lijst met komma's ertussen en een regeleinde erachter. Een waarde met een komma erin krijgt aanhalingstekens.",
+            "en": "Writes one row: the values of the list with commas between them and a line end after them. A value with a comma in it gets quotes."
+          },
+          "example": "with open(\"test.csv\", \"w\", newline=\"\") as bestand:\n    schrijver = csv.writer(bestand)\n    schrijver.writerow([\"gom, wit\", 0.6])\nwith open(\"test.csv\") as bestand:\n    print(bestand.read())  # \"gom, wit\",0.6",
+          "lesson": "csv-schrijven"
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "kind": "type",
+      "title": { "nl": "Een geopend bestand", "en": "An open file" },
+      "items": [
+        {
+          "name": "read", "kind": "method", "signature": "read()",
+          "summary": {
+            "nl": "Geeft de hele inhoud van het bestand als één tekst, met de regeleinden erin.",
+            "en": "Gives the whole content of the file as one text, with the line ends in it."
+          },
+          "example": "with open(\"elementen.txt\") as bestand:\n    tekst = bestand.read()\nprint(tekst[:17])  # H;waterstof;1.008",
+          "lesson": "tekstbestanden"
+        },
+        {
+          "name": "write", "kind": "method", "signature": "write(text)",
+          "summary": {
+            "nl": "Schrijft een tekst naar een bestand dat geopend is met `\"w\"` of `\"a\"`. Er komt geen regeleinde vanzelf bij: schrijf zelf `\\n`.",
+            "en": "Writes a text to a file that was opened with `\"w\"` or `\"a\"`. No line end is added by itself: write `\\n` yourself."
+          },
+          "example": "with open(\"log.txt\", \"w\") as bestand:\n    bestand.write(\"eerste\\n\")\n    bestand.write(\"tweede\\n\")\nwith open(\"log.txt\") as bestand:\n    print(bestand.read())  # eerste tweede",
+          "lesson": "tekstbestanden"
         }
       ]
     },

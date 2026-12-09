@@ -869,6 +869,46 @@
               </div>
             </details>
           </li>
+          <li>
+            <details class="curriculum-goal">
+              <summary>
+                <span class="curriculum-number">13</span>
+                <span class="curriculum-heading">
+                  <span class="curriculum-title">Text, sets and files</span>
+                  <span class="curriculum-count">6 subgoals</span>
+                </span>
+              </summary>
+              <div class="curriculum-body">
+                <p>You can work with text and files the way a real program does: clean and split text with string methods, format output neatly with f-strings, remove doubles with a set and choose the suitable data structure, read a text file line by line, write results to a text or CSV file, and catch errors with try and except.</p>
+                <dl class="curriculum-subgoals">
+                  <div id="subgoal-stringmethodes">
+                    <dt>Processing text with string methods</dt>
+                    <dd>You can clean, search and split text with the methods of a string: predict what a method returns, make sloppy input the same, split a line into pieces and join them again, and explain why a method does not change the string itself.</dd>
+                  </div>
+                  <div id="subgoal-f-strings">
+                    <dt>Formatting output with f-strings</dt>
+                    <dd>You can put values neatly in a text with an f-string: insert variables and calculations, round a number to a fixed number of decimals, align columns at a fixed width, and so print a readable table.</dd>
+                  </div>
+                  <div id="subgoal-sets">
+                    <dt>Sets and the suitable data structure</dt>
+                    <dd>You can use a set for unique values: remove doubles, check quickly whether a value occurs, compare two sets with intersection, union and difference, and choose between a list, a tuple, a dictionary and a set for a problem.</dd>
+                  </div>
+                  <div id="subgoal-tekstbestanden">
+                    <dt>Reading and writing text files</dt>
+                    <dd>You can read and process a text file line by line, and write a text file yourself: clean and convert the lines, write results with a line end, and predict what writing and appending do to an existing file.</dd>
+                  </div>
+                  <div id="subgoal-csv-schrijven">
+                    <dt>Exporting to a CSV file</dt>
+                    <dd>You can export data to a CSV file that a spreadsheet can open: write a header line and rows, read data from a file, calculate something with it and keep the result in a new file.</dd>
+                  </div>
+                  <div id="subgoal-fouten-opvangen">
+                    <dt>Catching errors with try and except</dt>
+                    <dd>You can let a program go on when something goes wrong: predict which error a line gives, catch that error with try and except, skip and count invalid data, and explain which errors you catch and which you do not.</dd>
+                  </div>
+                </dl>
+              </div>
+            </details>
+          </li>
         </ol>
         <!-- curriculum:end -->
       </div>
@@ -1009,11 +1049,19 @@
                   </dd>
                 </div>
                 <div>
-                  <dt><code>open(name)</code></dt>
+                  <dt><code>open(name, mode)</code></dt>
                   <dd>
-                    <p>Opens a file to read it. Use it with <code>with</code>, then the file is closed again by itself.</p>
+                    <p>Opens a file. Without <code>mode</code> to read it; with <code>"w"</code> to write (the file is made new, what was in it is gone) and with <code>"a"</code> to add at the end. Use it with <code>with</code>, then the file is closed again by itself.</p>
                     <div class="code"><pre><code>import json&#10;with open("bevingen.json") as bestand:&#10;    data = json.load(bestand)</code></pre></div>
                     <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>set(values)</code></dt>
+                  <dd>
+                    <p>Makes a set: a collection in which every value occurs once, without an order. <code>set()</code> without an argument is an empty set. With <code>&amp;</code>, <code>|</code> and <code>-</code> you take the intersection, the union and the difference of two sets.</p>
+                    <div class="code"><pre><code>steden = ["Gent", "Brugge", "Gent"]&#10;uniek = set(steden)&#10;print(len(uniek))     # 2&#10;print(sorted(uniek))  # ['Brugge', 'Gent']</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-sets">Sets and the suitable data structure</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1028,6 +1076,7 @@
                   <dd>
                     <p>Gives back the text in capital letters.</p>
                     <div class="code"><pre><code>print("abc".upper())  # ABC</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1035,6 +1084,7 @@
                   <dd>
                     <p>Gives back the text in small letters.</p>
                     <div class="code"><pre><code>print("AbC".lower())  # abc</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1042,6 +1092,7 @@
                   <dd>
                     <p>Gives back the text without the spaces and new lines at the start and the end.</p>
                     <div class="code"><pre><code>print("  42  ".strip() + "!")  # 42!</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1049,6 +1100,7 @@
                   <dd>
                     <p>Cuts the text into pieces at every <code>sep</code> and gives the pieces back in a list. Without <code>sep</code> it cuts at the spaces.</p>
                     <div class="code"><pre><code>print("3,1,4".split(","))  # ['3', '1', '4']</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1056,6 +1108,7 @@
                   <dd>
                     <p>Gives back the text with every <code>old</code> replaced by <code>new</code>.</p>
                     <div class="code"><pre><code>print("3,14".replace(",", "."))  # 3.14</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1063,6 +1116,7 @@
                   <dd>
                     <p>Glues the strings of a list together, with this text between them.</p>
                     <div class="code"><pre><code>print("-".join(["a", "b", "c"]))  # a-b-c</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1070,6 +1124,7 @@
                   <dd>
                     <p>Counts how often <code>sub</code> occurs in the text.</p>
                     <div class="code"><pre><code>print("abracadabra".count("a"))  # 5</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1077,6 +1132,7 @@
                   <dd>
                     <p>The index where <code>sub</code> first occurs, or -1 when <code>sub</code> does not occur.</p>
                     <div class="code"><pre><code>print("Python".find("t"))  # 2&#10;print("Python".find("z"))  # -1</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1084,6 +1140,7 @@
                   <dd>
                     <p><code>True</code> when the text starts with <code>prefix</code>, otherwise <code>False</code>.</p>
                     <div class="code"><pre><code>print("x = 3".startswith("x"))  # True</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1091,6 +1148,7 @@
                   <dd>
                     <p><code>True</code> when the text ends with <code>suffix</code>, otherwise <code>False</code>.</p>
                     <div class="code"><pre><code>print("plot.py".endswith(".py"))  # True</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
                 <div>
@@ -1098,6 +1156,7 @@
                   <dd>
                     <p><code>True</code> when the text is not empty and has nothing but digits.</p>
                     <div class="code"><pre><code>print("42".isdigit())   # True&#10;print("4.2".isdigit())  # False</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-stringmethodes">Processing text with string methods</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1191,6 +1250,21 @@
                   <dd>
                     <p>Takes <code>key</code> out of the dictionary and gives back its value.</p>
                     <div class="code"><pre><code>d = {"a": 1, "b": 2}&#10;print(d.pop("a"))  # 1&#10;print(d)  # {'b': 2}</code></pre></div>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">Sets (set)</span></summary>
+            <div class="reference-body">
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.add(value)</code></dt>
+                  <dd>
+                    <p>Adds a value to the set. If it is in the set already, nothing changes.</p>
+                    <div class="code"><pre><code>gezien = set()&#10;gezien.add("Gent")&#10;gezien.add("Gent")&#10;print(gezien)  # {'Gent'}</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-sets">Sets and the suitable data structure</a></p>
                   </dd>
                 </div>
               </dl>
@@ -1583,6 +1657,53 @@
                     <p>Reads an opened CSV file row by row: every row becomes a dictionary with the column names as keys. Every value is a text.</p>
                     <div class="code"><pre><code>with open("co2.csv") as bestand:&#10;    rijen = list(csv.DictReader(bestand))&#10;print(rijen[0])  # {'jaar': '1959', 'ppm': '315.98'}</code></pre></div>
                     <p class="reference-lesson">Lesson: <a href="#subgoal-csv-inlezen">Reading and checking a CSV file</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>csv.writer(file)</code></dt>
+                  <dd>
+                    <p>Makes a writer for a CSV file that was opened with <code>"w"</code> and <code>newline=""</code>. With <code>writerow</code> you write to it row by row.</p>
+                    <div class="code"><pre><code>with open("massa.csv", "w", newline="") as bestand:&#10;    schrijver = csv.writer(bestand)&#10;    schrijver.writerow(["symbool", "massa"])&#10;    schrijver.writerow(["H", 1.008])&#10;with open("massa.csv") as bestand:&#10;    print(bestand.read())  # symbool,massa H,1.008</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-csv-schrijven">Exporting to a CSV file</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">A CSV writer (csv.writer)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import csv</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.writerow(values)</code></dt>
+                  <dd>
+                    <p>Writes one row: the values of the list with commas between them and a line end after them. A value with a comma in it gets quotes.</p>
+                    <div class="code"><pre><code>with open("test.csv", "w", newline="") as bestand:&#10;    schrijver = csv.writer(bestand)&#10;    schrijver.writerow(["gom, wit", 0.6])&#10;with open("test.csv") as bestand:&#10;    print(bestand.read())  # "gom, wit",0.6</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-csv-schrijven">Exporting to a CSV file</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">An open file</span></summary>
+            <div class="reference-body">
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.read()</code></dt>
+                  <dd>
+                    <p>Gives the whole content of the file as one text, with the line ends in it.</p>
+                    <div class="code"><pre><code>with open("elementen.txt") as bestand:&#10;    tekst = bestand.read()&#10;print(tekst[:17])  # H;waterstof;1.008</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-tekstbestanden">Reading and writing text files</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.write(text)</code></dt>
+                  <dd>
+                    <p>Writes a text to a file that was opened with <code>"w"</code> or <code>"a"</code>. No line end is added by itself: write <code>\n</code> yourself.</p>
+                    <div class="code"><pre><code>with open("log.txt", "w") as bestand:&#10;    bestand.write("eerste\n")&#10;    bestand.write("tweede\n")&#10;with open("log.txt") as bestand:&#10;    print(bestand.read())  # eerste tweede</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-tekstbestanden">Reading and writing text files</a></p>
                   </dd>
                 </div>
               </dl>
