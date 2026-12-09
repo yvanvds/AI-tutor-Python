@@ -84,6 +84,7 @@ LIVE_GOALS = (
     "09-tijdstappen",
     "10-dictionaries",
     "11-echte-data",
+    "12-algoritmische-technieken",
 )
 
 PAGES = {
