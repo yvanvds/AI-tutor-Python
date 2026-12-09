@@ -100,14 +100,17 @@ class TutorContext {
   ///
   /// `keyDisputed` is the grader of a multiple-choice pick saying the
   /// answer key itself is wrong (#198) — for the question bank, never for
-  /// the student. `feedback` is the text the student got with the grade,
-  /// for the content of the oefening (#228).
+  /// the student. `questionFlawed` is the grader of an open answer saying
+  /// the question itself is wrong, contradicts itself or leaves out what the
+  /// answer depends on (#374). `feedback` is the text the student got with
+  /// the grade, for the content of the oefening (#228).
   final Future<IntegrateOutcome> Function({
     required AnswerQuality overallQuality,
     required List<LoSignal> loSignals,
     required List<TransferLoRef> transferLOs,
     required FollowUp? followUp,
     bool keyDisputed,
+    bool questionFlawed,
     String feedback,
   })
   integrateGradedAnswer;
@@ -225,6 +228,7 @@ class CodeFeedbackHandler extends ResponseHandler<CodeFeedback> {
       loSignals: r.loSignals,
       transferLOs: r.transferLOs,
       followUp: r.followUp,
+      questionFlawed: r.questionFlawed,
       feedback: r.prompt,
     );
     if (outcome != IntegrateOutcome.continuing) return;
@@ -268,6 +272,7 @@ class ExplainFeedbackHandler extends ResponseHandler<ExplainFeedback> {
       loSignals: r.loSignals,
       transferLOs: r.transferLOs,
       followUp: r.followUp,
+      questionFlawed: r.questionFlawed,
       feedback: r.prompt,
     );
     if (outcome != IntegrateOutcome.continuing) return;
@@ -288,6 +293,7 @@ class SocraticFeedbackHandler extends ResponseHandler<SocraticFeedback> {
       loSignals: r.loSignals,
       transferLOs: r.transferLOs,
       followUp: r.followUp,
+      questionFlawed: r.questionFlawed,
       feedback: r.prompt,
     );
     if (outcome != IntegrateOutcome.continuing) return;

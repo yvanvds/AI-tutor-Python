@@ -34,6 +34,10 @@ class GradedAnswerBuilder {
   /// [rawTransferLOs] (#101) get the same scope check and are de-duplicated;
   /// they never count toward "every signal dropped" — transfer credit is
   /// not a substitute for a graded signal on the target.
+  ///
+  /// [questionFault] (#374) is handed on as it is: the signals it covers go
+  /// through the check like any other and are dropped by the conductor, so
+  /// they never count toward "every signal dropped" either.
   static GradedAnswer build({
     required AnswerQuality overallQuality,
     required List<LoSignal> rawSignals,
@@ -45,6 +49,7 @@ class GradedAnswerBuilder {
     int chainDepth = 0,
     EvidenceProvenance provenance = EvidenceProvenance.home,
     bool fromAnswerKey = false,
+    QuestionFault? questionFault,
   }) {
     final scopeIndex = <String, Set<String>>{};
     for (final sub in scopeSubgoals) {
@@ -107,6 +112,7 @@ class GradedAnswerBuilder {
         fromAnswerKey: fromAnswerKey,
         lostTargetSignals: lostTarget,
         droppedSignals: dropped,
+        questionFault: questionFault,
       );
     }
 
@@ -123,6 +129,7 @@ class GradedAnswerBuilder {
         fromAnswerKey: fromAnswerKey,
         lostTargetSignals: lostTarget,
         droppedSignals: dropped,
+        questionFault: questionFault,
       );
     }
     final fallbackKind = switch (overallQuality) {
@@ -148,6 +155,7 @@ class GradedAnswerBuilder {
       fromAnswerKey: fromAnswerKey,
       lostTargetSignals: lostTarget,
       droppedSignals: dropped,
+      questionFault: questionFault,
     );
   }
 }

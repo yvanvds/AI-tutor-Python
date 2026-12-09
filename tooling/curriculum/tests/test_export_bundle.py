@@ -27,7 +27,8 @@ import export_bundle as eb  # noqa: E402
 from fake_bundle_db import DOCS, FIXTURE_DIR, FIXTURE_NOW, FakeDb  # noqa: E402
 
 STUDENT_FIELDS = {"createdByUid", "askedCount", "answeredCount", "correctCount", "lastAskedAt",
-                  "keyDisputedCount", "keyDisputedAt", "hiddenBy", "hiddenAt", "keptByTeacher"}
+                  "keyDisputedCount", "keyDisputedAt", "questionFlawedCount", "questionFlawedAt",
+                  "hiddenBy", "hiddenAt", "keptByTeacher"}
 
 
 def _all_keys(value) -> set[str]:
@@ -67,6 +68,8 @@ class AllowList(unittest.TestCase):
             self.assertNotIn(name, eb.ALLOWED)
 
     def test_questions_only_active_without_uid_and_counters(self):
+        # Not the hidden one, and not the active one a grading called
+        # flawed (#374): the app does not serve that one either.
         ids = [q["id"] for q in self.bundle["questions"]]
         self.assertEqual(ids, ["toekennen_aaaa", "toekennen_bbbb"])
         for q in self.bundle["questions"]:

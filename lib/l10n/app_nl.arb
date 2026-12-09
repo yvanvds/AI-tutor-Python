@@ -755,6 +755,9 @@
   "drawer_signals_noProgress_mostAsked": "meest gevraagd: {lo} (μ {mean})",
   "drawer_signals_kind_provenanceGap": "De les spreekt het thuiswerk tegen",
   "drawer_signals_provenanceGap_detail": "{lo}: thuis {homePositive} van {homeSignals} positief, in de les daarna {supervisedPositive} van {supervisedSignals} (laatste {days} dagen)",
+  "drawer_signals_kind_questionFlawed": "Vraag met een fout",
+  "drawer_signals_questionFlawed_detail": "vraag {id}: wat niet juist was, telde niet",
+  "drawer_signals_questionFlawed_followUp_detail": "gezien in een vervolgvraag op vraag {id}: die vraag telde wel, kijk ze na",
 
   "drawer_statusReports_title": "Statusrapporten",
   "drawer_statusReports_loadError": "Kon de statusrapporten niet laden.",
@@ -876,6 +879,8 @@
   "chat_notice_difficultyChanged": "Moeilijkheid aangepast: {from} -> {to}",
   "chat_notice_submitViaEditor": "Pas je code aan in de editor links en druk op Run om je oplossing in te sturen.",
   "chat_notice_pageQuestionNotAnAnswer": "Dit was een vraag over de uitleg, dus het telt niet als antwoord op je oefening. Antwoord bij de vraag zelf.",
+  "chat_notice_disputedKeyPicked": "Er zat een fout in deze vraag, dus je antwoord telt niet mee.",
+  "chat_notice_questionFlawed": "Er zat een fout in deze opdracht, dus wat niet juist was, telt niet tegen je.",
   "chat_notice_toQuestion_button": "Naar de vraag",
 
   "questions_page_title": "Vragen",
@@ -913,6 +918,7 @@
   "questions_keyDisagreement": "De beoordeling sprak de antwoordsleutel minstens één keer tegen.",
   "questions_keyDisputed": "{count, plural, =1{De beoordeling vond de antwoordsleutel één keer fout.} other{De beoordeling vond de antwoordsleutel {count} keer fout.}}",
   "questions_noKey": "Geen antwoordsleutel: het model noemde de juiste optie niet.",
+  "questions_questionFlawed": "{count, plural, =1{De beoordeling vond de vraag zelf één keer fout of onduidelijk.} other{De beoordeling vond de vraag zelf {count} keer fout of onduidelijk.}}",
   "questions_answerKey_tooltip": "Antwoordsleutel",
   "questions_action_hide": "Verberg",
   "questions_action_unhide": "Toon opnieuw",

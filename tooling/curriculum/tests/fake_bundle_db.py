@@ -103,6 +103,9 @@ DOCS: dict[str, list[dict]] = {
         _q("toekennen_aaaa", "toekennen"),
         _q("toekennen_bbbb", "toekennen", difficulty="medium"),
         _q("toekennen_cccc", "toekennen", status="hidden", hiddenBy="auto", hiddenAt="2026-10-22T09:00:00.000Z"),
+        # Active, but a grading called it flawed (#374): not served, so it
+        # does not leave either.
+        _q("toekennen_dddd", "toekennen", questionFlawedCount=1, questionFlawedAt="2026-12-08T13:41:00.000Z"),
     ],
     # Student data: never read.
     "accounts": [{"id": "uid-leerling-1", "uid": "uid-leerling-1", "firstName": "Testa", "lastName": "Voorbeeld"}],

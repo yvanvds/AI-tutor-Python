@@ -1538,6 +1538,17 @@
       "days": { "type": "int" }
     }
   },
+  "drawer_signals_kind_questionFlawed": "Question with a mistake",
+  "drawer_signals_questionFlawed_detail": "question {id}: what was not right did not count",
+  "@drawer_signals_questionFlawed_detail": {
+    "description": "The detail line of a flawed-question signal event (#374): the short ID of the question the grader found wrong or unclear; its negative signals did not count.",
+    "placeholders": { "id": { "type": "String" } }
+  },
+  "drawer_signals_questionFlawed_followUp_detail": "seen in a follow-up on question {id}: that question counted, check it",
+  "@drawer_signals_questionFlawed_followUp_detail": {
+    "description": "The detail line of a flawed-question signal event raised on a follow-up (#374): the short ID of the question that started the chain, whose own signals did count; the teacher may exclude it.",
+    "placeholders": { "id": { "type": "String" } }
+  },
 
   "drawer_statusReports_title": "Status reports",
   "drawer_statusReports_loadError": "Could not load status reports.",
@@ -1764,6 +1775,8 @@
   },
   "chat_notice_submitViaEditor": "Adjust your code in the editor on the left and press Run to submit your solution.",
   "chat_notice_pageQuestionNotAnAnswer": "This was a question about the explanation, so it does not count as an answer to your exercise. Answer at the question itself.",
+  "chat_notice_disputedKeyPicked": "This question had a mistake in it, so your answer does not count.",
+  "chat_notice_questionFlawed": "This exercise had a mistake in it, so what was not right does not count against you.",
   "chat_notice_toQuestion_button": "Go to the question",
 
   "questions_page_title": "Questions",
@@ -1833,6 +1846,10 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "questions_noKey": "No answer key: the model did not name the correct option.",
+  "questions_questionFlawed": "{count, plural, =1{The grading called the question itself wrong or unclear once.} other{The grading called the question itself wrong or unclear {count} times.}}",
+  "@questions_questionFlawed": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "questions_answerKey_tooltip": "Answer key",
   "questions_action_hide": "Hide",
   "questions_action_unhide": "Show again",

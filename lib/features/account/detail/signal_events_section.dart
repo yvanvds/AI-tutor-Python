@@ -6,6 +6,7 @@
 import 'package:ai_tutor_python/core/date_format.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
+import 'package:ai_tutor_python/services/question_bank/bank_question.dart';
 import 'package:ai_tutor_python/services/student_state/turn_history_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
 import 'package:ai_tutor_python/services/supervision/no_progress.dart';
@@ -185,15 +186,20 @@ class _SignalEventsSectionState extends ConsumerState<SignalEventsSection> {
         return l.drawer_signals_kind_targetSignalLost;
       case TurnSignalEventKind.provenanceGap:
         return l.drawer_signals_kind_provenanceGap;
+      case TurnSignalEventKind.questionFlawed:
+        return l.drawer_signals_kind_questionFlawed;
     }
   }
 
   /// What follows the timestamp: for a provenance gap (#107) the LO and the
   /// two counts in words; for a stuck student (#229) the subgoal, since
   /// when, the answers not right and the LO asked most; for a run of lost
-  /// grades (#229) how many and on which LO; for every other kind the first
-  /// details.
+  /// grades (#229) how many and on which LO; for a flawed question (#374)
+  /// its short ID, and on a follow-up that the question before it counted;
+  /// for every other kind the first details.
   String _detailLine(AppLocalizations l, TurnSignalEvent event) {
+    final flawed = _flawedQuestionLine(l, event);
+    if (flawed != null) return ' — $flawed';
     final stuck = NoProgress.fromEvent(event);
     if (stuck != null) return ' — ${_noProgressLine(l, stuck)}';
     final run = _lostRun(event);
@@ -219,6 +225,23 @@ class _SignalEventsSectionState extends ConsumerState<SignalEventsSection> {
       days,
     );
     return ' — $text';
+  }
+
+  /// The line of a `questionFlawed` event (#374): the question by its short
+  /// ID (`questionId` in the details) — on a follow-up (`followUp`), the
+  /// question that started the chain, whose own signals did count. `null`
+  /// for another kind, or one without a question id.
+  static String? _flawedQuestionLine(
+    AppLocalizations l,
+    TurnSignalEvent event,
+  ) {
+    if (event.kind != TurnSignalEventKind.questionFlawed) return null;
+    final id = event.details['questionId'];
+    if (id is! String || id.isEmpty) return null;
+    final short = BankQuestion.shortIdOf(id);
+    return event.details['followUp'] == true
+        ? l.drawer_signals_questionFlawed_followUp_detail(short)
+        : l.drawer_signals_questionFlawed_detail(short);
   }
 
   String _noProgressLine(AppLocalizations l, NoProgress stuck) {

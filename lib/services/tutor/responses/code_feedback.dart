@@ -9,7 +9,8 @@ import 'package:ai_tutor_python/services/tutor/responses/grader_payload.dart';
   "overallQuality": "wrong | partial | correct",
   "loSignals": [...],
   "transferLOs": [{ "subgoalId": "...", "loId": "..." }],   // optional (#101)
-  "followUp": { "question": "...", "rationale": "..." }   // optional
+  "followUp": { "question": "...", "rationale": "..." },  // optional
+  "questionFlawed": true                                   // optional (#374)
 }
 
 No `suggestion` (#373): the app never showed it, and asking for a next step
@@ -27,6 +28,14 @@ class CodeFeedback implements ChatResponse {
   final List<TransferLoRef> transferLOs;
   final FollowUp? followUp;
 
+  /// META's `questionFlawed` (#374, LLM_CONTRACT "A flawed question"): the
+  /// grader said the question itself is wrong, contradicts itself or leaves
+  /// out what the answer depends on. Only `true` counts.
+  ///
+  /// A message to the app, not part of the conversation: [toJson] leaves it
+  /// out, so it is not on the exercise's history a later call reads.
+  final bool questionFlawed;
+
   CodeFeedback({
     required this.type,
     required this.prompt,
@@ -34,6 +43,7 @@ class CodeFeedback implements ChatResponse {
     this.loSignals = const [],
     this.transferLOs = const [],
     this.followUp,
+    this.questionFlawed = false,
   });
 
   factory CodeFeedback.fromMap(Map<String, dynamic> map) {
@@ -44,6 +54,7 @@ class CodeFeedback implements ChatResponse {
       loSignals: parseLoSignals(map['loSignals']),
       transferLOs: parseTransferLOs(map['transferLOs']),
       followUp: FollowUp.tryParse(map['followUp']),
+      questionFlawed: map['questionFlawed'] == true,
     );
   }
 

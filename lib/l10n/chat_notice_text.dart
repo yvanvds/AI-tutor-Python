@@ -80,6 +80,10 @@ extension ChatNoticeText on AppLocalizations {
         return chat_notice_submitViaEditor;
       case ChatNoticeKind.pageQuestionNotAnAnswer:
         return chat_notice_pageQuestionNotAnAnswer;
+      case ChatNoticeKind.disputedKeyPicked:
+        return chat_notice_disputedKeyPicked;
+      case ChatNoticeKind.questionFlawed:
+        return chat_notice_questionFlawed;
       case ChatNoticeKind.raw:
         return arg(0);
     }

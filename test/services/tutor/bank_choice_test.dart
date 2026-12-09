@@ -62,6 +62,7 @@ BankQuestion _mcq(
   DateTime? lastAskedAt,
   int askedCount = 1,
   int keyDisputedCount = 0,
+  int questionFlawedCount = 0,
 }) => BankQuestion(
   id: id,
   subgoalId: subgoalId,
@@ -86,29 +87,34 @@ BankQuestion _mcq(
   lastAskedAt: lastAskedAt,
   optionFeedback: optionFeedback,
   keyDisputedCount: keyDisputedCount,
+  questionFlawedCount: questionFlawedCount,
   status: status,
 );
 
-BankQuestion _completeCode(String id, {Map<String, dynamic>? payload}) =>
-    BankQuestion(
-      id: id,
-      subgoalId: 's1',
-      rootGoalId: 'r1',
-      targetLOIds: const ['lo-print'],
-      questionType: ChatRequestType.completeCodeQuestion,
-      difficulty: QuestionDifficulty.medium,
-      language: 'en',
-      payload:
-          payload ??
-          {
-            'type': 'complete_code',
-            'prompt': 'Toon een groet ($id).',
-            'code': 'print(___)',
-          },
-      model: 'gpt-5-mini',
-      createdAt: DateTime.utc(2026, 9, 20),
-      createdByUid: 'other',
-    );
+BankQuestion _completeCode(
+  String id, {
+  Map<String, dynamic>? payload,
+  int questionFlawedCount = 0,
+}) => BankQuestion(
+  id: id,
+  subgoalId: 's1',
+  rootGoalId: 'r1',
+  targetLOIds: const ['lo-print'],
+  questionType: ChatRequestType.completeCodeQuestion,
+  difficulty: QuestionDifficulty.medium,
+  language: 'en',
+  payload:
+      payload ??
+      {
+        'type': 'complete_code',
+        'prompt': 'Toon een groet ($id).',
+        'code': 'print(___)',
+      },
+  model: 'gpt-5-mini',
+  createdAt: DateTime.utc(2026, 9, 20),
+  createdByUid: 'other',
+  questionFlawedCount: questionFlawedCount,
+);
 
 /// A `Random` whose rolls are scripted.
 class _Rolls implements Random {
@@ -317,6 +323,19 @@ void main() {
             keyDisputedCount: 1,
           ),
         ),
+        isFalse,
+      );
+    });
+
+    test('#374: a question a grading called flawed itself is not served, '
+        'of any type', () {
+      expect(BankChoice.servable(_completeCode('open')), isTrue);
+      expect(
+        BankChoice.servable(_completeCode('open', questionFlawedCount: 1)),
+        isFalse,
+      );
+      expect(
+        BankChoice.servable(_mcq('pick', questionFlawedCount: 1)),
         isFalse,
       );
     });

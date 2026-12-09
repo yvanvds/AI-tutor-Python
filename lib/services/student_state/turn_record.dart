@@ -216,6 +216,11 @@ enum TurnSignalEventKind {
   // Audit by default, strong when well-evidenced — the event carries its
   // own severity (#107, `ProvenanceGap`):
   provenanceGap,
+  // The grader said the question itself is wrong, contradicts itself or
+  // leaves out what the answer depends on (#374): the turn's negatives did
+  // not count. On a follow-up, the question that started the chain is the
+  // one to look at. Audit-only.
+  questionFlawed,
 }
 
 enum TurnSignalEventSeverity { strong, audit }
@@ -248,6 +253,7 @@ class TurnSignalEvent {
       case TurnSignalEventKind.targetSignalLost:
       // The default; a well-evidenced gap is emitted as strong explicitly.
       case TurnSignalEventKind.provenanceGap:
+      case TurnSignalEventKind.questionFlawed:
         return TurnSignalEventSeverity.audit;
     }
   }
@@ -452,6 +458,20 @@ class PersistedTurnRecord {
   /// (#220). Omitted when false, and on every doc written before the field.
   final bool keyDisputed;
 
+  /// Whether the pick was the answer key that the grader said is wrong
+  /// (#374): the student chose what the question meant, and no signal of
+  /// the pick counted (CONDUCTOR_POLICY §3.8). Set with [keyDisputed] only.
+  /// Omitted when false, and on every doc written before the field.
+  final bool keyPicked;
+
+  /// Whether the grader said the question itself is wrong, contradicts
+  /// itself or leaves out what the answer depends on (#374, META
+  /// `questionFlawed`): the turn's negatives did not count, and a
+  /// `questionFlawed` event flags it for the teacher. On a follow-up the
+  /// flaw may be the question's that started the chain. Omitted when false,
+  /// and on every doc written before the field.
+  final bool questionFlawed;
+
   /// When the question this turn graded an answer to was put in front of
   /// the student (#220): the moment a question came in — generated or from
   /// the bank — or, for a follow-up, the moment the follow-up was asked.
@@ -519,6 +539,8 @@ class PersistedTurnRecord {
     this.fromBank = false,
     this.gradedByKey = false,
     this.keyDisputed = false,
+    this.keyPicked = false,
+    this.questionFlawed = false,
     this.askedAt,
     this.blockedPastes,
   });
@@ -554,6 +576,8 @@ class PersistedTurnRecord {
     if (fromBank) 'fromBank': true,
     if (gradedByKey) 'gradedByKey': true,
     if (keyDisputed) 'keyDisputed': true,
+    if (keyPicked) 'keyPicked': true,
+    if (questionFlawed) 'questionFlawed': true,
     if (askedAt != null) 'askedAt': askedAt!.toUtc().toIso8601String(),
     if (blockedPastes case final blocked?) ...{
       'blockedPastes': blocked.count,
@@ -654,6 +678,8 @@ class PersistedTurnRecord {
       fromBank: (doc['fromBank'] as bool?) ?? false,
       gradedByKey: (doc['gradedByKey'] as bool?) ?? false,
       keyDisputed: doc['keyDisputed'] == true,
+      keyPicked: doc['keyPicked'] == true,
+      questionFlawed: doc['questionFlawed'] == true,
       askedAt: askedAtRaw is String ? DateTime.tryParse(askedAtRaw) : null,
       blockedPastes: BlockedPastes.tryFromDoc(doc),
       // Read back for the badges (#220): transfer credits ("Oude bekende")

@@ -181,6 +181,40 @@ const Set<ChatRequestType> rightAnswerFeedbackTypes = {
   ChatRequestType.followUpAnswer,
 };
 
+/// When the grader says the question itself is at fault (#374, LLM_CONTRACT
+/// "A flawed question"), appended after [rightAnswerFeedbackDirective] in
+/// every grading call of an open answer: [questionFlawedTypes].
+///
+/// A grader grades the answer against the question as written, so a gap in
+/// the question became a gap in the answer: in a teacher test session on
+/// 2026-12-08 an exercise that never said how two values differed cost a
+/// negative signal, and the follow-up's grader agreed the exercise was
+/// unclear while the signal stayed. With META `questionFlawed` the app drops
+/// the turn's negatives, stops serving the question from the bank and flags
+/// the turn for the teacher (CONDUCTOR_POLICY §3.8). A multiple-choice pick
+/// has its own flag for a wrong key (`keyDisputed`, [answerKeyDirective]).
+/// It lives in code, like [answerKeyDirective], because the bank depends on
+/// it.
+const String questionFlawedDirective = '''
+A FLAWED QUESTION — STRICT. This is part of the app's contract and holds whatever the instructions above say.
+Before you grade, check the question itself — for a follow-up, the question that started the exercise and the follow-up both.
+- Add `"questionFlawed": true` to META only when the question is wrong (its code or its claim is not true), contradicts itself, or leaves out something the answer depends on, so that a careful student could not know what was asked. Leave it out otherwise: also when the question is hard, short or open to more than one right answer.
+- Judge that from the question, not from what the student says about it. A student saying the question is unclear is not enough; a student pointing at a real gap is right about it.
+- Grade the answer as you would without the flag: the app decides what the flag does. Do not mention `questionFlawed` to the student. You may say in your feedback that the question was unclear or wrong, and what it should have said.
+''';
+
+/// The grading calls [questionFlawedDirective] is appended to: every one of
+/// an answer the student wrote — the code handed in (a program to write or
+/// code to complete), an `explain_code` or socratic answer, and the answer
+/// to a follow-up. Not a multiple-choice pick: its grader says a wrong key
+/// outright with `keyDisputed` ([answerKeyDirective]).
+const Set<ChatRequestType> questionFlawedTypes = {
+  ChatRequestType.submitCode,
+  ChatRequestType.explainAnswer,
+  ChatRequestType.socraticFeedback,
+  ChatRequestType.followUpAnswer,
+};
+
 /// What the model is told when the student writes in the chat while a
 /// multiple-choice question is open (#271, LLM_CONTRACT "A question during
 /// an open quiz"), appended after the teacher-authored bodies of the turns
@@ -423,6 +457,11 @@ class InstructionGenerator {
         ? '\n$rightAnswerFeedbackDirective'
         : '';
 
+    // And when the question itself is at fault, to say so (#374).
+    final flawed = questionFlawedTypes.contains(type)
+        ? '\n$questionFlawedDirective'
+        : '';
+
     // A question, a page question or a hint while a quiz is open is told
     // not to give the quiz's answer away (#271).
     final openQuiz = quizOpen && openQuizGuardedTypes.contains(type)
@@ -446,7 +485,7 @@ class InstructionGenerator {
     // The language directive goes last, after the teacher-authored bodies it
     // has to override (#117).
     return '$envelopeContract\n$alwaysInclude$typeSpecific$answerKey$followUp'
-        '$rightAnswer$openQuiz$openCode$openChat\n'
+        '$rightAnswer$flawed$openQuiz$openCode$openChat\n'
         '${languageDirective(languageCode)}';
   }
 

@@ -212,6 +212,7 @@ def cmd_draft(args) -> None:
                 "lost": dx.lost_oefeningen(turns, goals, ms_subgoals),
                 "blocked_pastes": dx.blocked_pastes(turns),
                 "excluded": _excluded_reasons(turns),
+                "flawed": dx.flawed_oefeningen(turns),
                 "has_data": any(lo.key in st for lo in los),
             }
         )
@@ -244,6 +245,32 @@ def _excluded_reasons(turns: list[dict]) -> dict[str, int]:
             key = reason if isinstance(reason, str) and reason else "?"
             reasons[key] = reasons.get(key, 0) + 1
     return dict(sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def _flawed_lines(flawed: list[dict]) -> list[str]:
+    """The concept's paragraph on oefeningen whose question the grader said
+    was at fault (#374, `dx.flawed_oefeningen`): what the app already did not
+    count, and per row the id to give `markeer` (#342) if the question that
+    started it should not count either."""
+    out = [
+        f"**Fout in de vraag:** {_oefeningen(len(flawed))} (#374). De app telde bij een gekozen foute sleutel"
+        " niets en bij een fout in de vraag geen negatief; een vervolgvraag laat de vraag ervoor wel meetellen."
+        " Kijk de vraag na en markeer ze met `markeer` als ze niet mag tellen.",
+    ]
+    for f in flawed:
+        what = "foute sleutel gekozen" if f["kind"] == "sleutel" else "fout in de vraag"
+        quality = QUALITY_NL.get(f["quality"], f["quality"]) if f["quality"] else "?"
+        line = f"- {(f['at'] or '')[:16].replace('T', ' ')} · {f['subgoal']} · {what} · {quality}"
+        if f["follow_up"]:
+            mark = f"`{f['mark']}`" if f["mark"] else "onbekend"
+            line += f" · vervolgvraag `{f['id']}`, op vraag {mark}"
+        else:
+            line += f" · `{f['id']}`"
+        if f["excluded"]:
+            line += " · al gemarkeerd"
+        out.append(line)
+    out.append("")
+    return out
 
 
 def _oefeningen(n: int) -> str:
@@ -366,6 +393,8 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start, alway
         excluded = sum(p["excluded"].values())
         if excluded:
             sig.append(f"{_oefeningen(excluded)} {'telt' if excluded == 1 else 'tellen'} niet mee")
+        if p["flawed"]:
+            sig.append(f"{_oefeningen(len(p['flawed']))} met een fout in de vraag")
         L.append(f"| {p['name']} | {sc.core_counted}/{sc.core_total} | {sc.extension_mastered}/{sc.extension_total} | {sc.hard_count}/{sc.mastered_total} | **{sc.proposal}** | {need_s} | {', '.join(sig)} |")
     L.append("")
     for p in sorted(per_student, key=lambda p: p["name"]):
@@ -399,6 +428,8 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start, alway
                 " Ze staan in de tijdlijn en het profiel, maar geven geen bewijs; de oefeningen deze periode tellen ze mee."
             )
             L.append("")
+        if p["flawed"]:
+            L += _flawed_lines(p["flawed"])
         L.append("### Diagnostiek")
         L.append("")
         L.append("**Per lesdag** (oefeningen · % juist · kalibratie · afgeronde subdoelen · waar):")

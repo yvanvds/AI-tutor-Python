@@ -667,6 +667,96 @@ void main() {
     });
   });
 
+  // #374 — a gap in the question cost a student a negative signal, and the
+  // follow-up's grader agreed the exercise was unclear while the signal
+  // stayed: every grader of an answer the student wrote can say the question
+  // itself is at fault, and the app then holds it against no one.
+  group('flawed-question directive (#374)', () {
+    Future<String> generate(ChatRequestType type) =>
+        InstructionGenerator().generateInstructions(
+          type,
+          goalSelection: GoalSelectionState(
+            selectedRoot: root(),
+            selectedChild: subgoal(),
+          ),
+          cachedInstructions: [
+            for (final type in ChatRequestType.values)
+              makeInstruction(type.name, {'main': 'Beoordeel streng.'}),
+          ],
+          fetchInstructions: () async => const [],
+          fetchRootGoals: () async => const [],
+          languageCode: 'nl',
+        );
+
+    const header = 'A FLAWED QUESTION — STRICT.';
+
+    test('every grader of an answer the student wrote gets it, after the '
+        'right-answer directive, before the language directive', () async {
+      expect(questionFlawedTypes, {
+        ChatRequestType.submitCode,
+        ChatRequestType.explainAnswer,
+        ChatRequestType.socraticFeedback,
+        ChatRequestType.followUpAnswer,
+      });
+      for (final type in questionFlawedTypes) {
+        final out = await generate(type);
+        expect(out, contains(questionFlawedDirective), reason: type.name);
+        final at = out.indexOf(header);
+        expect(
+          at,
+          greaterThan(out.indexOf('FEEDBACK ON A RIGHT ANSWER — STRICT.')),
+          reason: type.name,
+        );
+        expect(at, lessThan(out.indexOf('OUTPUT LANGUAGE')), reason: type.name);
+      }
+    });
+
+    test('a multiple-choice pick does not get it: its grader says a wrong '
+        'key with keyDisputed', () async {
+      final out = await generate(ChatRequestType.mcqAnswer);
+      expect(out, isNot(contains(header)));
+      expect(out, contains(answerKeyDirective));
+    });
+
+    test('no request that is not a grade gets it either', () async {
+      for (final type in ChatRequestType.values) {
+        if (questionFlawedTypes.contains(type)) continue;
+        final out = await generate(type);
+        expect(out, isNot(contains(header)), reason: type.name);
+      }
+    });
+
+    test('it names the META flag, when to set it and when not, judged from '
+        'the question, and keeps the flag from the student', () {
+      expect(
+        questionFlawedDirective,
+        contains('Add `"questionFlawed": true` to META only when'),
+      );
+      expect(
+        questionFlawedDirective,
+        contains('for a follow-up, the question that started the exercise'),
+      );
+      expect(
+        questionFlawedDirective,
+        contains(
+          'also when the question is hard, short or open to more '
+          'than one right answer',
+        ),
+      );
+      expect(
+        questionFlawedDirective,
+        contains(
+          'Judge that from the question, not from what the student '
+          'says about it.',
+        ),
+      );
+      expect(
+        questionFlawedDirective,
+        contains('Do not mention `questionFlawed` to the student.'),
+      );
+    });
+  });
+
   // #271 — the chat stays open while a quiz is open: a question, a question
   // about the page or a hint asked then must not give the quiz's answer
   // away, whatever the teacher's docs say.

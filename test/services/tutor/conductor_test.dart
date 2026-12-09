@@ -718,6 +718,35 @@ void main() {
       expect(s.f.calibration.difficulty, QuestionDifficulty.hard);
     });
 
+    test('#374: an answer that was not right to a question with a fault is '
+        'no attempt — the miss was the question\'s', () async {
+      final s = await setup();
+      for (var i = 0; i < 4; i++) {
+        final plan = _expectQuestion(await s.c.planNext());
+        s.c.notePlannedQuestion(plan);
+        await s.c.integrateAnswer(
+          plan: plan,
+          answer: GradedAnswer(
+            overallQuality: AnswerQuality.partial,
+            questionFault: QuestionFault.questionFlawed,
+            signals: [
+              GradedSignal(
+                subgoalId: 'elif',
+                loId: plan.targetLOs.single.id,
+                kind: LoSignalKind.positive,
+                strength: LoSignalStrength.moderate,
+              ),
+            ],
+          ),
+        );
+      }
+      // Four "partial" answers with a positive drop the next question a
+      // notch when they are attempts (the test above); these are not.
+      final next = await s.c.planNext();
+      expect(next.difficulty, QuestionDifficulty.hard);
+      expect(next.reason.notchDropFired, isFalse);
+    });
+
     test('three attempts are not enough', () async {
       final s = await setup();
       final q1 = await ask(s.c, quality: AnswerQuality.wrong);
@@ -8787,6 +8816,174 @@ void main() {
         expect(plan.isRecheck, isFalse);
         expect(plan.targetLOs.single.id, 'lo-a');
       });
+    });
+  });
+
+  // #374 (CONDUCTOR_POLICY §3.8): a pick of the answer key the grader called
+  // wrong gives no signal at all; a question the grader called wrong or
+  // unclear gives no negative. Either way a miss on it is no attempt, stays
+  // out of the calibration window and is still an oefening.
+  group('#374 a question with a fault (§3.8)', () {
+    const lo1 = LearningObjective(
+      id: 'lo1',
+      statement: 'one',
+      kind: LoKind.apply,
+    );
+    const lo2 = LearningObjective(
+      id: 'lo2',
+      statement: 'two',
+      kind: LoKind.apply,
+    );
+
+    Future<({Conductor c, _Fakes f, QuestionPlan plan})> setup() async {
+      final f = _Fakes();
+      final root = Goal(id: 'r', title: 'r', order: 0);
+      final subgoal = Goal(
+        id: 's',
+        title: 's',
+        parentId: 'r',
+        order: 0,
+        objectives: const [lo1, lo2],
+      );
+      f.roots.add(root);
+      f.children[root.id] = [subgoal];
+      f.selection = GoalSelectionState(
+        selectedRoot: root,
+        selectedChild: subgoal,
+      );
+      f.calibration = const StudentCalibration(
+        difficulty: QuestionDifficulty.medium,
+      );
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      final plan = _expectQuestion(await c.planNext());
+      c.notePlannedQuestion(plan);
+      return (c: c, f: f, plan: plan);
+    }
+
+    GradedSignal sig(String loId, LoSignalKind kind) => GradedSignal(
+      subgoalId: 's',
+      loId: loId,
+      kind: kind,
+      strength: LoSignalStrength.strong,
+    );
+
+    test('a picked disputed key drops every signal, right or wrong, each '
+        'with its reason; the turn still carries them, and no fallback '
+        'stands in', () async {
+      for (final quality in [AnswerQuality.wrong, AnswerQuality.correct]) {
+        final s = await setup();
+        final target = s.plan.targetLOs.single.id;
+        final other = target == 'lo1' ? 'lo2' : 'lo1';
+        final kind = quality == AnswerQuality.correct
+            ? LoSignalKind.positive
+            : LoSignalKind.negative;
+        final outcome = await s.c.integrateAnswer(
+          plan: s.plan,
+          answer: GradedAnswer(
+            overallQuality: quality,
+            questionFault: QuestionFault.keyPicked,
+            signals: [sig(target, kind), sig(other, LoSignalKind.positive)],
+          ),
+        );
+        expect(s.f.beliefs, isEmpty, reason: quality.name);
+        expect(outcome.appliedSignals, isEmpty, reason: quality.name);
+        expect(outcome.hadFallback, isFalse, reason: quality.name);
+        expect(outcome.droppedSignals.map((d) => (d.signal.loId, d.reason)), [
+          (target, SignalDropReason.keyPicked),
+          (other, SignalDropReason.keyPicked),
+        ], reason: quality.name);
+        expect(outcome.loSignals.map((l) => l.loId), [target, other]);
+        // Still an oefening (#217).
+        expect(s.f.oefeningen, 1, reason: quality.name);
+      }
+    });
+
+    test(
+      'a flawed question drops its negatives and keeps its positives',
+      () async {
+        final s = await setup();
+        final target = s.plan.targetLOs.single.id;
+        final other = target == 'lo1' ? 'lo2' : 'lo1';
+        final outcome = await s.c.integrateAnswer(
+          plan: s.plan,
+          answer: GradedAnswer(
+            overallQuality: AnswerQuality.partial,
+            questionFault: QuestionFault.questionFlawed,
+            signals: [
+              sig(target, LoSignalKind.negative),
+              sig(other, LoSignalKind.positive),
+            ],
+          ),
+        );
+        expect(outcome.droppedSignals.map((d) => (d.signal.loId, d.reason)), [
+          (target, SignalDropReason.questionFlawed),
+        ]);
+        expect(s.f.beliefs.keys, ['s__$other']);
+        expect(s.f.beliefs['s__$other']!.alpha, greaterThan(1.0));
+      },
+    );
+
+    test('a miss on a question with a fault stays out of the calibration '
+        'window; a right answer on one counts there', () async {
+      for (final fault in QuestionFault.values) {
+        final s = await setup();
+        await s.c.integrateAnswer(
+          plan: s.plan,
+          answer: GradedAnswer(
+            overallQuality: AnswerQuality.wrong,
+            questionFault: fault,
+            signals: [sig(s.plan.targetLOs.single.id, LoSignalKind.negative)],
+          ),
+        );
+        expect(s.f.calibration.recentAnswers, isEmpty, reason: fault.name);
+        expect(s.f.oefeningen, 1, reason: fault.name);
+
+        final right = await setup();
+        await right.c.integrateAnswer(
+          plan: right.plan,
+          answer: GradedAnswer(
+            overallQuality: AnswerQuality.correct,
+            questionFault: QuestionFault.questionFlawed,
+            signals: [
+              sig(right.plan.targetLOs.single.id, LoSignalKind.positive),
+            ],
+          ),
+        );
+        expect(right.f.calibration.recentAnswers, hasLength(1));
+      }
+    });
+
+    test('a picked disputed key earns no transfer credit', () async {
+      final s = await setup();
+      await s.c.integrateAnswer(
+        plan: s.plan,
+        answer: GradedAnswer(
+          overallQuality: AnswerQuality.correct,
+          questionFault: QuestionFault.keyPicked,
+          signals: [sig(s.plan.targetLOs.single.id, LoSignalKind.positive)],
+          transferLOs: const [GradedTransfer(subgoalId: 'earlier', loId: 'x')],
+        ),
+      );
+      final skipped = s.f.debugEvents.where(
+        (e) => e.$1 == 'conductor.transfer_skipped',
+      );
+      expect(skipped.single.$2!['keyPicked'], isTrue);
+    });
+
+    test('without a fault nothing changes: the same miss is an attempt in '
+        'the window, and its negative weighs', () async {
+      final s = await setup();
+      final outcome = await s.c.integrateAnswer(
+        plan: s.plan,
+        answer: GradedAnswer(
+          overallQuality: AnswerQuality.wrong,
+          signals: [sig(s.plan.targetLOs.single.id, LoSignalKind.negative)],
+        ),
+      );
+      expect(outcome.droppedSignals, isEmpty);
+      expect(s.f.calibration.recentAnswers, hasLength(1));
+      expect(s.f.beliefs.values.single.beta, greaterThan(1.0));
     });
   });
 }

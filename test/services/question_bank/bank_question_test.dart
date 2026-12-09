@@ -346,6 +346,23 @@ void main() {
       expect(plain.toMap().containsKey('keyDisputedAt'), isFalse);
     });
 
+    test('#374: a grading that called the question flawed is read and '
+        'written back; a question never called so carries neither', () {
+      final q = BankQuestion.tryFromCosmos({
+        ..._bank(_mcq())!.toMap(),
+        'questionFlawedCount': 1,
+        'questionFlawedAt': '2026-12-08T13:41:00.000Z',
+      })!;
+      expect(q.questionFlawedCount, 1);
+      expect(q.questionFlawedAt, DateTime.utc(2026, 12, 8, 13, 41));
+      expect(q.toMap()['questionFlawedCount'], 1);
+      expect(q.toMap()['questionFlawedAt'], '2026-12-08T13:41:00.000Z');
+      final plain = _bank(_mcq())!;
+      expect(plain.questionFlawedCount, 0);
+      expect(plain.toMap().containsKey('questionFlawedCount'), isFalse);
+      expect(plain.toMap().containsKey('questionFlawedAt'), isFalse);
+    });
+
     test('another option graded correct, or the key graded less, disagree', () {
       expect(
         withFeedback([

@@ -29,7 +29,8 @@ field never leaves until someone adds it here. On top of that:
     and `rootGoalIds`) and `defaultTrajectId`. A database without
     `trajecten` exports none; the stand-alone app then follows every root
     goal in `order`, and with it the bundle's default traject;
-  - `questions`: only `status: active`, without `createdByUid`, the counters
+  - `questions`: only `status: active` and none a grading called flawed
+    (`questionFlawedCount`, #374), without `createdByUid`, the counters
     and the hide history;
   - no field whose name looks like a key, secret or password ever leaves,
     whatever the list says and however deep it sits (`_is_key_like`); nor a
@@ -114,7 +115,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     }),
     # `BankQuestion.toMap` without who got it first (`createdByUid`), the
     # counters (`askedCount`, `answeredCount`, `correctCount`, `lastAskedAt`,
-    # `keyDisputedCount`, `keyDisputedAt`) and the hide history (`hiddenBy`,
+    # `keyDisputedCount`, `keyDisputedAt`, `questionFlawedCount`,
+    # `questionFlawedAt`) and the hide history (`hiddenBy`,
     # `hiddenAt`, `keptByTeacher`): those are about our students.
     "questions": frozenset({
         "id", "type", "subgoalId", "rootGoalId", "targetLOIds", "questionType",
@@ -263,6 +265,11 @@ def read_live(source) -> dict[str, list[dict]]:
                 continue
             # Checked here as well: the query is not the only gate.
             if container == "questions" and doc.get("status") != "active":
+                continue
+            # A question a grading called wrong or unclear itself (#374) is
+            # not served in the app; its counter does not leave, so the
+            # stand-alone app would serve it. It stays home.
+            if container == "questions" and doc.get("questionFlawedCount"):
                 continue
             docs.append(clean(container, doc))
         out[container] = sorted(docs, key=_sort_key(container))

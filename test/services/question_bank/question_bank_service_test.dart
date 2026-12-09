@@ -276,6 +276,32 @@ void main() {
       expect(store[q.id]!['correctCount'], 2);
     });
 
+    test(
+      '#374: a question its grader called flawed is not stored, even '
+      'when the answer was correct; one the bank has gets it counted',
+      () async {
+        await bank.recordFirstAnswer(
+          _code('Maak x vijf.'),
+          correct: true,
+          questionFlawed: true,
+        );
+        expect(store.docs, isEmpty);
+
+        final q = _mcq();
+        await bank.recordFirstAnswer(q, correct: true);
+        now = DateTime.utc(2026, 12, 8, 13, 41);
+        await bank.recordFirstAnswer(
+          _mcq(at: DateTime.utc(2026, 12, 8, 13, 40)),
+          correct: false,
+          questionFlawed: true,
+        );
+        final s = stored(q.id);
+        expect(s.answeredCount, 2);
+        expect(s.questionFlawedCount, 1);
+        expect(s.questionFlawedAt, DateTime.utc(2026, 12, 8, 13, 41));
+      },
+    );
+
     test("a newer build's fields on the doc survive the write", () async {
       final q = _mcq();
       await bank.recordFirstAnswer(q, correct: true);
@@ -472,6 +498,52 @@ void main() {
       expect(s.keyDisputedAt, DateTime.utc(2026, 9, 24, 12));
       expect(s.optionFeedback, hasLength(2));
       expect(s.graderDisagreesWithKey, isTrue);
+    });
+
+    test('#374: a grading that called the question itself flawed is counted '
+        'and stamped', () async {
+      final q = _code('Maak x vijf.');
+      seed(q, answered: 3, correct: 3);
+      await bank.recordAnswer(
+        questionId: q.id,
+        subgoalId: 's1',
+        correct: false,
+        quality: AnswerQuality.partial,
+      );
+      expect(store[q.id]!.containsKey('questionFlawedCount'), isFalse);
+
+      now = DateTime.utc(2026, 12, 8, 13, 41);
+      await bank.recordAnswer(
+        questionId: q.id,
+        subgoalId: 's1',
+        correct: false,
+        quality: AnswerQuality.wrong,
+        questionFlawed: true,
+      );
+      final s = stored(q.id);
+      expect(s.answeredCount, 5);
+      expect(s.questionFlawedCount, 1);
+      expect(s.questionFlawedAt, DateTime.utc(2026, 12, 8, 13, 41));
+    });
+
+    test('#374: the grader of a follow-up that called the question that '
+        'started the chain flawed flags it, without counting an answer; a '
+        'question the bank does not have is left alone', () async {
+      final q = _code('Maak x vijf.');
+      seed(q, answered: 2, correct: 1);
+      now = DateTime.utc(2026, 12, 8, 13, 41);
+      await bank.recordQuestionFlawed(questionId: q.id, subgoalId: 's1');
+      final s = stored(q.id);
+      expect(s.answeredCount, 2);
+      expect(s.askedCount, 1);
+      expect(s.questionFlawedCount, 1);
+      expect(s.questionFlawedAt, DateTime.utc(2026, 12, 8, 13, 41));
+
+      await bank.recordQuestionFlawed(
+        questionId: 's1_nothere',
+        subgoalId: 's1',
+      );
+      expect(store.docs.keys, [q.id]);
     });
 
     test(

@@ -85,8 +85,8 @@ tellingen, en pas na een "go" `apply`.
 | | |
 |---|---|
 | `cosmos.py` | REST-client: query met continuation, read, upsert met etag, create zonder overschrijven, delete met etag (ook gebruikt door `tooling/translations`, `tooling/question_bank` en `tooling/xp`); de inhoud van de oefeningen van een leerling (`turn_contents`, #228); de balk per doel (`progress`, #352) |
-| `rules.py` | de regel: replay van `turn_history`, stempel, hoogste niveau, M en P; toezicht uit de lestijd van de klas (`by_timetable`), of uit het vinkje van een klas zonder lesuren (`always_lesson`, #365); oefeningen die niet meetellen (`is_excluded`, #342); de signalen die mee op het voorstel gaan; het punt met doelen meegeteld (`score_counting`) |
-| `diagnostics.py` | tijdlijn, afwezigheid, bijna-lijst met herkomst en laatste vragen, profiel, fossielen, weggegooide signalen, oefeningen die niet telden voor hun leerdoel, oefeningen met geblokkeerd plakken van buiten de app (#334; een record zonder de velden is onbekend, nooit 0), het verloop van een dag (`trace`, #228) |
+| `rules.py` | de regel: replay van `turn_history`, stempel, hoogste niveau, M en P; toezicht uit de lestijd van de klas (`by_timetable`), of uit het vinkje van een klas zonder lesuren (`always_lesson`, #365); oefeningen die niet meetellen (`is_excluded`, #342); signalen die wegvallen door een fout in de vraag (`fault_drops`, #374); de signalen die mee op het voorstel gaan; het punt met doelen meegeteld (`score_counting`) |
+| `diagnostics.py` | tijdlijn, afwezigheid, bijna-lijst met herkomst en laatste vragen, profiel, fossielen, weggegooide signalen, oefeningen die niet telden voor hun leerdoel, oefeningen met geblokkeerd plakken van buiten de app (#334; een record zonder de velden is onbekend, nooit 0), oefeningen met een fout in de vraag (#374), het verloop van een dag (`trace`, #228) |
 | `evaluate.py` | de acht commando's; rendert concept, sidecar en `trace` |
 | `tests/` | de commando's tegen een nep-Cosmos met verzonnen leerlingen: `python -m unittest discover -s tooling/evaluation/tests` |
 
@@ -117,9 +117,36 @@ Bij een sidecar van vóór deze tellingen laat `apply` `staleLoCount`,
 `supervisedTurns` en `homeTurns` weg in plaats van ze op 0 te zetten: een
 ontbrekend veld is eerlijker dan een verzonnen nul.
 
-## Regelversie `1.1.3-eval12`
+## Regelversie `1.1.3-eval13`
 
-PUNTENFORMULE v1.1.3, herspeeld uit `turn_history`. `eval12` (2026-11-26,
+PUNTENFORMULE v1.1.3, herspeeld uit `turn_history`. `eval13` (#374) volgt
+de app als **de vraag zelf fout** was, vanaf de build die het bracht
+(3.2.0, `rules.QUESTION_FAULT_FROM`, op de `clientVersion` van de
+oefening):
+
+- koos de leerling bij een meerkeuzevraag de sleutel die de grader fout
+  noemde (`keyPicked` en `keyDisputed` op het record), dan telt geen enkel
+  signaal van die keuze: de leerling koos wat de vraag bedoelde;
+- noemde de grader de vraag zelf fout, tegenstrijdig of onvolledig
+  (`questionFlawed`), dan telt geen negatief signaal ervan; een positief
+  telt wel.
+
+Een weggevallen signaal op het gevraagde leerdoel is geen eigen vraag: het
+verzet geen telling van juiste eigen vragen, en een vervolgvraag maakt er
+niets mee af (#326). Op een vervolgvraag vallen alleen de negatieven van de
+vervolgvraag weg; de vraag die de keten begon, telde zoals ze was
+(`rules.fault_drops`). Een oefening van een oudere build telt zoals die
+build ze schreef: geen ervan draagt de velden.
+
+Het concept noemt per leerling de oefeningen met een fout in de vraag
+(*Fout in de vraag*, en in het overzicht), elk met het id om aan `markeer`
+te geven als de vraag niet mag tellen: de oefening zelf, of bij een
+vervolgvraag de vraag die de keten begon (`chainStartId` op de gebeurtenis
+`questionFlawed`, anders de laatste oefening ervoor die geen vervolgvraag
+is; `diagnostics.flawed_oefeningen`). `trace` noemt de weggevallen signalen
+met hun reden: "de sleutel gekozen die fout is", "fout in de vraag".
+
+`eval12` (2026-11-26,
 #342) slaat een **oefening over die niet meetelt**: een antwoord dat de
 leerling niet zelf schreef, maar uit een chatbot plakte (opmaak die niemand
 in het antwoordvak typt, een chatbot die de lezer aanspreekt, tekst die

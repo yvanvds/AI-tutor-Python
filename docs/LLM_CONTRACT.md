@@ -271,10 +271,20 @@ counts):
   as before; `McqFeedback.toJson` leaves the field out, so it is not on the
   exercise's history a later call on the exercise reads. The TEXT is held
   to the directive: no word about the key.
+- **A pick of the disputed key does not count** (#374). When the student
+  picked the very option the key names, they chose what the question
+  meant, and the question had no right option, or one its author got
+  wrong too: the turn carries `QuestionFault.keyPicked`, the conductor
+  drops every signal of it (conductor policy 3.8), the record says
+  `keyPicked`, and the student is told in a notice that the question had a
+  mistake and the answer does not count — the app's notice, not the
+  grader's TEXT. A pick of another option is the student's own, and
+  counts as graded.
 
 The field is optional and additive: a grader that never sets it changes
 nothing, and a reply that sets it on a right key costs one question the
-bank stops serving — the teacher sees why and can look.
+bank stops serving and, if the student picked the key, one pick that does
+not count — the teacher sees why and can look.
 
 ### The follow-up directive (#372)
 
@@ -360,6 +370,64 @@ teacher imports it.
 
 The directive lives in code, like the follow-up directive, so it holds
 whatever the teacher-editable grader docs say.
+
+### A flawed question (#374)
+
+A grader grades the answer against the question as it was written, so a
+gap in the question becomes a gap in the answer. In a teacher test session
+on 2026-12-08 an exercise that never said how two values differed cost a
+negative signal; the follow-up's grader agreed the exercise was unclear,
+and the signal stayed. The grader of an answer the student wrote can now
+say so in a field of its own.
+
+Every grading call of an answer the student wrote — `submit_code`,
+`explain_answer`, `socratic_feedback` and `follow_up_answer`
+(`questionFlawedTypes`, the same calls as the right-answer directive) —
+gets `questionFlawedDirective` from
+`lib/services/tutor/instruction_generator.dart`, appended right after the
+right-answer directive and before the output-language directive:
+
+- check the question itself before grading — on a follow-up, the
+  question that started the exercise and the follow-up both;
+- add `"questionFlawed": true` to META only when the question is wrong
+  (its code or its claim is not true), contradicts itself, or leaves out
+  something the answer depends on, so that a careful student could not
+  know what was asked; not when it is merely hard, short or open to more
+  than one right answer;
+- judge that from the question, not from what the student says about it;
+- grade the answer as without the flag, never mention the field to the
+  student — the feedback may say the question was unclear or wrong.
+
+A multiple-choice pick does not get it: its grader says a wrong key
+outright with `keyDisputed` ("A disputed key").
+
+What the app does with it (`CodeFeedback`, `ExplainFeedback` and
+`SocraticFeedback.questionFlawed`, only a JSON `true` counts; the reply on
+the exercise's history leaves it out):
+
+- **No negative counts** (`QuestionFault.questionFlawed`, conductor
+  policy 3.8): the conductor drops the turn's negatives — a positive still
+  counts, as what the answer showed all the same. An answer that was not
+  right is no attempt and stays out of the calibration window; the
+  student is told in a notice that the exercise had a mistake and what
+  was not right does not count against them.
+- **On the record**: `questionFlawed` on `turn_history`, and a
+  `questionFlawed` event (audit) for the teacher with the question's bank
+  id. On a follow-up the flaw may be the question's that started the
+  chain, whose own signals were already applied: the event names that
+  question (`questionId`) and its turn (`chainStartId`), with
+  `followUp: true`, and the evaluation draft lists it for the teacher to
+  mark (`markeer`, #342).
+- **The bank** counts it on the question (`questionFlawedCount`, the last
+  time in `questionFlawedAt`) — on a follow-up, on the question that
+  started the chain — and no longer serves it (conductor policy 2.7); a
+  new question its first grader calls flawed is not stored. The Questions
+  page warns the teacher.
+
+The field is optional and additive, and lives in code for the same reason
+as the answer-key directive: the bank and the belief update depend on it.
+A grader that sets it on a sound question costs one question the bank
+stops serving and the negatives of one answer — the teacher sees why.
 
 ### Conversation history (#184)
 
@@ -703,6 +771,13 @@ the grader of a pick found the answer key it was told (`correct_option`)
 wrong, whichever option was picked; absent otherwise. For the app, never
 for the student — see "A disputed key".
 
+`questionFlawed` is optional and on the grade of an answer the student
+wrote — `code_feedback`, `explain_feedback`, `socratic_feedback` (also a
+follow-up's grade) — only (#374): `true` when the question itself is
+wrong, contradicts itself or leaves out what the answer depends on;
+absent otherwise. For the app, never for the student — see "A flawed
+question".
+
 ### Field semantics
 
 **`overallQuality`** — coarse single-question verdict. Functions as a
@@ -916,7 +991,13 @@ answer was just graded.
 - **A wrong key is also said outright** (#198): `keyDisputed` in the
   `mcq_feedback` META, whatever the pick — the grade cannot show a wrong
   key when the pick is another wrong option. The bank treats it as a
-  contradiction; the student never sees it.
+  contradiction; the student never sees it. A pick of that key does not
+  count (#374).
+- **A broken question does not count against the student** (#374). The
+  grader of an answer the student wrote says a wrong, self-contradictory
+  or incomplete question with `questionFlawed`, by a directive in code;
+  the conductor drops the turn's negatives, the bank stops serving the
+  question, and the teacher sees it.
 
 ## What this contract deliberately does not do
 

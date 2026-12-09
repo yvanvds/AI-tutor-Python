@@ -1184,7 +1184,9 @@ about it:
   has the same generation — another student's correct answer stored it,
   also in the same instant (a 409 on the create) — the ask and the answer
   count on that doc, whatever the answer. Socratic questions are never
-  stored: the bank does not serve them. The turn record names the
+  stored: the bank does not serve them. Nor is a question whose first
+  grader called it flawed (#374, 3.8), even when that answer was
+  correct. The turn record names the
   question (`questionId`) either way: the id is a content hash, fixed once
   the question exists.
 - *A question hides itself when too few answers are correct.* After an
@@ -1223,7 +1225,11 @@ asked (3.2).
 needs an answer key that is one of its options (stored as option text,
 since the options are shuffled) and that no grading ever contradicted or
 called wrong (#198) — `graderDisagreesWithKey`, the warning on the
-Questions page: a key the grader doubted is not one to grade by. Nor one
+Questions page: a key the grader doubted is not one to grade by. No
+question of any type that a grading called flawed itself (#374, 3.8,
+`questionFlawedCount` with `questionFlawedAt`): the grader of an answer
+said it is wrong, contradicts itself or leaves out what the answer depends
+on; the Questions page warns about it first. Nor one
 with two options that look the same in a tile (#254,
 `MultipleChoice.hasLookAlikeOptions`: the same text but for whitespace at
 the end of a line or empty lines at the end), which a fresh question would
@@ -1308,9 +1314,20 @@ question, and the bank records the contradiction, so the question is not
 served again and the teacher sees it. A key grade is not a grading call:
 it stays out of the degraded-mode window (7.3).
 
+**A pick of the disputed key does not count (#374).** When the grader says
+the key is wrong and the student picked the very option the key names —
+on a bank question or a fresh one — the student chose what the question
+meant: the question had no right option, or one its author got wrong too.
+No signal of that pick counts (3.8, `QuestionFault.keyPicked`); the turn
+record says `keyPicked`, and the student is told the question had a
+mistake and the answer does not count. A pick of another option under a
+disputed key is the student's own and counts as graded.
+
 **A code question from the bank is graded by the model**, as a fresh one
 is: `submitCode` / `explainAnswer` on the exercise's own exchange, whose
-first entry is the bank question; follow-ups as usual.
+first entry is the bank question; follow-ups as usual. A grader that calls
+the question flawed (`questionFlawed`, #374, 3.8) is counted on the bank
+doc, and the question is no longer served.
 
 **The bank is best-effort.** It never breaks or delays an exercise: a
 missing `questions` container, an error, or a bank or turn history that
@@ -1871,7 +1888,68 @@ itself is dropped — it already took a direct signal; likewise a nomination on 
 took a cross-subgoal incidental signal, or a review flag, this turn
 (2.4, #108, #167). Other nominations follow the rules above.
 
-### 3.8 What this section deliberately does not address
+### 3.8 A question with a fault (#374)
+
+A grade measures the student only if the question was sound. Two faults
+are the question's, not the student's, and the student is not held to
+them (`QuestionFault`, carried on `GradedAnswer.questionFault`):
+
+- **`keyPicked`** — a multiple-choice pick of the answer key that the
+  grader of the pick called wrong (`keyDisputed`, #198, 2.7). The student
+  chose what the question meant. **No signal of the pick counts**,
+  whichever way it was graded, and it earns no transfer credit (3.7).
+- **`questionFlawed`** — the grader of an answer the student wrote said
+  the question itself is wrong, contradicts itself or leaves out what the
+  answer depends on (META `questionFlawed`, LLM contract "A flawed
+  question", by a directive in code). **Its negatives do not count**,
+  incidental ones (2.4) included; a positive counts, as what the answer
+  showed all the same. A grader of a follow-up may set it too: then the
+  follow-up's negatives are dropped.
+
+A dropped signal is dropped before anything else reads it, with its
+reason (`SignalDropReason.keyPicked` / `questionFlawed`, in
+`turn_content.droppedSignals`, 8.1): no weight, no clock, no own question
+(4.1), no ratchet, no review flag. It stays on the turn record's
+`loSignals` — it is the grader's — so a replay can drop it again by the
+record's flags (`keyPicked`, `questionFlawed`, 8.1).
+
+An answer that was **not right** to a question with a fault
+(`GradedAnswer.notRightOnFaultyQuestion`) also:
+
+- is no attempt on its LO (2.3, #227): the counter of attempts without a
+  correct answer neither rises nor resets;
+- stays out of the calibration window (section 5): the level was not too
+  high, the question was wrong;
+- raises no number in the session bar (#325) — nothing was written;
+- on a recheck (2.6), does not mark the LO missed for the session.
+
+A right answer to a flawed question counts there as usual, and every
+answer is still an oefening (#217): XP and the oefening count stay.
+
+**What the student sees.** A notice after the feedback: for a picked
+disputed key, that the question had a mistake and the answer does not
+count; for a flawed question answered not right, that the exercise had a
+mistake and what was not right does not count against them. Nothing after
+a right answer: nothing was held against it.
+
+**What the teacher sees.** A `questionFlawed` event (audit, 8.2) on the
+turn, with the question's bank id. On a follow-up the flaw may be the
+question's that started the chain, whose own signals were applied before
+the follow-up's grader saw the gap: the event names that question
+(`questionId`) and its turn (`chainStartId`), with `followUp: true`. The
+app does not take back what that turn already wrote; the evaluation draft
+lists every flagged oefening with the id to mark if it should not count
+(`tooling/evaluation`, `markeer`, #342), and the replay drops what the
+app dropped (rule set `eval13`, by `clientVersion`).
+
+**The bank** (2.7) counts a flawed question (`questionFlawedCount`,
+`questionFlawedAt`) and no longer serves it — on a follow-up, the question
+that started the chain, when the bank has it, without counting the
+follow-up as an answer to it. A new one its first grader calls flawed is
+not stored, and the stand-alone export
+(`tooling/curriculum/export_bundle.py`) leaves out one that was.
+
+### 3.9 What this section deliberately does not address
 
 - **The mastery decision** (when does an LO count as mastered, given
   the belief shape we just defined). Section 4.
@@ -2652,6 +2730,14 @@ rules ignore follow-up answers entirely.
 dialogue, not a solution; any `transferLOs` the grader emits on one are
 dropped.
 
+**A follow-up's grader may call the question flawed (#374, 3.8).** It
+sees the question that started the exercise and the follow-up both, and
+is told to check them. Then the follow-up's negatives are dropped, and a
+`questionFlawed` event names the question that started the chain
+(`chainStartId`, its bank id as `questionId`): that question's own signals
+were applied before the gap came out, and stay; the teacher decides
+whether it counts. The bank stops serving that question (2.7).
+
 ### 6.3 When follow-ups fire
 
 A follow-up presents when **all** of the following hold:
@@ -3171,6 +3257,15 @@ TurnRecord {
   keyDisputed: bool?
   askedAt: string?
 
+  // A question with a fault (#374, 3.8). `keyPicked`: the pick was the
+  // answer key the grader called wrong (with `keyDisputed`) — no signal of
+  // it counted. `questionFlawed`: the grader said the question itself is
+  // wrong, contradicts itself or leaves out what the answer depends on —
+  // its negatives did not count. The signals stay in `loSignals`; the
+  // replay drops them again by these flags. Each omitted when false.
+  keyPicked: bool?
+  questionFlawed: bool?
+
   usage: {
     model: string,                   // the model of the last call
     promptTokens: int,               // OpenAI's prompt_tokens, cached included
@@ -3255,7 +3350,8 @@ TurnContent {
                               //   unknownLo (the scope check), then
                               //   laterSubgoal | outsideActiveRoot |
                               //   unknownLo | incidentalNeutral (#204) |
-                              //   incidentalNegative (#167) (the conductor)
+                              //   incidentalNegative (#167) | keyPicked |
+                              //   questionFlawed (#374, 3.8) (the conductor)
   context: {
     activeRootId, activeSubgoalId,        // when the answer was graded
     selectedRootId, selectedChildId,
@@ -3355,6 +3451,14 @@ Each `signalEvents[*].kind` is one of:
   per session (reset on `setTarget`). Oefeningen that count for
   nothing while mostly right are what `noProgress` does not catch;
   with #225 fixed this is the watch for the next bug of its kind.
+- `questionFlawed` — the grader of an answer said the question itself
+  is wrong, contradicts itself or leaves out what the answer depends on
+  (#374, 3.8): the turn's negatives did not count. `details: {questionId,
+  followUp, chainStartId}`: the question's bank id; on a follow-up
+  (`followUp: true`), the question that started the chain and its turn
+  (`chainStartId`), whose own signals did count. The drawer shows the
+  question by its short ID; on a follow-up it says that question counted,
+  for the teacher to check and, if need be, mark (`markeer`, #342).
 
 **Audit, strong when well-evidenced (the event carries its severity):**
 

@@ -110,6 +110,8 @@ class _FollowUpInFlight {
     required this.depth,
     required this.question,
     required this.askedAt,
+    this.chainStartTurnId,
+    this.chainStartQuestion,
   });
 
   /// The plan the grader was originally answering (carries `targetLOs`,
@@ -126,6 +128,13 @@ class _FollowUpInFlight {
   /// When the follow-up was asked (#220): the `askedAt` of its grade's
   /// turn record.
   final DateTime askedAt;
+
+  /// The turn record of the question that started the chain, and that
+  /// question as the bank knows it (#374): what a grader who calls the
+  /// question flawed on a follow-up flags — for the teacher, and in the
+  /// bank.
+  final String? chainStartTurnId;
+  final BankQuestion? chainStartQuestion;
 }
 
 class _RequestInput {
@@ -1299,6 +1308,7 @@ class TutorService extends Notifier<TutorState> {
     required List<TransferLoRef> transferLOs,
     required FollowUp? followUp,
     bool keyDisputed = false,
+    bool questionFlawed = false,
     String feedback = '',
   }) async {
     final plan = _inFlightPlan;
@@ -1325,6 +1335,18 @@ class TutorService extends Notifier<TutorState> {
         bankQuestion != null &&
         bankQuestion.isMultipleChoice &&
         _keyOfPick() != null;
+    // #374: and the student picked that key — what the question meant. The
+    // question had no right option, or one its author got wrong too: no
+    // signal of the pick counts. A grader of an open answer may say the
+    // question itself is wrong, contradicts itself or leaves out what the
+    // answer depends on: its negatives do not count (CONDUCTOR_POLICY §3.8).
+    final keyPicked =
+        disputed && ref.read(activeMcqProvider)?.selected == _keyOfPick();
+    final fault = keyPicked
+        ? QuestionFault.keyPicked
+        : questionFlawed
+        ? QuestionFault.questionFlawed
+        : null;
 
     final now = _turnClockNow();
     final provenance = await _resolveProvenance(at: now);
@@ -1398,7 +1420,40 @@ class TutorService extends Notifier<TutorState> {
       chainDepth: chainDepthOnAnswer,
       provenance: provenance,
       fromAnswerKey: gradedByKey,
+      questionFault: fault,
     );
+    // The student hears it right after the feedback (#374): a pick of a
+    // wrong key does not count; what was not right in an answer to a
+    // flawed question does not count against them.
+    if (fault == QuestionFault.keyPicked) {
+      _chat.addSystemNotice(const ChatNotice(ChatNoticeKind.disputedKeyPicked));
+    } else if (answer.notRightOnFaultyQuestion) {
+      _chat.addSystemNotice(const ChatNotice(ChatNoticeKind.questionFlawed));
+    }
+    // The teacher sees a flawed question (#374): this one, or — on a
+    // follow-up — the question that started the chain, whose own signals
+    // were already applied.
+    final flawedEvent = fault == QuestionFault.questionFlawed
+        ? TurnSignalEvent.of(
+            TurnSignalEventKind.questionFlawed,
+            details: {
+              'questionId': ?(isFollowUpGrading
+                  ? priorFollowUp.chainStartQuestion?.id
+                  : bankQuestion?.id),
+              if (isFollowUpGrading) 'followUp': true,
+              if (isFollowUpGrading)
+                'chainStartId': ?priorFollowUp.chainStartTurnId,
+            },
+          )
+        : null;
+    if (fault != null) {
+      _debug.recordEvent('tutor.question_fault', {
+        'fault': fault.name,
+        'questionId': bankQuestion?.id,
+        'isFollowUp': isFollowUpGrading,
+        'quality': quality.name,
+      });
+    }
     // The conductor counts this oefening (#217) — a first graded answer,
     // not a follow-up — and its XP reaches the level on the next account
     // poll. Armed before the count is written, so that poll cannot come
@@ -1439,7 +1494,7 @@ class TutorService extends Notifier<TutorState> {
       subgoalProgressAfter: outcome.subgoalProgressAfter,
       loStatusAfter: outcome.loStatusAfter,
       subgoalAdvanced: outcome.subgoalAdvanced,
-      signalEvents: outcome.signalEvents,
+      signalEvents: [...outcome.signalEvents, ?flawedEvent],
       provenance: provenance,
       transferCredits: outcome.transferCredits,
       reviewFlags: outcome.reviewFlags,
@@ -1454,6 +1509,9 @@ class TutorService extends Notifier<TutorState> {
       gradedByKey: gradedByKey,
       // #198 on the student's own record, for the "Bugjager" badge (#220).
       keyDisputed: disputed,
+      // #374: what the replay needs to drop what the conductor dropped.
+      keyPicked: keyPicked,
+      questionFlawed: fault == QuestionFault.questionFlawed,
       // How long the question was on screen (#220): the follow-up's own
       // moment for a follow-up, else the question's.
       askedAt: isFollowUpGrading ? priorFollowUp.askedAt : _questionAskedAt,
@@ -1501,6 +1559,21 @@ class TutorService extends Notifier<TutorState> {
         fromBank: fromBank,
         quality: outcome.overallQuality,
         keyDisputed: disputed,
+        questionFlawed: fault == QuestionFault.questionFlawed,
+      );
+    }
+    // A follow-up's grader that calls the question flawed (#374) flags the
+    // question that started the chain in the bank too: it is not served
+    // again. A fresh one the bank never stored is left alone.
+    final chainStart = priorFollowUp?.chainStartQuestion;
+    if (fault == QuestionFault.questionFlawed && chainStart != null) {
+      unawaited(
+        ref
+            .read(questionBankServiceProvider)
+            .recordQuestionFlawed(
+              questionId: chainStart.id,
+              subgoalId: chainStart.subgoalId,
+            ),
       );
     }
 
@@ -1545,6 +1618,14 @@ class TutorService extends Notifier<TutorState> {
         plan: plan,
         question: nextFollowUp,
         depth: chainDepthOnAnswer + 1,
+        // The question that started the chain (#374): this one, or the one
+        // the follow-up just answered was itself chained to.
+        chainStartTurnId: isFollowUpGrading
+            ? priorFollowUp.chainStartTurnId
+            : record.id,
+        chainStartQuestion: isFollowUpGrading
+            ? priorFollowUp.chainStartQuestion
+            : bankQuestion,
       );
       return IntegrateOutcome.followUpPresented;
     }
@@ -1707,6 +1788,8 @@ class TutorService extends Notifier<TutorState> {
     required QuestionPlan plan,
     required FollowUp question,
     required int depth,
+    String? chainStartTurnId,
+    BankQuestion? chainStartQuestion,
   }) {
     _chat.addTutorMessage(question.question);
     unawaited(ref.read(soundServiceProvider).askQuestion());
@@ -1719,6 +1802,8 @@ class TutorService extends Notifier<TutorState> {
       depth: depth,
       question: question,
       askedAt: _turnClockNow(),
+      chainStartTurnId: chainStartTurnId,
+      chainStartQuestion: chainStartQuestion,
     );
     _debug.recordEvent('tutor.follow_up_presented', {
       'depth': depth,
@@ -2604,12 +2689,16 @@ class TutorService extends Notifier<TutorState> {
   /// generated, which the bank then keeps only when the answer is correct
   /// (#215: `partial` is not) and only for a type it serves; for a
   /// multiple-choice pick, with the feedback the student got on it, and
-  /// whether the grader said its answer key is wrong ([keyDisputed], #198).
+  /// whether the grader said its answer key is wrong ([keyDisputed], #198);
+  /// and whether the grader of an open answer called the question itself
+  /// flawed ([questionFlawed], #374): then the bank no longer serves it,
+  /// and a fresh one is not stored.
   void _bankAnswer(
     BankQuestion question, {
     required bool fromBank,
     required AnswerQuality quality,
     bool keyDisputed = false,
+    bool questionFlawed = false,
   }) {
     final bank = ref.read(questionBankServiceProvider);
     final correct = quality == AnswerQuality.correct;
@@ -2624,6 +2713,7 @@ class TutorService extends Notifier<TutorState> {
           feedback: mcq?.feedback,
           quality: mcq?.feedbackQuality,
           keyDisputed: keyDisputed,
+          questionFlawed: questionFlawed,
         ),
       );
       return;
@@ -2632,6 +2722,7 @@ class TutorService extends Notifier<TutorState> {
     _debug.recordEvent('tutor.question_banked', {
       'questionId': question.id,
       'firstAnswerCorrect': correct,
+      if (questionFlawed) 'questionFlawed': true,
     });
     unawaited(
       bank.recordFirstAnswer(
@@ -2641,6 +2732,7 @@ class TutorService extends Notifier<TutorState> {
         feedback: mcq?.feedback,
         quality: mcq?.feedbackQuality,
         keyDisputed: keyDisputed,
+        questionFlawed: questionFlawed,
       ),
     );
   }
