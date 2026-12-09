@@ -801,6 +801,38 @@
               </div>
             </details>
           </li>
+          <li>
+            <details class="curriculum-goal">
+              <summary>
+                <span class="curriculum-number">11</span>
+                <span class="curriculum-heading">
+                  <span class="curriculum-title">Investigating real data</span>
+                  <span class="curriculum-count">4 subgoals</span>
+                </span>
+              </summary>
+              <div class="curriculum-body">
+                <p>You can answer a question with real series of measurements: read and check a CSV file, remove the noise with a moving average, fit a straight line through the points and explain its slope, do the same work in a few lines with pandas, and say which conclusion the data do and do not support.</p>
+                <dl class="curriculum-subgoals">
+                  <div id="subgoal-csv-inlezen">
+                    <dt>Reading and checking a CSV file</dt>
+                    <dd>You can read a CSV file as a list of dictionaries, convert a column to numbers, check the data for missing and impossible values before you calculate with it, and draw a column against time.</dd>
+                  </div>
+                  <div id="subgoal-voortschrijdend-gemiddelde">
+                    <dt>Noise and trend: the moving average</dt>
+                    <dd>You can make the trend in a series of measurements visible: predict a moving average and write it yourself, draw the smooth line over the raw data, compare two periods, and explain what the choice of the window does.</dd>
+                  </div>
+                  <div id="subgoal-trendlijn">
+                    <dt>A straight line through the points: the trend line</dt>
+                    <dd>You can calculate the straight line that fits a series of measured points best, draw it together with the points, explain what the slope means with its unit, and say why a prediction far outside the measurements is uncertain.</dd>
+                  </div>
+                  <div id="subgoal-pandas">
+                    <dt>Faster with pandas: from question to conclusion</dt>
+                    <dd>You can read a CSV file from a file or from a web address with pandas, look at the table, filter rows and summarise a column, calculate a moving average and a trend line in one line, and explain which conclusion the data do and do not support.</dd>
+                  </div>
+                </dl>
+              </div>
+            </details>
+          </li>
         </ol>
         <!-- curriculum:end -->
       </div>
@@ -1437,6 +1469,14 @@
                     <p class="reference-lesson">Lesson: <a href="#subgoal-rekenen-numpy">Faster with numpy</a></p>
                   </dd>
                 </div>
+                <div>
+                  <dt><code>np.polyfit(x, y, 1)</code></dt>
+                  <dd>
+                    <p>The trend line through the points: gives the slope and the intercept of the line of best fit. The 1 asks for a straight line.</p>
+                    <div class="code"><pre><code>x = np.array([0, 1, 2, 3])&#10;y = np.array([1, 3, 5, 7])&#10;a, b = np.polyfit(x, y, 1)&#10;print(round(a, 2), round(b, 2))  # 2.0 1.0</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
+                  </dd>
+                </div>
               </dl>
             </div>
           </details>
@@ -1491,6 +1531,94 @@
                     <p>Reads the answer as JSON and gives back the Python structure, as <code>json.load</code> does for a file.</p>
                     <div class="code"><pre><code>data = antwoord.json()&#10;for munt, koers in data["rates"].items():&#10;    print(munt, koers)</code></pre></div>
                     <p class="reference-lesson">Lesson: <a href="#subgoal-json">JSON: data from a file and from the web</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">csv</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import csv</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>csv.DictReader(file)</code></dt>
+                  <dd>
+                    <p>Reads an opened CSV file row by row: every row becomes a dictionary with the column names as keys. Every value is a text.</p>
+                    <div class="code"><pre><code>with open("co2.csv") as bestand:&#10;    rijen = list(csv.DictReader(bestand))&#10;print(rijen[0])  # {'jaar': '1959', 'ppm': '315.98'}</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-csv-inlezen">Reading and checking a CSV file</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">pandas</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import pandas as pd</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>pd.read_csv(name)</code></dt>
+                  <dd>
+                    <p>Reads a CSV file as a table (DataFrame). Between the quotation marks is a file name or a web address.</p>
+                    <div class="code"><pre><code>df = pd.read_csv("co2.csv")&#10;print(len(df))  # 67</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">A table (pandas.DataFrame)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import pandas as pd&#10;df = pd.read_csv("co2.csv")</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.head()</code></dt>
+                  <dd>
+                    <p>The first five rows of the table, or as many as you put between the brackets.</p>
+                    <div class="code"><pre><code>print(df.head(2))&#10;#    jaar     ppm&#10;# 0  1959  315.98&#10;# 1  1960  316.91</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.describe()</code></dt>
+                  <dd>
+                    <p>A summary of every column of numbers: the number of values, the mean, the smallest and the largest.</p>
+                    <div class="code"><pre><code>print(df.describe())&#10;# max    2025.000000  427.350000</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <details class="reference-group">
+            <summary><span class="reference-title">A column of a table (pandas.Series)</span></summary>
+            <div class="reference-body">
+              <div class="code"><pre><code>import pandas as pd&#10;df = pd.read_csv("co2.csv")&#10;ppm = df["ppm"]</code></pre></div>
+              <dl class="reference-items">
+                <div>
+                  <dt><code>.mean()</code></dt>
+                  <dd>
+                    <p>The mean of the column. Empty cells do not count.</p>
+                    <div class="code"><pre><code>print(round(ppm.mean(), 2))  # 361.25</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.max()</code></dt>
+                  <dd>
+                    <p>The largest value of the column; <code>min()</code> gives the smallest and <code>sum()</code> the sum.</p>
+                    <div class="code"><pre><code>print(ppm.max(), ppm.min())  # 427.35 315.98</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
+                  </dd>
+                </div>
+                <div>
+                  <dt><code>.rolling(n)</code></dt>
+                  <dd>
+                    <p>A window of <code>n</code> values that slides over the column. With <code>.mean()</code> after it, that is the moving average; the first <code>n - 1</code> values are empty (NaN).</p>
+                    <div class="code"><pre><code>glad = ppm.rolling(3).mean()&#10;print(round(glad[2], 2))  # 316.84</code></pre></div>
+                    <p class="reference-lesson">Lesson: <a href="#subgoal-pandas">Faster with pandas: from question to conclusion</a></p>
                   </dd>
                 </div>
               </dl>

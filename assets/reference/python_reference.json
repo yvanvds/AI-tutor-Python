@@ -644,6 +644,15 @@
           "summary": { "nl": "Het getal π, zoals `math.pi`.", "en": "The number π, like `math.pi`." },
           "example": "print(np.pi)  # 3.141592653589793",
           "lesson": "rekenen-numpy"
+        },
+        {
+          "name": "polyfit", "kind": "function", "signature": "polyfit(x, y, 1)",
+          "summary": {
+            "nl": "De trendlijn door de punten: geeft de helling en het snijpunt van de best passende rechte. De 1 vraagt een rechte.",
+            "en": "The trend line through the points: gives the slope and the intercept of the line of best fit. The 1 asks for a straight line."
+          },
+          "example": "x = np.array([0, 1, 2, 3])\ny = np.array([1, 3, 5, 7])\na, b = np.polyfit(x, y, 1)\nprint(round(a, 2), round(b, 2))  # 2.0 1.0",
+          "lesson": "pandas"
         }
       ]
     },
@@ -704,6 +713,101 @@
           },
           "example": "data = antwoord.json()\nfor munt, koers in data[\"rates\"].items():\n    print(munt, koers)",
           "lesson": "json"
+        }
+      ]
+    },
+    {
+      "id": "csv",
+      "kind": "module",
+      "title": { "nl": "csv", "en": "csv" },
+      "setup": "import csv",
+      "items": [
+        {
+          "name": "DictReader", "kind": "function", "signature": "DictReader(file)",
+          "summary": {
+            "nl": "Leest een geopend CSV-bestand rij per rij: elke rij wordt een woordenboek met de kolomnamen als sleutels. Elke waarde is een tekst.",
+            "en": "Reads an opened CSV file row by row: every row becomes a dictionary with the column names as keys. Every value is a text."
+          },
+          "example": "with open(\"co2.csv\") as bestand:\n    rijen = list(csv.DictReader(bestand))\nprint(rijen[0])  # {'jaar': '1959', 'ppm': '315.98'}",
+          "lesson": "csv-inlezen"
+        }
+      ]
+    },
+    {
+      "id": "pandas",
+      "kind": "module",
+      "title": { "nl": "pandas", "en": "pandas" },
+      "setup": "import pandas as pd",
+      "items": [
+        {
+          "name": "read_csv", "kind": "function", "signature": "read_csv(name)", "returns": "pandas.DataFrame",
+          "summary": {
+            "nl": "Leest een CSV-bestand in als tabel (DataFrame). Tussen de aanhalingstekens staat een bestandsnaam of een webadres.",
+            "en": "Reads a CSV file as a table (DataFrame). Between the quotation marks is a file name or a web address."
+          },
+          "example": "df = pd.read_csv(\"co2.csv\")\nprint(len(df))  # 67",
+          "lesson": "pandas"
+        }
+      ]
+    },
+    {
+      "id": "pandas.DataFrame",
+      "kind": "type",
+      "title": { "nl": "Een tabel (pandas.DataFrame)", "en": "A table (pandas.DataFrame)" },
+      "setup": "import pandas as pd\ndf = pd.read_csv(\"co2.csv\")",
+      "items": [
+        {
+          "name": "head", "kind": "method", "signature": "head()", "returns": "pandas.DataFrame",
+          "summary": {
+            "nl": "De eerste vijf rijen van de tabel, of zoveel als je tussen de haakjes zet.",
+            "en": "The first five rows of the table, or as many as you put between the brackets."
+          },
+          "example": "print(df.head(2))\n#    jaar     ppm\n# 0  1959  315.98\n# 1  1960  316.91",
+          "lesson": "pandas"
+        },
+        {
+          "name": "describe", "kind": "method", "signature": "describe()", "returns": "pandas.DataFrame",
+          "summary": {
+            "nl": "Een samenvatting van elke kolom met getallen: het aantal waarden, het gemiddelde, de kleinste en de grootste.",
+            "en": "A summary of every column of numbers: the number of values, the mean, the smallest and the largest."
+          },
+          "example": "print(df.describe())\n# max    2025.000000  427.350000",
+          "lesson": "pandas"
+        }
+      ]
+    },
+    {
+      "id": "pandas.Series",
+      "kind": "type",
+      "title": { "nl": "Een kolom van een tabel (pandas.Series)", "en": "A column of a table (pandas.Series)" },
+      "setup": "import pandas as pd\ndf = pd.read_csv(\"co2.csv\")\nppm = df[\"ppm\"]",
+      "items": [
+        {
+          "name": "mean", "kind": "method", "signature": "mean()",
+          "summary": {
+            "nl": "Het gemiddelde van de kolom. Lege cellen tellen niet mee.",
+            "en": "The mean of the column. Empty cells do not count."
+          },
+          "example": "print(round(ppm.mean(), 2))  # 361.25",
+          "lesson": "pandas"
+        },
+        {
+          "name": "max", "kind": "method", "signature": "max()",
+          "summary": {
+            "nl": "De grootste waarde van de kolom; `min()` geeft de kleinste en `sum()` de som.",
+            "en": "The largest value of the column; `min()` gives the smallest and `sum()` the sum."
+          },
+          "example": "print(ppm.max(), ppm.min())  # 427.35 315.98",
+          "lesson": "pandas"
+        },
+        {
+          "name": "rolling", "kind": "method", "signature": "rolling(n)",
+          "summary": {
+            "nl": "Een venster van `n` waarden dat over de kolom schuift. Met `.mean()` erachter is dat het voortschrijdend gemiddelde; de eerste `n - 1` waarden zijn leeg (NaN).",
+            "en": "A window of `n` values that slides over the column. With `.mean()` after it, that is the moving average; the first `n - 1` values are empty (NaN)."
+          },
+          "example": "glad = ppm.rolling(3).mean()\nprint(round(glad[2], 2))  # 316.84",
+          "lesson": "pandas"
         }
       ]
     }
