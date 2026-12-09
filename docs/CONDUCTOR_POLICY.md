@@ -1311,8 +1311,11 @@ itself is wrong (`keyDisputed`, #198 — the only sign of a wrong key when
 the pick is another wrong option, on which grade and key agree), the key
 is in doubt: the grader's grade stands for this turn, as for a fresh
 question, and the bank records the contradiction, so the question is not
-served again and the teacher sees it. A key grade is not a grading call:
-it stays out of the degraded-mode window (7.3).
+served again and the teacher sees it. Nor does the stand-alone export
+(`tooling/curriculum/export_bundle.py`) ship one with a disputed key
+(#384): the counter that says so stays home, and without it the
+stand-alone app would serve the question. A key grade is not a grading
+call: it stays out of the degraded-mode window (7.3).
 
 **A pick of the disputed key does not count (#374).** When the grader says
 the key is wrong and the student picked the very option the key names —
