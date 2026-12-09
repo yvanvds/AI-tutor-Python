@@ -96,6 +96,7 @@ import 'flows/quiz_ligatures.dart' as quiz_ligatures;
 import 'flows/quiz_verdict_colors.dart' as quiz_verdict_colors;
 import 'flows/reference_panel.dart' as reference_panel;
 import 'flows/restart_in_practice.dart' as restart_in_practice;
+import 'flows/right_answer_feedback.dart' as right_answer_feedback;
 import 'flows/run_shortcut.dart' as run_shortcut;
 import 'flows/session_narrow.dart' as session_narrow;
 import 'flows/sidebar_rail.dart' as sidebar_rail;
@@ -207,6 +208,7 @@ void main() {
   follow_up_code_answer.main();
   follow_up_rise_reason.main();
   no_follow_up_after_right.main();
+  right_answer_feedback.main();
   leerpad_demonstrated.main();
   leerpad_pick_up.main();
   leerpad_subgoal_wrap.main();

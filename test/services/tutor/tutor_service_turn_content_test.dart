@@ -506,7 +506,6 @@ void main() {
             type: 'code_feedback',
             quality: AnswerQuality.correct,
             prompt: 'Juist.',
-            suggestion: '',
           ),
         ),
       )
@@ -556,7 +555,6 @@ void main() {
             type: 'code_feedback',
             quality: AnswerQuality.correct,
             prompt: 'Juist.',
-            suggestion: '',
           ),
         ),
       )

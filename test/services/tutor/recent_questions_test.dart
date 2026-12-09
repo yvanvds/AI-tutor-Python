@@ -185,7 +185,6 @@ void main() {
           CodeFeedback(
             type: 'code_feedback',
             prompt: 'Goed.',
-            suggestion: '',
             quality: AnswerQuality.correct,
           ),
         ),

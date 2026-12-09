@@ -6,19 +6,22 @@ import 'package:ai_tutor_python/services/tutor/responses/grader_payload.dart';
 {
   "type": "code_feedback",
   "summary": "brief explanation of correctness or errors",
-  "suggestion": "concise next step for improvement",
   "overallQuality": "wrong | partial | correct",
   "loSignals": [...],
   "transferLOs": [{ "subgoalId": "...", "loId": "..." }],   // optional (#101)
   "followUp": { "question": "...", "rationale": "..." }   // optional
 }
+
+No `suggestion` (#373): the app never showed it, and asking for a next step
+to improve only pushed the grader to find something to improve on a right
+answer. A reply that still carries one (an older `submitCode` doc) parses
+as before; the field is dropped, also from the reply on the history.
 */
 
 class CodeFeedback implements ChatResponse {
   @override
   final String type;
   final String prompt;
-  final String suggestion;
   final AnswerQuality quality;
   final List<LoSignal> loSignals;
   final List<TransferLoRef> transferLOs;
@@ -27,7 +30,6 @@ class CodeFeedback implements ChatResponse {
   CodeFeedback({
     required this.type,
     required this.prompt,
-    required this.suggestion,
     required this.quality,
     this.loSignals = const [],
     this.transferLOs = const [],
@@ -38,7 +40,6 @@ class CodeFeedback implements ChatResponse {
     return CodeFeedback(
       type: map['type'] ?? 'code_feedback',
       prompt: map['prompt'] ?? '',
-      suggestion: map['suggestion'] ?? '',
       quality: _stringToQuality(map['overallQuality'] ?? map['quality']),
       loSignals: parseLoSignals(map['loSignals']),
       transferLOs: parseTransferLOs(map['transferLOs']),
@@ -51,7 +52,6 @@ class CodeFeedback implements ChatResponse {
     return {
       'type': type,
       'prompt': prompt,
-      'suggestion': suggestion,
       'overallQuality': quality.name,
       'loSignals': loSignals.map((s) => s.toJson()).toList(),
       if (transferLOs.isNotEmpty)

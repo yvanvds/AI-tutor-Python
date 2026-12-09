@@ -77,6 +77,21 @@ void main() {
       expect((none as CodeFeedback).transferLOs, isEmpty);
       expect(none.toJson().containsKey('transferLOs'), isFalse);
     });
+
+    test('code_feedback has no suggestion any more (#373): a reply that '
+        'still carries one parses, and the reply on the history leaves it '
+        'out', () {
+      final r = AIResponseParser.parse(
+        '<TEXT>Juist: de lus telt tot 5.</TEXT><META>{"type":"code_feedback",'
+        '"overallQuality":"correct","loSignals":[],'
+        '"suggestion":"Gebruik liever i als naam."}</META>',
+      );
+      expect(r, isA<CodeFeedback>());
+      final fb = r as CodeFeedback;
+      expect(fb.prompt, 'Juist: de lus telt tot 5.');
+      expect(fb.toJson().containsKey('suggestion'), isFalse);
+      expect(fb.toJson().values, isNot(contains('Gebruik liever i als naam.')));
+    });
   });
 
   group('parse — legacy JSON fallback', () {

@@ -244,7 +244,6 @@ CodeFeedback _codeGrade(AnswerQuality quality, {FollowUp? followUp}) =>
       type: 'code_feedback',
       quality: quality,
       prompt: quality == AnswerQuality.correct ? 'Juist.' : 'Bijna.',
-      suggestion: '',
       followUp: followUp,
     );
 

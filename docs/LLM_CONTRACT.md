@@ -316,6 +316,51 @@ docs say — they name "correct but shallow" as a reason for a follow-up.
 The app does not rely on it alone: whatever the grader emits, a `correct`
 grade presents no follow-up (conductor policy 6.3, condition 7).
 
+### Feedback on a right answer (#373)
+
+Every grading call of an answer the student wrote themselves —
+`submit_code` (a program to write or code to complete), `explain_answer`,
+`socratic_feedback` and `follow_up_answer` (`rightAnswerFeedbackTypes`) —
+gets `rightAnswerFeedbackDirective` from
+`lib/services/tutor/instruction_generator.dart`, appended by
+`InstructionGenerator` right after the follow-up directive and before the
+output-language directive. When the answer is right (`overallQuality` is
+`correct`), the feedback says briefly what is good and why it works, and
+stops there:
+
+- no remarks on indentation, layout, names, spelling or wording, and
+  nothing the question did not ask;
+- no tip, next step or improvement, and no extra question to think about;
+- something is mentioned only if it is a real error still in the answer;
+- before saying something is missing, the grader checks that the answer
+  does not already say it.
+
+Feedback on an answer that is not right does not change: there the
+remarks are the feedback. A multiple-choice pick does not get the
+directive: the student wrote nothing there to remark on, and the feedback
+on a right pick confirms it and states the key idea (#305 left it as is).
+
+Why: in a teacher test session on 2026-12-08, 24 of 98 right answers got
+a "small remark" ("Klein detail", "Kleine nuance") — mostly on indentation
+that works or on wording, twice asking for what the answer already said,
+once an extra question to think about. A right answer followed by a "but"
+reads as not quite right; at `hard` it reads as nitpicking. The
+teacher-editable grader docs asked for it: `submitCode` "still explain why
+it works", `explainAnswer` and `socraticFeedback` a "why-correct /
+what's-missing" text with no exception when nothing is missing.
+
+`code_feedback` has no `suggestion` any more (#373). The `submitCode` doc
+asked for one in META — "next step to improve or think about" — which the
+app parsed but never showed, so it only pushed the grader to find something
+to improve. `CodeFeedback` no longer reads it, and the reply on the
+exercise's history (what the model reads next) leaves it out; a reply that
+still carries one parses as before. The `submitCode` doc in
+`instructions-export.md` drops the field; the live docs change when the
+teacher imports it.
+
+The directive lives in code, like the follow-up directive, so it holds
+whatever the teacher-editable grader docs say.
+
 ### Conversation history (#184)
 
 Every call carries the system prompt and its input; what sits between
@@ -669,7 +714,9 @@ downstream decision, not part of the contract.
 **`feedbackText`** — one message for the student, in the language they
 picked in Options (#117; see "Output language" below). Same role as
 the existing `prompt`/`feedback` text. Granular per-LO feedback is for
-the conductor's eyes only; the student gets one readable message.
+the conductor's eyes only; the student gets one readable message. On a
+right answer it says what is good and why, and stops (#373, "Feedback on
+a right answer").
 
 **`followUp`** — optional. When present, contains a `question` (the
 text the conductor will show the student verbatim, in the student's
@@ -847,6 +894,11 @@ answer was just graded.
   (#372). Every grader that can emit `followUp` carries the follow-up
   directive, in code; the conductor presents none after a `correct`
   grade, whatever the grader emits.
+- **Feedback on a right answer says what is good and why, and stops**
+  (#373). Every grader of an answer the student wrote carries the
+  right-answer directive, in code: no remarks on style or wording, no tip
+  or extra question, nothing called missing that the answer already says.
+  `code_feedback` has no `suggestion`.
 - **Follow-up answer grading reuses the primary grading shape**
   with two semantic differences: signals are treated as
   `medium`-difficulty for weight calculation, and the conductor

@@ -545,6 +545,128 @@ void main() {
     });
   });
 
+  // #373 — a right answer got "small remarks" on indentation and wording,
+  // sometimes about what the answer already said, once an extra question:
+  // every grader of an answer the student wrote is told to say what is good
+  // and why, and stop, whatever the teacher's grader docs say.
+  group('right-answer feedback directive (#373)', () {
+    /// A teacher's grader doc that asks for the very thing: explain why it
+    /// works, and a next step to improve — the directive holds whatever it
+    /// says.
+    const teacherBody =
+        'Is de code perfect: prijs kort, leg toch uit waarom het werkt. '
+        'Geef ook een volgende stap om te verbeteren.';
+
+    Future<String> generate(ChatRequestType type) =>
+        InstructionGenerator().generateInstructions(
+          type,
+          goalSelection: GoalSelectionState(
+            selectedRoot: root(),
+            selectedChild: subgoal(),
+          ),
+          cachedInstructions: [
+            for (final type in ChatRequestType.values)
+              makeInstruction(type.name, {'main': teacherBody}),
+          ],
+          fetchInstructions: () async => const [],
+          fetchRootGoals: () async => const [],
+          languageCode: 'nl',
+        );
+
+    const header = 'FEEDBACK ON A RIGHT ANSWER — STRICT.';
+
+    test('every grader of an answer the student wrote gets it, after the '
+        'teacher\'s body and the follow-up directive, before the language '
+        'directive', () async {
+      expect(rightAnswerFeedbackTypes, {
+        ChatRequestType.submitCode,
+        ChatRequestType.explainAnswer,
+        ChatRequestType.socraticFeedback,
+        ChatRequestType.followUpAnswer,
+      });
+      for (final type in rightAnswerFeedbackTypes) {
+        final out = await generate(type);
+        expect(out, contains(rightAnswerFeedbackDirective), reason: type.name);
+        final at = out.indexOf(header);
+        expect(at, greaterThan(out.indexOf(teacherBody)), reason: type.name);
+        expect(
+          at,
+          greaterThan(out.indexOf('FOLLOW-UP — STRICT.')),
+          reason: type.name,
+        );
+        expect(at, lessThan(out.indexOf('OUTPUT LANGUAGE')), reason: type.name);
+      }
+    });
+
+    test(
+      'a multiple-choice pick does not get it: the student wrote nothing '
+      'to remark on, and the answer-key directive keeps its own rules',
+      () async {
+        final out = await generate(ChatRequestType.mcqAnswer);
+        expect(out, isNot(contains(header)));
+        expect(out, contains(answerKeyDirective));
+        expect(out, contains(followUpDirective));
+      },
+    );
+
+    test('no request that is not a grade gets it either', () async {
+      for (final type in ChatRequestType.values) {
+        if (followUpGradingTypes.contains(type)) continue;
+        final out = await generate(type);
+        expect(out, isNot(contains(header)), reason: type.name);
+      }
+    });
+
+    test('it says: on a right answer, what is good and why, and stop — no '
+        'remarks on style or wording, no tip or extra question, only a real '
+        'error still in the answer, nothing called missing that the answer '
+        'already says; an answer that is not right keeps its remarks', () {
+      expect(
+        rightAnswerFeedbackDirective,
+        contains(
+          'When the answer is right (`overallQuality` is `correct`), the '
+          'feedback says briefly what is good and why it works, and stops '
+          'there.',
+        ),
+      );
+      expect(
+        rightAnswerFeedbackDirective,
+        contains(
+          'No remarks on indentation, layout, names, spelling or wording, '
+          'and nothing the question did not ask.',
+        ),
+      );
+      expect(
+        rightAnswerFeedbackDirective,
+        contains(
+          'No tip, next step or improvement, and no extra question to think '
+          'about',
+        ),
+      );
+      expect(
+        rightAnswerFeedbackDirective,
+        contains(
+          'Mention something only if it is a real error that is still in the '
+          'answer.',
+        ),
+      );
+      expect(
+        rightAnswerFeedbackDirective,
+        contains(
+          'Before you say that something is missing, check that the answer '
+          'does not already say it.',
+        ),
+      );
+      expect(
+        rightAnswerFeedbackDirective,
+        contains(
+          'When the answer is not right, none of this applies: there the '
+          'remarks are the feedback.',
+        ),
+      );
+    });
+  });
+
   // #271 — the chat stays open while a quiz is open: a question, a question
   // about the page or a hint asked then must not give the quiz's answer
   // away, whatever the teacher's docs say.

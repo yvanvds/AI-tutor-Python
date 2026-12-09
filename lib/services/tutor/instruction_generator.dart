@@ -144,6 +144,43 @@ const Set<ChatRequestType> followUpGradingTypes = {
   ChatRequestType.followUpAnswer,
 };
 
+/// What the feedback on a right answer says (#373, LLM_CONTRACT "Feedback
+/// on a right answer"), appended after [followUpDirective] in every grading
+/// call of an answer the student wrote themselves:
+/// [rightAnswerFeedbackTypes].
+///
+/// In a teacher test session on 2026-12-08, 24 of 98 right answers got a
+/// "small remark" — mostly on indentation that works, or on wording — twice
+/// one that asked for what the answer already said, and once an extra
+/// question to think about. A right answer followed by a "but" reads as not
+/// quite right. The teacher's grader docs asked for it ("still explain why
+/// it works", "why-correct / what's-missing" with no exception when nothing
+/// is missing, and a `suggestion` in the `submitCode` META, which the app
+/// never showed). Feedback on an answer that is not right does not change:
+/// there the remarks are the feedback. It lives in code, like
+/// [followUpDirective], so it holds whatever those docs say.
+const String rightAnswerFeedbackDirective = '''
+FEEDBACK ON A RIGHT ANSWER — STRICT. This is part of the app's contract and holds whatever the instructions above say.
+When the answer is right (`overallQuality` is `correct`), the feedback says briefly what is good and why it works, and stops there. A right answer followed by a "but" reads as not quite right.
+- No remarks on indentation, layout, names, spelling or wording, and nothing the question did not ask.
+- No tip, next step or improvement, and no extra question to think about: a right answer needs none.
+- Mention something only if it is a real error that is still in the answer.
+- Before you say that something is missing, check that the answer does not already say it.
+- When the answer is not right, none of this applies: there the remarks are the feedback.
+''';
+
+/// The grading calls [rightAnswerFeedbackDirective] is appended to: the code
+/// handed in (a program to write or code to complete), an `explain_code` or
+/// socratic answer, and the answer to a follow-up. Not a multiple-choice
+/// pick: the student wrote nothing there to remark on, and its feedback on
+/// a right pick confirms it and states the key idea (#305 left it as is).
+const Set<ChatRequestType> rightAnswerFeedbackTypes = {
+  ChatRequestType.submitCode,
+  ChatRequestType.explainAnswer,
+  ChatRequestType.socraticFeedback,
+  ChatRequestType.followUpAnswer,
+};
+
 /// What the model is told when the student writes in the chat while a
 /// multiple-choice question is open (#271, LLM_CONTRACT "A question during
 /// an open quiz"), appended after the teacher-authored bodies of the turns
@@ -379,6 +416,13 @@ class InstructionGenerator {
         ? '\n$followUpDirective'
         : '';
 
+    // Every grader of an answer the student wrote is told that a right one
+    // gets no remarks on style or wording, and none about what it already
+    // says (#373).
+    final rightAnswer = rightAnswerFeedbackTypes.contains(type)
+        ? '\n$rightAnswerFeedbackDirective'
+        : '';
+
     // A question, a page question or a hint while a quiz is open is told
     // not to give the quiz's answer away (#271).
     final openQuiz = quizOpen && openQuizGuardedTypes.contains(type)
@@ -402,7 +446,8 @@ class InstructionGenerator {
     // The language directive goes last, after the teacher-authored bodies it
     // has to override (#117).
     return '$envelopeContract\n$alwaysInclude$typeSpecific$answerKey$followUp'
-        '$openQuiz$openCode$openChat\n${languageDirective(languageCode)}';
+        '$rightAnswer$openQuiz$openCode$openChat\n'
+        '${languageDirective(languageCode)}';
   }
 
   String _chatRequestTypeToString(ChatRequestType type) =>
