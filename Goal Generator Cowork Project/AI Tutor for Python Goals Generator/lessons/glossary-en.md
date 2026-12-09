@@ -307,6 +307,32 @@ Pythons eigen namen (`t.pencolor`). De leerling wordt aangesproken met
 De bestandsnamen van de vaste databronnen (`bevingen.json`, `weer.json`, ...)
 blijven in het Engels dezelfde: de AI gebruikt ze in beide talen.
 
+## Echte data
+
+| Nederlands | Engels |
+|---|---|
+| meetreeks | series of measurements |
+| kopregel, kolomnaam | header line, column name |
+| lege cel | empty cell |
+| ontbrekende, onmogelijke waarde | missing, impossible value |
+| ruis, trend | noise, trend |
+| voortschrijdend gemiddelde | moving average |
+| venster | window |
+| gladde lijn, ruwe reeks | smooth line, raw series |
+| trendlijn | trend line |
+| helling, snijpunt | slope, intercept |
+| lineaire regressie, kleinste kwadraten | linear regression, least squares |
+| afwijking (van een meting tot de lijn) | deviation |
+| afwijking (de kolom in `temperatuur.csv`) | difference |
+| doortrekken (van een lijn) | extend |
+| peilmeter | tide gauge |
+| veer, uitrekking | spring, extension |
+| inflatie, inkomen per inwoner | inflation, income per inhabitant |
+| samenvatten (een kolom) | summarise |
+
+De bestandsnamen en de kolomnamen van de vaste databronnen (`temperatuur.csv`
+met `jaar,afwijking`, ...) blijven in het Engels dezelfde.
+
 ## Namen in de code
 
 Nederlandse variabelenamen, strings en commentaar in de voorbeelden zijn mee
@@ -377,5 +403,11 @@ Dries) blijven.
 | `zware_bevingen(bevingen, grens)`, `beving`, `plaatsen` | `strong_quakes(quakes, limit)`, `quake`, `places` | `lengtes`, `breedtes`, `coordinaten` | `longitudes`, `latitudes`, `coordinates` |
 | `koersen`, `munt`, `koers` | `rates`, `currency`, `rate` | `"bemand"`, `"lading"`, `"hoogte"`, `"positie"` | `"crewed"`, `"cargo"`, `"altitude"`, `"position"` |
 | `kaart`, `stapel` | `card`, `deck` | `"regen"`, `"droog"` | `"rain"`, `"dry"` |
+| `rijen`, `rij` | `rows`, `row` | `zee`, `leeg` | `sea`, `empty` |
+| `zonder_lege(rijen, naam)`, `jaren_p`, `peil`, `jaren_s`, `sat` | `without_empty(rows, name)`, `years_g`, `gauges`, `years_s`, `sat` | `afwijking` (de lijst) | `difference` |
+| `voortschrijdend_gemiddelde(waarden, venster)`, `gemiddelden`, `stuk` | `moving_average(values, window)`, `averages`, `part` | `glad` | `smooth` |
+| `gemiddelde_periode(jaren, waarden, begin, einde)`, `som`, `aantal` | `period_mean(years, values, start, end)`, `total`, `count` | `twee_kolommen(rijen, naam_x, naam_y)` | `two_columns(rows, name_x, name_y)` |
+| `trendlijn(xs, ys)`, `gem_x`, `gem_y`, `teller`, `noemer` | `trend_line(xs, ys)`, `mean_x`, `mean_y`, `numerator`, `denominator` | `massa`, `uitrekking` | `mass`, `extension` |
+| `a_alles`, `b_alles` | `a_all`, `b_all` | `df`, `be`, `temp`, `recent` | dezelfde |
 
 Zo wordt `rooster[r][k]` in de Engelse les en doeltekst `grid[r][c]`.

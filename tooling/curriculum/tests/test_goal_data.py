@@ -1,5 +1,5 @@
 """The data files that go with a goal (`goals/data/NN-<goal-id>/`): each is
-valid JSON, small enough to be brought with an exercise, listed in the
+valid JSON or CSV, small enough to be brought with an exercise, listed in the
 folder's README, and named — with its URL — in the teaching tips of the
 goal. Standard library only:
 
@@ -8,6 +8,8 @@ goal. Standard library only:
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
 import sys
@@ -34,11 +36,29 @@ class GoalData(unittest.TestCase):
                 self.assertLessEqual(len(raw), MAX_BYTES, path.name)
                 json.loads(raw.decode("utf-8"))
 
+    def test_every_csv_file_is_a_small_ascii_table(self):
+        for folder in _folders():
+            for path in sorted(folder.glob("*.csv")):
+                raw = path.read_bytes()
+                self.assertLessEqual(len(raw), MAX_BYTES, path.name)
+                # ASCII: the student's open() reads it the same under any encoding.
+                rows = list(csv.reader(io.StringIO(raw.decode("ascii"))))
+                self.assertGreater(len(rows), 1, path.name)
+                for row in rows:
+                    self.assertEqual(len(row), len(rows[0]), f"{path.name}: {row}")
+
+    def test_the_readme_names_the_columns_of_every_csv_file(self):
+        for folder in _folders():
+            readme = (folder / "README.md").read_text(encoding="utf-8")
+            for path in sorted(folder.glob("*.csv")):
+                header = path.read_text(encoding="ascii").splitlines()[0]
+                self.assertIn(f"`{header}`", readme, path.name)
+
     def test_files_readme_and_teaching_tips_name_the_same_sources(self):
         for folder in _folders():
-            files = {p.name for p in folder.glob("*.json")}
+            files = {p.name for p in folder.iterdir() if p.suffix in (".json", ".csv")}
             readme = (folder / "README.md").read_text(encoding="utf-8")
-            listed = set(re.findall(r"^\| `([\w-]+\.json)` \|", readme, flags=re.M))
+            listed = set(re.findall(r"^\| `([\w-]+\.(?:json|csv))` \|", readme, flags=re.M))
             self.assertEqual(listed, files, folder.name)
             goal = push_goal.load(folder.name)
             tips = " ".join(t for sg in goal["subgoals"] for t in sg["teachingTips"])

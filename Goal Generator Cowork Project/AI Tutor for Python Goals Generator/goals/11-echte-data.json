@@ -1,0 +1,266 @@
+{
+  "goal": {
+    "id": "echte-data",
+    "type": "goal",
+    "moduleId": "python-basics",
+    "title": "Echte data onderzoeken",
+    "description": "Je kan met echte meetreeksen een vraag beantwoorden: een CSV-bestand inlezen en controleren, de ruis wegwerken met een voortschrijdend gemiddelde, een rechte door de punten leggen en haar helling uitleggen, hetzelfde werk in enkele regels doen met pandas, en zeggen welke conclusie de data wel en niet dragen.",
+    "order": 11000,
+    "optional": false,
+    "parentId": null
+  },
+  "subgoals": [
+    {
+      "id": "csv-inlezen",
+      "type": "goal",
+      "parentId": "echte-data",
+      "title": "Een CSV-bestand inlezen en controleren",
+      "description": "Je kan een CSV-bestand inlezen als lijst van dictionaries, een kolom omzetten naar getallen, de data controleren op ontbrekende en onmogelijke waarden voor je ermee rekent, en een kolom tekenen tegenover de tijd.",
+      "order": 1000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A CSV file is a table written as text: the first line holds the column names, every next line is one row, and commas separate the values. `csv.DictReader` turns every row into a dictionary with the column names as keys, so the file becomes the list of dictionaries of the dictionaries goal. Every value is a string, also the numbers: the file is text.",
+        "For `predict_csv_rows`: Show a CSV text of 3 or 4 rows and the reading code, and ask what `len(rijen)`, `rijen[1][\"jaar\"]` or the type of a value gives. The header line is not a row. The trap is the number as text, as with JSON: `rij[\"ppm\"] * 2` repeats the text and `rij[\"jaar\"] > 2000` is a TypeError.",
+        "For `write_read_csv`: The fixed idiom is `import csv`, then `with open(\"co2.csv\") as bestand:` and inside it `rijen = list(csv.DictReader(bestand))`. `list(...)` stands inside the `with` block: the reader reads the file while it is open. Ask for the idiom together with one small use of the rows (the number of rows, the first row, one value).",
+        "For `write_numeric_column`: A loop over the rows collects one column as numbers: `float(rij[\"ppm\"])` for a measurement, `int(rij[\"jaar\"])` for a year. Two columns collected in the same loop have matching positions. A function takes the rows and returns the list; the main script reads the file.",
+        "For `write_check_data`: Check before calculating: the number of rows, the first and the last year, the smallest and the largest value, and how many cells are empty (`rij[\"satelliet\"] == \"\"`). `float(\"\")` is a ValueError, so a row with an empty cell is skipped with an `if`, not with `try`. `zeespiegel.csv` has real empty cells; for another source the excerpt may leave one cell empty.",
+        "For `write_plot_column`: Draw a column against the years with `plt.plot`, with a title and axis labels that carry the unit. When rows are skipped because a cell is empty, the year of that row is skipped too, so that both lists keep the same length.",
+        "For `reason_data_check`: Let the student say what a check shows and what to do about it. An empty cell is not a zero: counting it as 0 pulls a mean down. An impossible value (a year 20224, a temperature difference of 14, a negative mass) is a typing or measuring error: leave it out and say so. A mean over a column with gaps covers fewer years than the file has rows.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. Every exercise of this subgoal that runs code brings its data file, except a question on `predict_csv_rows`, which shows a short CSV text in the question.",
+        "Python: goals 1 to 10. New in this subgoal: `import csv` and `csv.DictReader(bestand)` inside `with open(naam) as bestand:`, with `list(...)` around it; `float` and `int` on a value from the file. No `csv.reader`, no reading with `readlines` and `split`. No pandas and no numpy functions that do the work (`np.mean`, `np.polyfit`, `np.convolve`): pandas comes in the last subgoal of this goal. No `statistics` module, no `zip`, no `enumerate`. Drawing uses the commands of the graphs goal. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_csv_rows",
+          "statement": "Je kan voorspellen wat csv.DictReader oplevert voor een korte CSV-tekst: hoeveel rijen, welke sleutels, en dat elke waarde een string is.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_read_csv",
+          "statement": "Je kan een CSV-bestand inlezen als lijst van dictionaries met open en csv.DictReader.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_numeric_column",
+          "statement": "Je kan een kolom uit de ingelezen rijen omzetten naar een lijst getallen met float of int.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_check_data",
+          "statement": "Je kan ingelezen data controleren: het aantal rijen, de kleinste en de grootste waarde, en lege cellen tellen of overslaan.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_column",
+          "statement": "Je kan een kolom uit een CSV-bestand tekenen tegenover de tijd, met een titel en eenheden op de assen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_data_check",
+          "statement": "Je kan uitleggen waarom je data controleert voor je ermee rekent, en wat je doet met een ontbrekende of onmogelijke waarde.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "voortschrijdend-gemiddelde",
+      "type": "goal",
+      "parentId": "echte-data",
+      "title": "Ruis en trend: het voortschrijdend gemiddelde",
+      "description": "Je kan in een meetreeks de trend zichtbaar maken: een voortschrijdend gemiddelde voorspellen en zelf schrijven, de gladde lijn boven de ruwe data tekenen, twee periodes vergelijken, en uitleggen wat de keuze van het venster doet.",
+      "order": 2000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A measured series is a trend plus noise: the temperature of one year says little, the mean of ten years says a lot. A moving average (voortschrijdend gemiddelde) replaces the values by the mean of a window of `venster` values in a row; the window slides one place at a time. Name the link with the maths lessons where it helps: it is a mean, taken again and again over a shifting part of the list.",
+        "For `predict_moving_average`: Give a list of 5 to 8 easy numbers and a window of 2, 3 or 4, and ask for the averages or for how many there are: a list of n values gives n - venster + 1 averages, not n.",
+        "For `write_moving_average`: The function `voortschrijdend_gemiddelde(waarden, venster)` returns a new list: for every start `i` in `range(len(waarden) - venster + 1)` the mean of the slice `waarden[i:i + venster]`, with `sum(...) / venster`. Probe a range that runs to `len(waarden)` (the last windows are too short, so the means are wrong) and a division by `len(waarden)`.",
+        "For `write_plot_smoothed`: Draw the raw series and the smooth line in one graph, with a legend. The smooth list is shorter, so it needs its own x values: every average is drawn at the last year of its window, `jaren[venster - 1:]`. `plt.plot(jaren, glad)` with the full list of years is an error: the lists have different lengths.",
+        "For `write_compare_periods`: A second way to see a trend: the mean of a column over two periods, with the rows of each period selected on the year (1951 to 1980 against 1996 to 2025), and the difference between the two. For `temperatuur.csv` the mean of 1951 to 1980 is 0 by definition, which makes a good check.",
+        "For `reason_window_size`: A larger window gives a smoother line with fewer points; a short event (the price peak of 2022, one cold year) is spread out and flattened, and a turn in the trend shows later. A window of 1 is the data itself; a window as long as the list is one number. Ask which window fits a described question, or what changes when the window grows.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. A question that traces a moving average by hand uses a literal list; a question on drawing or on comparing periods may bring a data file, read with the idiom of the previous subgoal.",
+        "Python: goals 1 to 10. New in this subgoal: nothing in the language: slices, `sum`, `len` and a loop over `range(len(...))` from the lists goal, in a function. No pandas and no numpy functions that do the work (`np.mean`, `np.polyfit`, `np.convolve`): pandas comes in the last subgoal of this goal. No `statistics` module, no `zip`, no `enumerate`. Drawing uses the commands of the graphs goal. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_moving_average",
+          "statement": "Je kan voor een korte lijst en een venster voorspellen welke voortschrijdende gemiddelden je krijgt en hoeveel het er zijn.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_moving_average",
+          "statement": "Je kan een functie schrijven die het voortschrijdend gemiddelde van een lijst berekent voor een gegeven venster.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_smoothed",
+          "statement": "Je kan de ruwe reeks en het voortschrijdend gemiddelde samen tekenen, met de juiste x-waarden bij de kortere lijst.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_compare_periods",
+          "statement": "Je kan het gemiddelde van een kolom over twee periodes berekenen en vergelijken.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_window_size",
+          "statement": "Je kan uitleggen wat een groter of kleiner venster doet met de gladde lijn, en welk venster bij een vraag past.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "trendlijn",
+      "type": "goal",
+      "parentId": "echte-data",
+      "title": "Een rechte door de punten: de trendlijn",
+      "description": "Je kan de rechte berekenen die het best door een reeks meetpunten gaat, haar samen met de punten tekenen, uitleggen wat de helling met haar eenheid betekent, en zeggen waarom een voorspelling ver buiten de metingen onzeker is.",
+      "order": 3000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A trend line is the straight line y = a·x + b that fits a cloud of points best. Name the maths: it is linear regression (lineaire regressie) with the method of least squares (kleinste kwadraten): the line for which the sum of the squared vertical distances to the points is smallest. An exercise that asks to calculate it gives the formulas: a = sum of (x - gem_x)·(y - gem_y) divided by the sum of (x - gem_x)², and b = gem_y - a·gem_x, with gem_x and gem_y the means of the x and the y values.",
+        "For `predict_line_value`: Give a and b in easy numbers and ask for the value of the line at an x, or for the deviation of one measured point: measured value minus value on the line, positive when the point lies above the line.",
+        "For `write_trendline`: The function `trendlijn(xs, ys)` returns `a, b`: the two means first, then one loop over `range(len(xs))` that adds up the numerator and the denominator. The main script unpacks: `a, b = trendlijn(jaren, ppm)`. Probe a numerator built from the last point only, and a b calculated before a.",
+        "For `write_plot_trendline`: Draw the points with `plt.scatter` and the line on top with `plt.plot`, as a list of line values built in a loop (`lijn.append(a * x + b)`) or through its two end points: `plt.plot([x0, x1], [a * x0 + b, a * x1 + b])`.",
+        "For `reason_slope_meaning`: The slope carries a unit, that of y per that of x: °C per year (times 10 for a decade), ppm per year, dollars per year, cm per gram for the spring (how stiff it is). The intercept b is the value at x = 0, which for a year axis is the year 0 and means nothing. Ask the student to say in one sentence what a given slope tells.",
+        "For `reason_extrapolation`: The line describes the measurements in the range where they were taken. A value between the measurements (interpolating) is a fair estimate; a value far outside (extrapolating) assumes that nothing changes: the CO2 curve bends upwards, a spring loaded too far stays stretched, prices do not follow a line. Also probe a line through points that curve: the points lie above the line at both ends and below it in the middle.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. A question that calculates a trend line by hand uses at most 4 points with whole numbers and easy means. Sources that suit a line: `veer.csv`, `co2.csv`, `bbp.csv`, and `temperatuur.csv` from 1975 on.",
+        "Python: goals 1 to 10. New in this subgoal: nothing in the language: a function that returns two values, as in the goal on solving equations. No pandas and no numpy functions that do the work (`np.mean`, `np.polyfit`, `np.convolve`): pandas comes in the last subgoal of this goal. No `statistics` module, no `zip`, no `enumerate`. Drawing uses the commands of the graphs goal. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_line_value",
+          "statement": "Je kan met een gegeven helling en snijpunt de waarde van de trendlijn in een punt berekenen, en de afwijking van een meetpunt tot die lijn.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_trendline",
+          "statement": "Je kan een functie schrijven die met de kleinste-kwadratenformules de helling en het snijpunt van de trendlijn teruggeeft.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_plot_trendline",
+          "statement": "Je kan de meetpunten als puntenwolk tekenen met de trendlijn erdoor.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_slope_meaning",
+          "statement": "Je kan uitleggen wat de helling van een trendlijn betekent, met haar eenheid.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_extrapolation",
+          "statement": "Je kan uitleggen waarom een voorspelling met de trendlijn ver buiten de metingen onzeker is, en herkennen wanneer een rechte niet bij de punten past.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "pandas",
+      "type": "goal",
+      "parentId": "echte-data",
+      "title": "Sneller met pandas: van vraag tot conclusie",
+      "description": "Je kan met pandas een CSV-bestand inlezen uit een bestand of van een webadres, de tabel bekijken, rijen filteren en een kolom samenvatten, een voortschrijdend gemiddelde en een trendlijn in één regel berekenen, en uitleggen welke conclusie de data wel en niet dragen.",
+      "order": 4000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "pandas does in one line what the earlier subgoals wrote as loops; the student now knows what happens inside. `df = pd.read_csv(...)` gives a DataFrame: a table with named columns. Numbers are numbers at once, and an empty cell becomes NaN ('not a number'), which pandas leaves out of a mean. `df[\"ppm\"]` is one column; it calculates as a whole, like a numpy array.",
+        "For `write_read_csv_pandas`: `import pandas as pd` and `df = pd.read_csv(\"co2.csv\")`, or the same with the URL of the source between the quotes. Look first: `df.head()` for the first rows, `len(df)` for the number of rows, `df.describe()` for the smallest, largest and mean of every column. When the question gives a URL, bring the matching data file too, so that the student sees the shape, and ask for the code, never for a value that is only known live.",
+        "For `predict_dataframe_ops`: Show a table of 4 or 5 rows as CSV text and ask what a line gives: `df[\"ppm\"].max()`, `df[\"inflatie\"].mean()`, `len(df[df[\"jaar\"] >= 2000])`. `df[\"jaar\"] >= 2000` is itself a column of True and False; `df[...]` around it keeps the rows where it is True.",
+        "For `write_filter_and_summarise`: Filter the rows with a condition on a column (`be = df[df[\"land\"] == \"BE\"]`, `recent = df[df[\"jaar\"] >= 1996]`) and summarise a column of the result with `.mean()`, `.min()`, `.max()` or `.sum()`. Two conditions are two steps, one filter after the other.",
+        "For `write_rolling_mean`: `df[\"afwijking\"].rolling(10).mean()` is the moving average with a window of 10. It is as long as the column: the first 9 values are NaN, and every average stands at the last year of its window. So `plt.plot(df[\"jaar\"], glad)` works without cutting the years; NaN is not drawn.",
+        "For `write_polyfit_trend`: `a, b = np.polyfit(df[\"jaar\"], df[\"ppm\"], 1)` gives the slope and the intercept of the trend line; the 1 asks for a straight line. Draw it with `plt.plot(df[\"jaar\"], a * df[\"jaar\"] + b)`. A column with NaN gives NaN for a and b: filter the rows or use `df.dropna()` first.",
+        "For `reason_conclusion`: Give a question, what was checked, and the numbers that came out (a slope, two means, a description of the graph), and let the student say which conclusion the data carry and which they do not. Two series that rise together do not prove that one causes the other (CO2 and income). The first year chosen changes the slope. One country is not the world, 12 measurements are not a law, and a trend is not a forecast.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. Every exercise of this subgoal that runs code brings its data file, except a question on `predict_dataframe_ops`, which shows a short CSV text in the question.",
+        "Python: goals 1 to 10. New in this subgoal: `import pandas as pd`, `pd.read_csv(name or URL)`, `df.head()`, `len(df)`, `df.describe()`, `df.dropna()`, a column `df[\"naam\"]` with `.mean()`, `.min()`, `.max()`, `.sum()`, a filter `df[df[\"naam\"] >= waarde]`, `.rolling(n).mean()`, arithmetic on a whole column, and `np.polyfit(x, y, 1)`. No other pandas: no `groupby`, `merge`, `loc`, `iloc`, `apply`, `sort_values`, no `df.plot`, no conditions joined with `&` or `|`, no new columns in the DataFrame. No scipy. Drawing uses the commands of the graphs goal, with columns where it took lists. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "write_read_csv_pandas",
+          "statement": "Je kan met pd.read_csv een CSV-bestand inlezen uit een bestand of van een webadres, en de tabel bekijken met head, len en describe.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_dataframe_ops",
+          "statement": "Je kan voor een kleine tabel voorspellen wat een kolombewerking of een filter in pandas oplevert.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_filter_and_summarise",
+          "statement": "Je kan met pandas rijen filteren op een voorwaarde en een kolom samenvatten met mean, min, max of sum.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_rolling_mean",
+          "statement": "Je kan met rolling(n).mean() een voortschrijdend gemiddelde berekenen en samen met de ruwe reeks tekenen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_polyfit_trend",
+          "statement": "Je kan met np.polyfit de helling en het snijpunt van een trendlijn berekenen en de lijn tekenen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_conclusion",
+          "statement": "Je kan voor een onderzoeksvraag uitleggen welke conclusie de data wel en niet dragen.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

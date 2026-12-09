@@ -148,3 +148,16 @@ Je kan gegevens bewaren en opvragen met een naam in plaats van een positie: een 
   - LOs: `predict_nested_access`, `write_nested_path`, `write_filter_records`, `write_extract_column`, `write_plot_records`, `reason_structure_fits_data`
 - **JSON: data uit een bestand en van het web** (`json`)
   - LOs: `predict_json_types`, `write_load_json_file`, `write_explore_structure`, `write_process_json`, `write_plot_json`, `write_request_json`
+
+### 11. Echte data onderzoeken (`echte-data`)
+
+Je kan met echte meetreeksen een vraag beantwoorden: een CSV-bestand inlezen en controleren, de ruis wegwerken met een voortschrijdend gemiddelde, een rechte door de punten leggen en haar helling uitleggen, hetzelfde werk in enkele regels doen met pandas, en zeggen welke conclusie de data wel en niet dragen.
+
+- **Een CSV-bestand inlezen en controleren** (`csv-inlezen`)
+  - LOs: `predict_csv_rows`, `write_read_csv`, `write_numeric_column`, `write_check_data`, `write_plot_column`, `reason_data_check`
+- **Ruis en trend: het voortschrijdend gemiddelde** (`voortschrijdend-gemiddelde`)
+  - LOs: `predict_moving_average`, `write_moving_average`, `write_plot_smoothed`, `write_compare_periods`, `reason_window_size`
+- **Een rechte door de punten: de trendlijn** (`trendlijn`)
+  - LOs: `predict_line_value`, `write_trendline`, `write_plot_trendline`, `reason_slope_meaning`, `reason_extrapolation`
+- **Sneller met pandas: van vraag tot conclusie** (`pandas`)
+  - LOs: `write_read_csv_pandas`, `predict_dataframe_ops`, `write_filter_and_summarise`, `write_rolling_mean`, `write_polyfit_trend`, `reason_conclusion`

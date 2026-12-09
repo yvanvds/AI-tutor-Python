@@ -2093,6 +2093,184 @@
           "en": "You can fetch data from a web address as a Python structure with requests.get(url).json()."
         }
       ]
+    },
+    {
+      "id": "echte-data",
+      "parentId": null,
+      "nl": {
+        "title": "Echte data onderzoeken",
+        "description": "Je kan met echte meetreeksen een vraag beantwoorden: een CSV-bestand inlezen en controleren, de ruis wegwerken met een voortschrijdend gemiddelde, een rechte door de punten leggen en haar helling uitleggen, hetzelfde werk in enkele regels doen met pandas, en zeggen welke conclusie de data wel en niet dragen."
+      },
+      "en": {
+        "title": "Investigating real data",
+        "description": "You can answer a question with real series of measurements: read and check a CSV file, remove the noise with a moving average, fit a straight line through the points and explain its slope, do the same work in a few lines with pandas, and say which conclusion the data do and do not support."
+      }
+    },
+    {
+      "id": "csv-inlezen",
+      "parentId": "echte-data",
+      "nl": {
+        "title": "Een CSV-bestand inlezen en controleren",
+        "description": "Je kan een CSV-bestand inlezen als lijst van dictionaries, een kolom omzetten naar getallen, de data controleren op ontbrekende en onmogelijke waarden voor je ermee rekent, en een kolom tekenen tegenover de tijd."
+      },
+      "en": {
+        "title": "Reading and checking a CSV file",
+        "description": "You can read a CSV file as a list of dictionaries, convert a column to numbers, check the data for missing and impossible values before you calculate with it, and draw a column against time."
+      },
+      "objectives": [
+        {
+          "id": "predict_csv_rows",
+          "nl": "Je kan voorspellen wat csv.DictReader oplevert voor een korte CSV-tekst: hoeveel rijen, welke sleutels, en dat elke waarde een string is.",
+          "en": "You can predict what csv.DictReader gives for a short CSV text: how many rows, which keys, and that every value is a string."
+        },
+        {
+          "id": "write_read_csv",
+          "nl": "Je kan een CSV-bestand inlezen als lijst van dictionaries met open en csv.DictReader.",
+          "en": "You can read a CSV file as a list of dictionaries with open and csv.DictReader."
+        },
+        {
+          "id": "write_numeric_column",
+          "nl": "Je kan een kolom uit de ingelezen rijen omzetten naar een lijst getallen met float of int.",
+          "en": "You can convert a column of the rows you read to a list of numbers with float or int."
+        },
+        {
+          "id": "write_check_data",
+          "nl": "Je kan ingelezen data controleren: het aantal rijen, de kleinste en de grootste waarde, en lege cellen tellen of overslaan.",
+          "en": "You can check data you read: the number of rows, the smallest and the largest value, and count or skip empty cells."
+        },
+        {
+          "id": "write_plot_column",
+          "nl": "Je kan een kolom uit een CSV-bestand tekenen tegenover de tijd, met een titel en eenheden op de assen.",
+          "en": "You can draw a column from a CSV file against time, with a title and units on the axes."
+        },
+        {
+          "id": "reason_data_check",
+          "nl": "Je kan uitleggen waarom je data controleert voor je ermee rekent, en wat je doet met een ontbrekende of onmogelijke waarde.",
+          "en": "You can explain why you check data before you calculate with it, and what you do with a missing or impossible value."
+        }
+      ]
+    },
+    {
+      "id": "voortschrijdend-gemiddelde",
+      "parentId": "echte-data",
+      "nl": {
+        "title": "Ruis en trend: het voortschrijdend gemiddelde",
+        "description": "Je kan in een meetreeks de trend zichtbaar maken: een voortschrijdend gemiddelde voorspellen en zelf schrijven, de gladde lijn boven de ruwe data tekenen, twee periodes vergelijken, en uitleggen wat de keuze van het venster doet."
+      },
+      "en": {
+        "title": "Noise and trend: the moving average",
+        "description": "You can make the trend in a series of measurements visible: predict a moving average and write it yourself, draw the smooth line over the raw data, compare two periods, and explain what the choice of the window does."
+      },
+      "objectives": [
+        {
+          "id": "predict_moving_average",
+          "nl": "Je kan voor een korte lijst en een venster voorspellen welke voortschrijdende gemiddelden je krijgt en hoeveel het er zijn.",
+          "en": "You can predict for a short list and a window which moving averages you get and how many there are."
+        },
+        {
+          "id": "write_moving_average",
+          "nl": "Je kan een functie schrijven die het voortschrijdend gemiddelde van een lijst berekent voor een gegeven venster.",
+          "en": "You can write a function that calculates the moving average of a list for a given window."
+        },
+        {
+          "id": "write_plot_smoothed",
+          "nl": "Je kan de ruwe reeks en het voortschrijdend gemiddelde samen tekenen, met de juiste x-waarden bij de kortere lijst.",
+          "en": "You can draw the raw series and the moving average together, with the right x values for the shorter list."
+        },
+        {
+          "id": "write_compare_periods",
+          "nl": "Je kan het gemiddelde van een kolom over twee periodes berekenen en vergelijken.",
+          "en": "You can calculate and compare the mean of a column over two periods."
+        },
+        {
+          "id": "reason_window_size",
+          "nl": "Je kan uitleggen wat een groter of kleiner venster doet met de gladde lijn, en welk venster bij een vraag past.",
+          "en": "You can explain what a larger or smaller window does to the smooth line, and which window fits a question."
+        }
+      ]
+    },
+    {
+      "id": "trendlijn",
+      "parentId": "echte-data",
+      "nl": {
+        "title": "Een rechte door de punten: de trendlijn",
+        "description": "Je kan de rechte berekenen die het best door een reeks meetpunten gaat, haar samen met de punten tekenen, uitleggen wat de helling met haar eenheid betekent, en zeggen waarom een voorspelling ver buiten de metingen onzeker is."
+      },
+      "en": {
+        "title": "A straight line through the points: the trend line",
+        "description": "You can calculate the straight line that fits a series of measured points best, draw it together with the points, explain what the slope means with its unit, and say why a prediction far outside the measurements is uncertain."
+      },
+      "objectives": [
+        {
+          "id": "predict_line_value",
+          "nl": "Je kan met een gegeven helling en snijpunt de waarde van de trendlijn in een punt berekenen, en de afwijking van een meetpunt tot die lijn.",
+          "en": "You can calculate the value of the trend line at a point from a given slope and intercept, and the deviation of a measured point from that line."
+        },
+        {
+          "id": "write_trendline",
+          "nl": "Je kan een functie schrijven die met de kleinste-kwadratenformules de helling en het snijpunt van de trendlijn teruggeeft.",
+          "en": "You can write a function that returns the slope and the intercept of the trend line with the least-squares formulas."
+        },
+        {
+          "id": "write_plot_trendline",
+          "nl": "Je kan de meetpunten als puntenwolk tekenen met de trendlijn erdoor.",
+          "en": "You can draw the measured points as a scatter plot with the trend line through them."
+        },
+        {
+          "id": "reason_slope_meaning",
+          "nl": "Je kan uitleggen wat de helling van een trendlijn betekent, met haar eenheid.",
+          "en": "You can explain what the slope of a trend line means, with its unit."
+        },
+        {
+          "id": "reason_extrapolation",
+          "nl": "Je kan uitleggen waarom een voorspelling met de trendlijn ver buiten de metingen onzeker is, en herkennen wanneer een rechte niet bij de punten past.",
+          "en": "You can explain why a prediction with the trend line far outside the measurements is uncertain, and recognize when a straight line does not fit the points."
+        }
+      ]
+    },
+    {
+      "id": "pandas",
+      "parentId": "echte-data",
+      "nl": {
+        "title": "Sneller met pandas: van vraag tot conclusie",
+        "description": "Je kan met pandas een CSV-bestand inlezen uit een bestand of van een webadres, de tabel bekijken, rijen filteren en een kolom samenvatten, een voortschrijdend gemiddelde en een trendlijn in één regel berekenen, en uitleggen welke conclusie de data wel en niet dragen."
+      },
+      "en": {
+        "title": "Faster with pandas: from question to conclusion",
+        "description": "You can read a CSV file from a file or from a web address with pandas, look at the table, filter rows and summarise a column, calculate a moving average and a trend line in one line, and explain which conclusion the data do and do not support."
+      },
+      "objectives": [
+        {
+          "id": "write_read_csv_pandas",
+          "nl": "Je kan met pd.read_csv een CSV-bestand inlezen uit een bestand of van een webadres, en de tabel bekijken met head, len en describe.",
+          "en": "You can read a CSV file from a file or from a web address with pd.read_csv, and look at the table with head, len and describe."
+        },
+        {
+          "id": "predict_dataframe_ops",
+          "nl": "Je kan voor een kleine tabel voorspellen wat een kolombewerking of een filter in pandas oplevert.",
+          "en": "You can predict for a small table what a column operation or a filter in pandas gives."
+        },
+        {
+          "id": "write_filter_and_summarise",
+          "nl": "Je kan met pandas rijen filteren op een voorwaarde en een kolom samenvatten met mean, min, max of sum.",
+          "en": "You can filter rows on a condition with pandas and summarise a column with mean, min, max or sum."
+        },
+        {
+          "id": "write_rolling_mean",
+          "nl": "Je kan met rolling(n).mean() een voortschrijdend gemiddelde berekenen en samen met de ruwe reeks tekenen.",
+          "en": "You can calculate a moving average with rolling(n).mean() and draw it together with the raw series."
+        },
+        {
+          "id": "write_polyfit_trend",
+          "nl": "Je kan met np.polyfit de helling en het snijpunt van een trendlijn berekenen en de lijn tekenen.",
+          "en": "You can calculate the slope and the intercept of a trend line with np.polyfit and draw the line."
+        },
+        {
+          "id": "reason_conclusion",
+          "nl": "Je kan voor een onderzoeksvraag uitleggen welke conclusie de data wel en niet dragen.",
+          "en": "You can explain for a research question which conclusion the data do and do not support."
+        }
+      ]
     }
   ]
 }

@@ -575,6 +575,175 @@ def _earthquake_map(lang):
     return p.svg()
 
 
+# ---- goal 11: echte data -------------------------------------------------------------
+
+
+def _data11(name, *columns):
+    """The columns of a data file of goal 11 as lists of numbers; a row with
+    an empty cell in one of them is left out."""
+    import csv as _csv
+
+    path = ROOT / "Goal Generator Cowork Project" / "AI Tutor for Python Goals Generator" / "goals" / "data" / "11-echte-data" / name
+    with open(path, encoding="ascii", newline="") as f:
+        rows = [r for r in _csv.DictReader(f) if all(r[c] != "" for c in columns)]
+    return [[float(r[c]) for r in rows] for c in columns]
+
+
+def _moving_average(values, window):
+    return [sum(values[i:i + window]) / window for i in range(len(values) - window + 1)]
+
+
+def _trend_line(xs, ys):
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    a = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    return a, my - a * mx
+
+
+def _csv_rows(lang):
+    t = {
+        "nl": ("Elke regel van het CSV-bestand wordt een dictionary; de kopregel levert de sleutels", "het bestand co2.csv", "de lijst rijen", "kopregel", "de sleutels"),
+        "en": ("Every line of the CSV file becomes a dictionary; the header line gives the keys", "the file co2.csv", "the list rows", "header line", "the keys"),
+    }[lang]
+    p = Plot(0, 10, 0, 5, t[0], height=240, left=10, right=10, top=10, bottom=10)
+    p.text(1.6, 4.5, t[1], "mute", size=14)
+    p.text(6.9, 4.5, t[2], "mute", size=14)
+    _cell(p, 1.6, 3.5, 2.4, "jaar,ppm", "accent", fill="accent")
+    p.segment(2.95, 3.5, 4.15, 3.5, "faint", 1.5)
+    p.text(6.9, 3.5, t[4], "faint", dy=5, size=13)
+    p.text(1.6, 2.85, t[3], "faint", size=12)
+    for i, (year, ppm) in enumerate((("1959", "315.98"), ("1960", "316.91"))):
+        y = 1.9 - i * 1.0
+        _cell(p, 1.6, y, 2.4, f"{year},{ppm}", "fg", fill="blue")
+        p.segment(2.95, y, 4.15, y, "faint", 1.5)
+        _cell(p, 6.9, y, 5.3, f'{{"jaar": "{year}", "ppm": "{ppm}"}}', "fg", fill="blue")
+    return p.svg()
+
+
+def _sea_level(lang):
+    t = {
+        "nl": ("Het zeeniveau sinds 1880: de peilmeters tot 2013, de satellieten vanaf 1993", "peilmeters", "satelliet", "jaar", "mm boven 1880"),
+        "en": ("The sea level since 1880: the tide gauges up to 2013, the satellites from 1993", "tide gauges", "satellite", "year", "mm above 1880"),
+    }[lang]
+    years_g, gauges = _data11("zeespiegel.csv", "jaar", "peilmeters")
+    years_s, sat = _data11("zeespiegel.csv", "jaar", "satelliet")
+    p = Plot(1875, 2030, 0, 280, t[0], bottom=50)
+    p.axes(xticks=(1880, 1910, 1940, 1970, 2000), yticks=(50, 100, 150, 200, 250), grid=True)
+    p.path(list(zip(years_g, gauges)), "blue")
+    p.path(list(zip(years_s, sat)), "yellow")
+    p.text(1950, 105, t[1], "blue", anchor="end", dx=-12, dy=-14, size=13)
+    p.text(2023, 259, t[2], "yellow", anchor="end", dx=-14, dy=2, size=13)
+    p.text(1952, 0, t[3], "mute", dy=42, size=13)
+    p.text(1875, 280, t[4], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _window(lang):
+    t = {
+        "nl": ("Een venster van drie waarden schuift over de lijst; elk venster geeft één gemiddelde", "venster = 3", "5 waarden geven 3 gemiddelden"),
+        "en": ("A window of three values slides over the list; every window gives one average", "window = 3", "5 values give 3 averages"),
+    }[lang]
+    values = (4, 8, 6, 10, 2)
+    p = Plot(0, 10, 0, 5, t[0], height=250, left=10, right=10, top=10, bottom=10)
+    xs = [1.2 + i * 1.15 for i in range(5)]
+    for x, v in zip(xs, values):
+        _cell(p, x, 4.2, 0.9, str(v), "fg", fill="blue")
+    for i in range(3):
+        y = 3.1 - i * 0.9
+        p.bar(xs[i] - 0.5, xs[i + 2] + 0.5, y, "accent", thickness=26, opacity=0.3)
+        for x, v in zip(xs[i:i + 3], values[i:i + 3]):
+            p.text(x, y, str(v), "mute", dy=5, mono=True, size=13)
+        p.segment(xs[4] + 0.75, y, 7.45, y, "faint", 1.5)
+        p.text(8.1, y, f"{sum(values[i:i + 3]) / 3:.1f}", "yellow", dy=5, mono=True, size=15)
+    p.text(8.1, 4.2, t[1], "mute", dy=5, mono=True, size=13)
+    p.text(5, 0.45, t[2], "faint", size=13)
+    return p.svg()
+
+
+def _temperature_axes(label, t):
+    p = Plot(1875, 2030, -0.6, 1.5, label, height=320, bottom=30)
+    p.axes(xticks=(1880, 1910, 1940, 1970, 2000), yticks=(-0.5, 0.5, 1), grid=True)
+    return p
+
+
+def _temperature_smooth(lang):
+    t = {
+        "nl": ("De temperatuur per jaar springt op en neer; het gemiddelde van tien jaar toont de trend", "per jaar", "gemiddelde van 10 jaar", "verschil in °C"),
+        "en": ("The temperature per year jumps up and down; the ten-year average shows the trend", "per year", "10-year average", "difference in °C"),
+    }[lang]
+    years, diff = _data11("temperatuur.csv", "jaar", "afwijking")
+    p = _temperature_axes(t[0], t)
+    p.path(list(zip(years, diff)), "mute", 1.2)
+    p.path(list(zip(years[9:], _moving_average(diff, 10))), "red", 3)
+    p.segment(1885, 1.3, 1897, 1.3, "mute", 1.2)
+    p.text(1900, 1.3, t[1], "fg", anchor="start", dy=5, size=13)
+    p.segment(1885, 1.1, 1897, 1.1, "red", 3)
+    p.text(1900, 1.1, t[2], "fg", anchor="start", dy=5, size=13)
+    p.text(1875, 1.5, t[3], "mute", anchor="start", dx=10, dy=4, size=13)
+    return p.svg()
+
+
+def _temperature_trend(lang):
+    t = {
+        "nl": ("De temperatuur per jaar, het gemiddelde van tien jaar en de trendlijn sinds 1975", "per jaar", "gemiddelde van 10 jaar", "trend sinds 1975", "verschil in °C"),
+        "en": ("The temperature per year, the ten-year average and the trend line since 1975", "per year", "10-year average", "trend since 1975", "difference in °C"),
+    }[lang]
+    years, diff = _data11("temperatuur.csv", "jaar", "afwijking")
+    p = _temperature_axes(t[0], t)
+    p.path(list(zip(years, diff)), "mute", 1.2)
+    p.path(list(zip(years[9:], _moving_average(diff, 10))), "red", 2.5)
+    start = years.index(1975)
+    a, b = _trend_line(years[start:], diff[start:])
+    p.segment(1975, a * 1975 + b, 2025, a * 2025 + b, "accent", 3)
+    for i, colour, width in ((0, "mute", 1.2), (1, "red", 2.5), (2, "accent", 3)):
+        y = 1.3 - i * 0.2
+        p.segment(1885, y, 1897, y, colour, width)
+        p.text(1900, y, t[1 + i], "fg", anchor="start", dy=5, size=13)
+    p.text(1875, 1.5, t[4], "mute", anchor="start", dx=10, dy=4, size=13)
+    return p.svg()
+
+
+def _spring_trend(lang):
+    t = {
+        "nl": ("De twaalf metingen op de veer met de trendlijn erdoor", "massa (g)", "uitrekking (cm)", "trendlijn", "meting"),
+        "en": ("The twelve measurements on the spring with the trend line through them", "mass (g)", "extension (cm)", "trend line", "measurement"),
+    }[lang]
+    mass, ext = _data11("veer.csv", "massa", "uitrekking")
+    a, b = _trend_line(mass, ext)
+    p = Plot(0, 260, 0, 11, t[0], bottom=50)
+    p.axes(xticks=(0, 40, 80, 120, 160, 200, 240), yticks=(2, 4, 6, 8, 10), grid=True)
+    p.segment(0, b, 250, a * 250 + b, "accent", 2.5)
+    for x, y in zip(mass, ext):
+        p.point(x, y, "blue", 5)
+    p.text(100, 4.3, "(100, 4.3)", "yellow", anchor="end", dx=-10, dy=-8, mono=True, size=13)
+    p.text(200, a * 200 + b, t[3], "accent", anchor="start", dx=6, dy=22, size=13)
+    p.text(130, 0, t[1], "mute", dy=42, size=13)
+    p.text(0, 11, t[2], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _co2_trend(lang):
+    t = {
+        "nl": ("De CO2-metingen buigen omhoog; de trendlijn, doorgetrokken tot 2050, blijft eronder", "metingen", "trendlijn", "doorgetrokken", "ppm", "jaar"),
+        "en": ("The CO2 measurements bend upwards; the trend line, extended to 2050, stays below them", "measurements", "trend line", "extended", "ppm", "year"),
+    }[lang]
+    years, ppm = _data11("co2.csv", "jaar", "ppm")
+    a, b = _trend_line(years, ppm)
+    p = Plot(1955, 2056, 300, 470, t[0], bottom=50)
+    p.axes(xticks=(1960, 1980, 2000, 2020, 2040), yticks=(350, 400, 450), grid=True)
+    p.segment(1959, a * 1959 + b, 2025, a * 2025 + b, "accent", 2.5)
+    p.segment(2025, a * 2025 + b, 2050, a * 2050 + b, "accent", 2.5, dashed=True)
+    for x, y in zip(years, ppm):
+        p.point(x, y, "blue", 2.6)
+    p.point(2050, a * 2050 + b, "red", 5.5)
+    p.text(2050, a * 2050 + b, f"{a * 2050 + b:.0f}?", "red", dy=-12, mono=True, size=13)
+    p.text(1990, 354, t[1], "blue", anchor="end", dx=-10, dy=-22, size=13)
+    p.text(1975, a * 1975 + b, t[2], "accent", anchor="start", dx=8, dy=24, size=13)
+    p.text(2038, a * 2038 + b, t[3], "accent", anchor="start", dx=-4, dy=26, size=13)
+    p.text(1955, 470, t[4], "mute", anchor="start", dx=10, dy=12, size=13)
+    p.text(2005, 300, t[5], "mute", dy=42, size=13)
+    return p.svg()
+
+
 FIGURES = {
     "lijngrafiek": _line_graph,
     "puntenwolk": _scatter,
@@ -596,6 +765,13 @@ FIGURES = {
     "telling": _blood_group_count,
     "pad": _nested_path,
     "bevingenkaart": _earthquake_map,
+    "csv-rijen": _csv_rows,
+    "zeespiegel": _sea_level,
+    "venster": _window,
+    "temperatuur-glad": _temperature_smooth,
+    "veer-trendlijn": _spring_trend,
+    "co2-trendlijn": _co2_trend,
+    "temperatuur-trend": _temperature_trend,
 }
 
 

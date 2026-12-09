@@ -19,7 +19,7 @@ For every lesson with a file in `lessons/<module>/<lang>/`:
    `matplotlib.pyplot` is a headless stub too: it records what a block draws
    (lines, points, bars, histogram counts, texts) and whether `plt.show()`
    was called, and [CASES] can state it under `plot`. A lesson that imports
-   `numpy` is only run where numpy is installed (the app's Python bundle:
+   `numpy` or `pandas` is only run where both are installed (the app's Python bundle:
    `build/python_bundle/python/python.exe tooling/translations/check_lessons.py`);
    elsewhere it is counted as skipped.
 3. **Inline claims** in [INLINE]: short inline snippets whose result the
@@ -152,6 +152,12 @@ CASES: dict[str, dict[int, dict]] = {
     "dictionary-doorlopen": {4: {"plot": {"bars": 1, "texts": ["xlabel", "ylabel"]}}},
     "geneste-structuren": {2: {"error": "TypeError"}, 4: {"plot": {"scatter": 1, "texts": ["xlabel", "ylabel"]}}},
     "json": {4: {"plot": {"scatter": 1, "texts": ["xlabel", "ylabel"]}}},
+    # Goal 11: the graphs of the data files, with the number of points per
+    # line (a moving average is shorter than its data; pandas keeps the length).
+    "csv-inlezen": {4: {"plot": {"lines": 2, "points": [134, 31], "legend": True, "texts": ["title", "xlabel", "ylabel"]}}},
+    "voortschrijdend-gemiddelde": {3: {"plot": {"lines": 2, "points": [146, 137], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    "trendlijn": {2: {"plot": {"scatter": 1, "lines": 1, "points": [2], "legend": True, "texts": ["xlabel", "ylabel"]}}},
+    "pandas": {4: {"plot": {"lines": 3, "points": [146, 146, 51], "legend": True, "texts": ["xlabel", "ylabel"]}}},
 }
 
 # Inline code whose result the prose states, run in the lesson's namespace
@@ -260,6 +266,22 @@ INLINE: dict[str, list[tuple[str, str, str]]] = {
     ],
     "gekoppelde-grootheden": [("*", "round((2 * 100 / 9.81) ** 0.5, 2)", "4.52")],
     "oppervlakte-als-som": [("*", "3 ** 3 / 3", "9.0"), ("*", "10 * 30 / 2", "150.0")],
+    "csv-inlezen": [("*", 'float("")', "ValueError")],
+    "voortschrijdend-gemiddelde": [
+        ("nl", "plt.plot(jaren, glad)", "ValueError"),
+        ("en", "plt.plot(years, smooth)", "ValueError"),
+        ("nl", "len(jaren[9:]) == len(glad)", "True"),
+        ("en", "len(years[9:]) == len(smooth)", "True"),
+        ("nl", "abs(gemiddelde_periode(jaren, afwijking, 1951, 1980)) < 0.005", "True"),
+        ("en", "abs(period_mean(years, difference, 1951, 1980)) < 0.005", "True"),
+    ],
+    "trendlijn": [("*", "ppm[33] < a * 1992 + b and ppm[-1] > a * 2025 + b", "True")],
+    "pandas": [
+        ("nl", "int(glad.isna().sum())", "9"),
+        ("en", "int(smooth.isna().sum())", "9"),
+        ("*", "round(float(a) * 10, 1)", "0.2"),
+        ("*", "int(temp.isna().sum().sum())", "0"),
+    ],
     "stap-voor-stap-verbeteren": [("*", "round(2 - 5 / 11, 3)", "1.545"), ("*", "1 / 2 ** 20 < 0.000001 < 1 / 2 ** 19", "True")],
 }
 
@@ -435,12 +457,14 @@ def _check_plot(where: str, want: dict, state: dict) -> list[str]:
 
 
 def needs_numpy(body: str) -> bool:
-    return "import numpy" in body
+    """A lesson on numpy or pandas: both come with the app's Python bundle."""
+    return "import numpy" in body or "import pandas" in body
 
 
 def has_numpy() -> bool:
     try:
         import numpy  # noqa: F401
+        import pandas  # noqa: F401
     except ImportError:
         return False
     return True
@@ -450,8 +474,17 @@ def has_numpy() -> bool:
 
 # A lesson that reads a data file runs in the folder of its goal's data files
 # (`goals/data/<folder>/`), and `requests.get(url).json()` gives the file that
-# goes with the URL there: no lesson is checked against the live web.
-LESSON_DATA = {"json": "10-dictionaries"}
+# goes with the URL there: no lesson is checked against the live web. The
+# CSV files of goal 11 have their address on the project's own site, and
+# `pd.read_csv(url)` reads the file of that name.
+LESSON_DATA = {
+    "json": "10-dictionaries",
+    "csv-inlezen": "11-echte-data",
+    "voortschrijdend-gemiddelde": "11-echte-data",
+    "trendlijn": "11-echte-data",
+    "pandas": "11-echte-data",
+}
+DATA_SITE = "https://yvanvds.github.io/AI-tutor-Python/data/"
 URL_FILES = {
     "https://earthquake.usgs.gov/earthquakes/feed/": "bevingen.json",
     "http://api.open-notify.org/iss-now.json": "iss.json",
@@ -497,14 +530,32 @@ def lesson_environment(lid: str):
     """The folder and the web a lesson's code runs in."""
     folder = LESSON_DATA.get(lid)
     here = os.getcwd()
+    pandas, read_csv = None, None
     if folder:
         os.chdir(GENERATOR / "goals" / "data" / folder)
         sys.modules["requests"] = _requests_module()
+        try:
+            import pandas
+        except ImportError:
+            pandas = None
+        if pandas is not None:
+            read_csv = pandas.read_csv
+
+            def local_read_csv(source, *args, **kw):
+                if isinstance(source, str) and source.startswith(("http://", "https://")):
+                    if not source.startswith(DATA_SITE):
+                        raise ValueError(f"the lessons only read the URLs of the goal's data files, not {source}")
+                    source = source[len(DATA_SITE):]
+                return read_csv(source, *args, **kw)
+
+            pandas.read_csv = local_read_csv
     try:
         yield
     finally:
         os.chdir(here)
         sys.modules.pop("requests", None)
+        if read_csv is not None:
+            pandas.read_csv = read_csv
 
 
 # ---- running -----------------------------------------------------------------
@@ -708,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{inline[args.lang]} {args.lang} + {inline['nl']} nl"
     )
     for lid in skipped:
-        print(f"SKIPPED {lid}: its code needs numpy, which this Python does not have (structure was checked)")
+        print(f"SKIPPED {lid}: its code needs numpy and pandas, which this Python does not have (structure was checked)")
     for f in failures:
         print("FAIL", f)
     print("all pass" if not failures else f"{len(failures)} failures")

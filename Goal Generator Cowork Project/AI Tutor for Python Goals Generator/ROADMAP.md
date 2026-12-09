@@ -36,7 +36,7 @@ Drie keuzes lopen door alle doelen:
 | 8 | Vergelijkingen oplossen door te zoeken (`vergelijkingen-oplossen`) | live sinds 18 november 2026 |
 | 9 | De wereld in tijdstappen (`tijdstappen`) | live sinds 8 december 2026 |
 | 10 | Dictionaries en gestructureerde data (`dictionaries`) | live sinds 8 december 2026 |
-| 11 | Echte data onderzoeken | idee |
+| 11 | Echte data onderzoeken (`echte-data`) | doelbestand en lessen geschreven, nog niet live (#375) |
 
 ### 5. Functies
 
@@ -149,6 +149,23 @@ datacontrole en grafiek naar conclusie.
 
 - **Link:** klimaatdata, een rechte door labometingen, inflatie.
 - **Uit de oude cursus:** module 4, "Klimaatdata begrijpen en verkennen".
+- **Uitgewerkt met vier subdoelen** (een CSV-bestand inlezen en
+  controleren, het voortschrijdend gemiddelde, de trendlijn, pandas), 22
+  leerdoelen. Eerst zelf: inlezen met `csv.DictReader`, dat de lijst van
+  dictionaries uit doel 10 geeft, en het gemiddelde en de trendlijn als
+  eigen functie. Pandas komt pas in het laatste subdoel, met een korte
+  lijst van wat mag.
+- **Wiskunde bij naam:** lineaire regressie en kleinste kwadraten. Elke
+  oefening die rekent, geeft de twee formules zelf.
+- **Een vaste set van zes CSV-bestanden** in `goals/data/11-echte-data/`
+  (met een README): wereldtemperatuur, CO2, zeespiegel, inflatie in vier
+  landen, inkomen per inwoner, en labometingen op een veer. De lijst staat
+  in de teachingTips van elk subdoel, want alle vier lezen ze bestanden.
+  De veer is verzonnen tot er echte metingen zijn.
+- **De webadressen wijzen naar de eigen site** (`public/data/`), niet naar
+  de bronnen: geen van de bronnen geeft een CSV die een leerling in één
+  regel inleest. De bestanden moeten op de site staan voor het doel live
+  gaat; de les over pandas leest er één van.
 
 ## Keuzedoelen
 
@@ -226,11 +243,11 @@ oefening te combineren. Zonder die afspraak stapelde de AI alle valkuilen
 van een subdoel in één vraag, ook op easy. Zie LO_AUTHORING_RUBRIC.md
 (checklist punt 16).
 
-### Nog niet gezien na doel 10
+### Nog niet gezien na doel 11
 
 f-strings, `break`, `range` met een stap, stringmethodes,
 `try`/`except`, `global`, recursie, `lambda`, list comprehensions,
-sets, pandas, scipy, en bestanden schrijven.
+sets, scipy, en bestanden schrijven.
 
 Wel gezien, naast doel 1 tot 4 (daarin ook `+=` en `-=`, sinds de les over
 `for` in doel 3): `def` en `return`, standaardwaarden,
@@ -252,6 +269,13 @@ Uit doel 10: dictionaries (`d[sleutel]`, `in`, `len`, `.get`, `.keys()`,
 `.values()`, `.items()`), `list(...)`, `sorted(x)` zonder `key=`, `type(x)`,
 `import json` met `json.loads` en `json.load`, `with open(naam) as bestand:`
 om te lezen, en `requests.get(url).json()`.
+Uit doel 11: `import csv` met `csv.DictReader(bestand)` en `list(...)`
+eromheen; en uit pandas alleen `pd.read_csv` (bestand of webadres),
+`df.head()`, `len(df)`, `df.describe()`, `df.dropna()`, een kolom
+`df["naam"]` met `.mean()`, `.min()`, `.max()`, `.sum()`, een filter
+`df[df["naam"] >= waarde]`, `.rolling(n).mean()`, rekenen op een hele kolom,
+en `np.polyfit(x, y, 1)`. Geen `groupby`, `loc`, `df.plot` of voorwaarden met
+`&`.
 
 Een les die een databestand of een webadres gebruikt, wordt door de
 vertaalcontrole uitgevoerd in de map met de databestanden van haar doel

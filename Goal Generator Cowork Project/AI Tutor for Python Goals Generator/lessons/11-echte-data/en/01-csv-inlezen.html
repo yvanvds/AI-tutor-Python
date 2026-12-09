@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading and checking a CSV file</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>Series of measurements on the climate, on prices or from a lab experiment are usually shared as a CSV file: a table, written as plain text. The first line holds the names of the columns, every next line is one row, and commas separate the values.</p>
+
+<h2>From lines to dictionaries</h2>
+
+<pre><code>import csv
+
+with open("co2.csv") as file:
+    rows = list(csv.DictReader(file))
+
+print(len(rows))
+print(rows[0])
+print(rows[0]["ppm"] * 2)</code></pre>
+<p>Output:</p>
+<pre><code>67
+{'jaar': '1959', 'ppm': '315.98'}
+315.98315.98</code></pre>
+
+<svg viewBox="0 0 640 240" width="100%" role="img">
+<title>Every line of the CSV file becomes a dictionary; the header line gives the keys</title>
+<text x="109.2" y="32.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="14">the file co2.csv</text>
+<text x="437.8" y="32.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="14">the list rows</text>
+<rect x="34.8" y="61.0" width="148.8" height="30" rx="3" fill="var(--accent)" opacity="0.28"/>
+<text x="109.2" y="81.0" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="14">jaar,ppm</text>
+<line x1="192.9" y1="76.0" x2="267.3" y2="76.0" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<text x="437.8" y="81.0" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="13">the keys</text>
+<text x="109.2" y="104.6" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-sans)" font-size="12">header line</text>
+<rect x="34.8" y="131.4" width="148.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="109.2" y="151.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1959,315.98</text>
+<line x1="192.9" y1="146.4" x2="267.3" y2="146.4" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="273.5" y="131.4" width="328.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="437.8" y="151.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">{"jaar": "1959", "ppm": "315.98"}</text>
+<rect x="34.8" y="175.4" width="148.8" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="109.2" y="195.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">1960,316.91</text>
+<line x1="192.9" y1="190.4" x2="267.3" y2="190.4" stroke="var(--fg-faint)" stroke-width="1.5"/>
+<rect x="273.5" y="175.4" width="328.6" height="30" rx="3" fill="var(--syntax-fn)" opacity="0.28"/>
+<text x="437.8" y="195.4" text-anchor="middle" fill="var(--fg)" font-family="var(--font-mono)" font-size="14">{"jaar": "1960", "ppm": "316.91"}</text>
+</svg>
+
+<p><code>csv.DictReader</code> turns every row into a dictionary with the column names as keys (the column name jaar is Dutch for year). The file becomes a list of dictionaries, and you already know your way around those. The header line does not count as a row. <code>list(...)</code> stands inside the block of <code>with</code>, because the reader only reads while the file is open.</p>
+
+<div class="callout warn"><p>A file is text, so every value is a string, the numbers too. Times 2 repeats the text. Convert a value with <code>float</code> or <code>int</code> before you calculate with it.</p></div>
+
+<h2>A column as numbers</h2>
+
+<pre><code>years = []
+ppm = []
+for row in rows:
+    years.append(int(row["jaar"]))
+    ppm.append(float(row["ppm"]))
+
+print(years[0], years[-1])
+print(min(ppm), max(ppm))</code></pre>
+<p>Output:</p>
+<pre><code>1959 2025
+315.98 427.35</code></pre>
+
+<p>One loop takes two columns out of the rows. Because they are filled in the same loop, the values at the same position belong together. The two lines of output are a first check at once: the series runs from 1959 to 2025, and the amount of CO2 in the air lies between 316 and 427 ppm, parts per million.</p>
+
+<h2>Check first, then calculate</h2>
+
+<pre><code>with open("zeespiegel.csv") as file:
+    sea = list(csv.DictReader(file))
+
+print(sea[0])
+empty = 0
+for row in sea:
+    if row["satelliet"] == "":
+        empty = empty + 1
+print(len(sea), empty)</code></pre>
+<p>Output:</p>
+<pre><code>{'jaar': '1880', 'peilmeters': '0.0', 'satelliet': ''}
+144 113</code></pre>
+
+<p>This file gives the sea level in millimetres above that of 1880, measured with tide gauges on the coast (peilmeters in the file) and later with satellites too. Satellites have only measured since 1993, so in 113 of the 144 rows that cell is empty. An empty cell is an empty string, and <code>float("")</code> gives a <code>ValueError</code>. You skip such rows.</p>
+
+<pre><code>def without_empty(rows, name):
+    years = []
+    values = []
+    for row in rows:
+        if row[name] != "":
+            years.append(int(row["jaar"]))
+            values.append(float(row[name]))
+    return years, values
+
+years_g, gauges = without_empty(sea, "peilmeters")
+years_s, sat = without_empty(sea, "satelliet")
+print(len(gauges), len(sat))
+print(years_s[0], years_s[-1])</code></pre>
+<p>Output:</p>
+<pre><code>134 31
+1993 2023</code></pre>
+
+<div class="callout"><p>An empty cell is not a zero. Count them as 0 and every mean drops. An impossible value, such as the year 20224 or a negative mass, is a typing error or a measuring error: leave it out and say that you did.</p></div>
+
+<h2>Drawing the data</h2>
+
+<pre><code>import matplotlib.pyplot as plt
+
+plt.plot(years_g, gauges, label="tide gauges")
+plt.plot(years_s, sat, label="satellite")
+plt.title("The sea level since 1880")
+plt.xlabel("year")
+plt.ylabel("mm above the level of 1880")
+plt.legend()
+plt.grid()
+plt.show()</code></pre>
+
+<svg viewBox="0 0 640 300" width="100%" role="img">
+<title>The sea level since 1880: the tide gauges up to 2013, the satellites from 1993</title>
+<line x1="64.6" y1="16" x2="64.6" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="64.6" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1880</text>
+<line x1="176.1" y1="16" x2="176.1" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="176.1" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1910</text>
+<line x1="287.5" y1="16" x2="287.5" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="287.5" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1940</text>
+<line x1="399.0" y1="16" x2="399.0" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="399.0" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">1970</text>
+<line x1="510.5" y1="16" x2="510.5" y2="250" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="510.5" y="270" text-anchor="middle" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">2000</text>
+<line x1="46" y1="208.2" x2="622" y2="208.2" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="212.2" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">50</text>
+<line x1="46" y1="166.4" x2="622" y2="166.4" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="170.4" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">100</text>
+<line x1="46" y1="124.6" x2="622" y2="124.6" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="128.6" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">150</text>
+<line x1="46" y1="82.9" x2="622" y2="82.9" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="86.9" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">200</text>
+<line x1="46" y1="41.1" x2="622" y2="41.1" stroke="var(--ink-4)" stroke-width="1"/>
+<text x="38" y="45.1" text-anchor="end" fill="var(--fg-faint)" font-family="var(--font-mono)" font-size="13">250</text>
+<line x1="46" y1="250.0" x2="622" y2="250.0" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<line x1="46" y1="16" x2="46" y2="250" stroke="var(--fg-mute)" stroke-width="1.5"/>
+<polyline points="64.6,250.0 68.3,245.3 72.0,259.4 75.7,254.9 79.4,237.5 83.2,238.7 86.9,240.7 90.6,245.4 94.3,243.6 98.0,242.3 101.7,240.6 105.5,242.1 109.2,239.4 112.9,235.5 116.6,243.6 120.3,233.7 124.0,240.1 127.8,235.7 131.5,227.9 135.2,221.6 138.9,226.1 142.6,226.4 146.3,222.6 150.1,215.9 153.8,224.5 157.5,229.1 161.2,223.4 164.9,224.6 168.6,226.7 172.3,222.9 176.1,223.0 179.8,216.1 183.5,218.7 187.2,217.2 190.9,211.9 194.6,205.3 198.4,206.9 202.1,210.6 205.8,212.0 209.5,210.6 213.2,209.6 216.9,207.8 220.7,208.5 224.4,207.5 228.1,213.6 231.8,212.0 235.5,206.5 239.2,207.5 243.0,210.7 246.7,209.6 250.4,206.2 254.1,206.5 257.8,201.8 261.5,198.2 265.3,202.7 269.0,198.0 272.7,201.3 276.4,196.5 280.1,194.3 283.8,190.0 287.5,194.4 291.3,184.2 295.0,184.2 298.7,184.2 302.4,189.6 306.1,187.2 309.8,181.0 313.6,178.4 317.3,174.4 321.0,175.5 324.7,173.6 328.4,165.7 332.1,167.8 335.9,164.2 339.6,166.6 343.3,165.8 347.0,170.1 350.7,158.9 354.4,157.7 358.2,157.5 361.9,154.4 365.6,149.2 369.3,153.6 373.0,154.9 376.7,161.5 380.5,152.1 384.2,156.7 387.9,155.5 391.6,154.8 395.3,149.1 399.0,150.7 402.7,146.4 406.5,138.8 410.2,143.8 413.9,133.8 417.6,135.2 421.3,136.0 425.0,137.4 428.8,132.1 432.5,136.2 436.2,131.2 439.9,120.8 443.6,125.6 447.3,118.6 451.1,119.4 454.8,128.0 458.5,127.5 462.2,127.0 465.9,123.1 469.6,119.3 473.4,117.4 477.1,115.3 480.8,114.7 484.5,116.2 488.2,111.9 491.9,109.4 495.7,106.0 499.4,100.2 503.1,108.4 506.8,101.3 510.5,100.2 514.2,95.6 517.9,93.6 521.7,85.9 525.4,86.3 529.1,86.2 532.8,82.6 536.5,81.0 540.2,73.7 544.0,68.9 547.7,62.5 551.4,61.1 555.1,53.8 558.8,60.8" fill="none" stroke="var(--syntax-fn)" stroke-width="2.5"/>
+<polyline points="484.5,116.1 488.2,112.4 491.9,107.7 495.7,104.7 499.4,101.4 503.1,102.2 506.8,102.8 510.5,99.4 514.2,95.0 517.9,93.5 521.7,90.8 525.4,89.2 529.1,86.2 532.8,84.4 536.5,84.4 540.2,81.0 544.0,78.0 547.7,76.7 551.4,78.1 555.1,69.7 558.8,67.7 562.5,65.0 566.3,57.6 570.0,54.9 573.7,53.8 577.4,51.8 581.1,46.3 584.8,44.1 588.6,40.2 592.3,38.2 596.0,33.4" fill="none" stroke="var(--syntax-num)" stroke-width="2.5"/>
+<text x="312.7" y="148.2" text-anchor="end" fill="var(--syntax-fn)" font-family="var(--font-sans)" font-size="13">tide gauges</text>
+<text x="582.0" y="35.5" text-anchor="end" fill="var(--syntax-num)" font-family="var(--font-sans)" font-size="13">satellite</text>
+<text x="332.1" y="292.0" text-anchor="middle" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">year</text>
+<text x="56.0" y="28.0" text-anchor="start" fill="var(--fg-mute)" font-family="var(--font-sans)" font-size="13">mm above 1880</text>
+</svg>
+
+<p>Every column gets its own list of years, because they do not skip the same rows. Where both measurements exist, the lines almost coincide. That is the best check there is: two ways of measuring that say the same thing.</p>
+</body>
+</html>
