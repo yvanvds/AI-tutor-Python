@@ -3304,48 +3304,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-10T13:19:09.926310Z",
-      "difficulty": "medium",
-      "id": "elif-samengestelde-voorwaarden_68c6ab8f1b68225be0c94ca534b26fb8",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "True",
-          "quality": "correct",
-          "text": "Goed gezien: de uitkomst is **True**. Eerst is `leeftijd >= 16` **False**, en `heeft_begeleider == False` is ook **False** omdat `heeft_begeleider` juist `True` is. Dus binnen de haakjes krijg je `False or False`, dat is **False**; daarna maakt `not` daarvan **True**."
-        }
-      ],
-      "payload": {
-        "code": "leeftijd = 15\nheeft_begeleider = True\nprint(not (leeftijd >= 16 or heeft_begeleider == False))",
-        "correct": "False",
-        "options": [
-          {
-            "option": "True"
-          },
-          {
-            "option": "False"
-          },
-          {
-            "option": "15"
-          },
-          {
-            "option": "Error"
-          }
-        ],
-        "prompt": "Wat zal deze code afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "condities",
-      "status": "active",
-      "subgoalId": "elif-samengestelde-voorwaarden",
-      "targetLOIds": [
-        "predict_compound_result"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-09-30T08:43:21.072325Z",
       "difficulty": "hard",
       "id": "elif-samengestelde-voorwaarden_6f633885a702238e26aa2de14724ea23",
@@ -4993,6 +4951,48 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T19:36:54.022012Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_1af502d13d8829793b1a8a1063db885e",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def punten_van_regel(regel):\n    delen = regel.split(\":\")\n    naam = delen[0]\n    scores = delen[1].split(\",\")\n    totaal = 0\n    for score in scores:\n        totaal += int(score)\n    return naam, totaal\n\ndef beste_speler(regels):\n    beste_naam, beste_totaal = punten_van_regel(regels[0])\n    for regel in regels[1:]:\n        naam, totaal = punten_van_regel(regel)\n        if totaal > beste_totaal:\n            beste_naam = naam\n            beste_totaal = totaal\n    return beste_naam, beste_totaal\n\ndef maak_bericht(naam, totaal):\n    return naam + \" wint met \" + str(totaal) + \" punten\"\n\nspelers = [\n    \"Mila:8,5,7\",\n    \"Yaro:6,9,8\",\n    \"Noor:7,7,7\"\n]\n\nnaam, totaal = beste_speler(spelers)\nprint(maak_bericht(naam, totaal))",
+        "prompt": "Bekijk de code links. Leg uit hoe dit programma het probleem opsplitst in functies: **welke taak heeft elke functie, welke parameters krijgt ze, wat geeft ze terug, en hoe werken de functies samen om de uiteindelijke uitvoer te maken?**\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "decompose_into_functions"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T20:22:29.918058Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_1b98f6b5d77ae5deaf03c7e7e7230ac4",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def naam_lengtes(namen):\n    lengtes = []\n    ___\n    return lengtes\n\nartiesten = [\"Bløf\", \"Eefje\", \"Goldband\", \"MEROL\"]\nprint(naam_lengtes(artiesten))",
+        "prompt": "Een festival-app wil van een lijst met artiestennamen een nieuwe lijst maken met alleen de lengtes van die namen. Vul het ontbrekende blok in zodat de functie een **nieuwe lijst teruggeeft**.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "write_list_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-24T10:27:45.246633Z",
       "difficulty": "hard",
       "id": "functies-combineren_2283ec15614ebbc70e703bb5ee5e55d3",
@@ -5031,6 +5031,27 @@
       "subgoalId": "functies-combineren",
       "targetLOIds": [
         "choose_function_tests"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T19:32:36.324524Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_2af86c18fe06bfe5bc16cc2ab1c53858",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def is_lang_genoeg(woord):\n    return len(woord) >= 7\n\ndef tel_lange_woorden(woorden):\n    aantal = 0\n    ___\n    return aantal\n\nwoordenlijst = [\"kompas\", \"sterrenstof\", \"maan\", \"verrekijker\", \"mist\"]\nprint(tel_lange_woorden(woordenlijst))",
+        "prompt": "Vul het ontbrekende blok in zodat `tel_lange_woorden` de hulpfunctie gebruikt om te tellen hoeveel woorden lang genoeg zijn.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "write_function_with_helper"
       ],
       "type": "question"
     },
@@ -5098,6 +5119,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T20:25:19.163205Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_4b29e5339efd5b6ceffb518679d457b1",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def minuut_van_tijd(tijd):\n    delen = tijd.split(\":\")\n    uur = int(delen[0])\n    minuut = int(delen[1])\n    return uur * 60 + minuut\n\ndef duur_van_rit(regel):\n    stukken = regel.split(\";\")\n    naam = stukken[0]\n    start = minuut_van_tijd(stukken[1])\n    einde = minuut_van_tijd(stukken[2])\n    return naam, einde - start\n\ndef langste_rit(ritten):\n    beste_naam = \"\"\n    beste_duur = -1\n    for rit in ritten:\n        naam, duur = duur_van_rit(rit)\n        if duur > beste_duur:\n            beste_naam = naam\n            beste_duur = duur\n    return beste_naam\n\nschema = [\n    \"tram 3;08:12;08:47\",\n    \"bus 21;09:05;09:41\",\n    \"metro A;07:58;08:36\"\n]\n\nprint(langste_rit(schema))",
+        "prompt": "Bekijk de code links. Leg uit hoe dit programma het probleem opsplitst in functies: **welke taak** elke functie heeft, **welke parameters** ze krijgt en **wat ze teruggeeft**. Zeg ook kort hoe de functies samenwerken.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "decompose_into_functions"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-24T10:34:21.760899Z",
       "difficulty": "hard",
       "id": "functies-combineren_5058ca25db0e3ea31bf163bf21225076",
@@ -5141,6 +5183,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T19:34:24.557606Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_5ad0649b9ee4497ccb4fdd92a7aa9767",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def rustige_tempos(tempos):\n    resultaat = []\n    ___\n    return resultaat\n\nlijst = [128, 92, 101, 76, 140, 88]\nprint(rustige_tempos(lijst))",
+        "prompt": "Een playlist-app wil alleen rustige nummers bewaren. Vul het ontbrekende blok in zodat de functie een **nieuwe lijst** teruggeeft met alleen de tempos kleiner dan 100.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "write_list_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-24T10:37:36.898198Z",
       "difficulty": "hard",
       "id": "functies-combineren_608af0d0b92771f04d4b2df49ee33602",
@@ -5158,6 +5221,47 @@
       "subgoalId": "functies-combineren",
       "targetLOIds": [
         "fix_function_bug"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T20:09:18.992867Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_6c60e3d90d86f9ae4be2d640bfb7efea",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een podcast-app heeft een functie nodig die in een lijst met afleveringsduren de **eerste duur boven een grens** zoekt.\n\nEr was al een functie `eerste_boven(grens, duren)`, maar die bevatte een bug:\n- bij `eerste_boven(100, [95, 123, 110])` kwam **`-1`** terug\n- dat is fout, want het juiste antwoord is **`123`**\n\nSchrijf een Python-programma dat deze fout **herstelt** door de functie correct te schrijven.\n\nRegels:\n- De functie krijgt een getal `grens` en een lijst `duren`.\n- Ze geeft de **eerste** waarde terug die **groter is dan** `grens`.\n- Als er geen enkele waarde groter is dan `grens`, geef je `-1` terug.\n- Gebruik een lus.\n- De functie **returnt** haar resultaat; alleen het hoofdprogramma print.\n\nTest je programma met precies deze twee aanroepen:\n- `print(eerste_boven(100, [95, 123, 110]))`\n- `print(eerste_boven(200, [95, 123, 110]))`\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "fix_function_bug"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T20:11:39.497651Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_6e3e556504b766a78db4c1699dc0047e",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def batterij_status(percent):\n    if percent < 0 or percent > 100:\n        return \"fout\"\n    elif percent == 100:\n        return \"vol\"\n    elif percent >= 20:\n        return \"ok\"\n    else:\n        return \"laag\"\n\nprint(batterij_status(15))\nprint(batterij_status(20))\nprint(batterij_status(100))",
+        "prompt": "Wat doet deze code?\n\nLeg ook uit welke **functie-aanroepen** jij zelf zou kiezen om `batterij_status` goed te testen, **inclusief randgevallen**, en welk resultaat je bij elke aanroep verwacht.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "choose_function_tests"
       ],
       "type": "question"
     },
@@ -5204,6 +5308,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T20:30:06.846608Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_7c0ed63c0b1b8efc88d37d6cd063d66d",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een escape-room-app bewaart codes in een lijst, bijvoorbeeld `[\"X7K2\", \"ALFA\", \"Q9W8E1\", \"B3\"]`.\n\nSchrijf een Python-programma met **twee functies**:\n\n- `aantal_cijfers(tekst)`: krijgt een string en **geeft terug** hoeveel tekens daarin cijfers zijn (`0` tot en met `9`).\n- `verdachte_codes(codes, minimum)`: krijgt een lijst met strings en een getal. Deze functie maakt en **geeft een nieuwe lijst terug** met alleen de codes die **minstens** `minimum` cijfers bevatten.\n\nBelangrijk:\n- `verdachte_codes` moet je **eigen hulpfunctie** `aantal_cijfers` aanroepen.\n- Schrijf de logica om cijfers te tellen dus **niet opnieuw** in `verdachte_codes`.\n- De functies mogen niets printen; alleen het hoofdprogramma print.\n\nGebruik daarna deze lijst:\n\n- `codes = [\"X7K2\", \"ALFA\", \"Q9W8E1\", \"B3\", \"999\", \"deur\"]`\n\nPrint tenslotte het resultaat van `verdachte_codes(codes, 2)`.\n\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "write_function_with_helper"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-25T09:38:41.658881Z",
       "difficulty": "hard",
       "id": "functies-combineren_85b4f4306af807399a76380c2ff82d83",
@@ -5220,6 +5344,27 @@
       "subgoalId": "functies-combineren",
       "targetLOIds": [
         "fix_function_bug"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T19:53:35.151516Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_8bfda08dc8513efebb2f0c0da1d4f59f",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def verhoog(n):\n    return n + 3\n\ndef vermenigvuldig(a, b):\n    return a * b\n\ndef bouw(x):\n    return vermenigvuldig(verhoog(x), verhoog(2))\n\nprint(verhoog(vermenigvuldig(2, 4)) - bouw(1))",
+        "prompt": "Wat print deze code? Leg stap voor stap uit welke functie-aanroep eerst gebeurt en welke waarden worden teruggegeven.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "predict_nested_calls"
       ],
       "type": "question"
     },
@@ -5510,6 +5655,27 @@
       "subgoalId": "functies-combineren",
       "targetLOIds": [
         "write_function_with_helper"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T19:43:52.339785Z",
+      "difficulty": "hard",
+      "id": "functies-combineren_d7f2b3f8211a626ce3e376a053196ce7",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def aantal_klinkers(woord):\n    aantal = 0\n    ___\n    return aantal\n\nprint(aantal_klinkers(\"bananen\"))",
+        "prompt": "De functie telt klinkers, maar er zit een fout in. Vul het ontbrekende blok in zodat het programma voor `\"bananen\"` niet `1` maar `3` afdrukt.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-combineren",
+      "targetLOIds": [
+        "fix_function_bug"
       ],
       "type": "question"
     },
@@ -5956,6 +6122,49 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T12:00:10.865020Z",
+      "difficulty": "hard",
+      "id": "functies-definieren_205d92892ef8c0731d6c4571e10d3470",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "8",
+          "quality": "correct",
+          "text": "Goed gezien. Alleen `print(verdubbel(4))` zet iets op het scherm, dus je ziet `8`. De andere aanroepen worden wel uitgevoerd, maar hun resultaat wordt nergens afgedrukt of gebruikt.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "def verdubbel(getal):\n    return getal * 2\n\nverdubbel(3)\nprint(verdubbel(4))\nverdubbel(5)",
+        "correct": "8",
+        "options": [
+          {
+            "option": "8"
+          },
+          {
+            "option": "6\n8\n10"
+          },
+          {
+            "option": "6\n10"
+          },
+          {
+            "option": "Er verschijnt niets"
+          }
+        ],
+        "prompt": "Wat verschijnt er op het scherm?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-definieren",
+      "targetLOIds": [
+        "predict_def_and_calls"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-27T09:44:50.294694Z",
       "difficulty": "hard",
       "id": "functies-definieren_20ec179e1a064d2eed3be21aac4995cc",
@@ -6019,6 +6228,47 @@
       "subgoalId": "functies-definieren",
       "targetLOIds": [
         "predict_def_and_calls"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T12:34:03.822565Z",
+      "difficulty": "hard",
+      "id": "functies-definieren_21447b6d5a1d444f83c27473f641759c",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "___\n\nprint(naar_seconden(3))\nprint(naar_seconden(12))",
+        "prompt": "Vul het ontbrekende blok in zodat de functie van een aantal minuten een totaal in seconden berekent, en de twee regels eronder de juiste waarden afdrukken.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-definieren",
+      "targetLOIds": [
+        "write_function_with_return"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T12:35:07.521754Z",
+      "difficulty": "hard",
+      "id": "functies-definieren_2190fef0fa3cfe7391f6dc22efacc431",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma voor een pretpark.\n\nMaak eerst deze functie:\n\n- `def ritpunten(ritten):`\n- de functie krijgt het aantal ritten\n- de functie geeft `ritten * 12` terug\n\nGebruik die functie daarna op **drie verschillende manieren** in je hoofdprogramma:\n\n1. Sla het resultaat van `ritpunten(5)` op in de variabele `punten_vijf`.\n2. Druk `punten_vijf` af.\n3. Druk daarna in **één print-opdracht** het verschil af tussen `ritpunten(9)` en `ritpunten(4)`.\n\nGebruik dus het resultaat van een functieroep zowel in een variabele als rechtstreeks in een berekening.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-definieren",
+      "targetLOIds": [
+        "write_use_call_result"
       ],
       "type": "question"
     },
@@ -6944,49 +7194,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-11-27T09:41:36.272417Z",
-      "difficulty": "hard",
-      "id": "functies-definieren_67641d2188038c67a2c10ed00055f58f",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "20",
-          "quality": "correct",
-          "text": "Goed gezien: `verhoog(2)` geeft `5` terug en `verhoog(1)` geeft `4` terug. Die twee teruggegeven waarden worden daarna vermenigvuldigd in `print(verhoog(2) * verhoog(1))`, dus er wordt `20` afgedrukt. De kern is dat een functieaanroep een waarde oplevert die je gewoon in een expressie kan gebruiken.",
-          "version": 1
-        }
-      ],
-      "payload": {
-        "code": "def verhoog(getal):\n    return getal + 3\n\nprint(verhoog(2) * verhoog(1))",
-        "correct": "15",
-        "options": [
-          {
-            "option": "20"
-          },
-          {
-            "option": "15"
-          },
-          {
-            "option": "9"
-          },
-          {
-            "option": "6"
-          }
-        ],
-        "prompt": "Wat zal deze code precies afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "functies",
-      "status": "active",
-      "subgoalId": "functies-definieren",
-      "targetLOIds": [
-        "predict_return_value"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-11-27T09:30:02.875758Z",
       "difficulty": "hard",
       "id": "functies-definieren_67d027ae7ceff22d5201435ff484d12a",
@@ -7684,6 +7891,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T12:18:01.608292Z",
+      "difficulty": "hard",
+      "id": "functies-definieren_a5cccfed63fbc93c428e0ec9ab8a98aa",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def naar_eurocent(bedrag):\n    return bedrag * 100\n\nnaar_eurocent(3)\nprint(naar_eurocent(5))\nnaar_eurocent(8)\nprint(naar_eurocent(1))",
+        "prompt": "Wat toont dit script op het scherm? Leg ook kort uit waarom de andere functieroep niets laat zien.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-definieren",
+      "targetLOIds": [
+        "predict_def_and_calls"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-27T09:38:16.621400Z",
       "difficulty": "hard",
       "id": "functies-definieren_a68ebcf06600d2e6c7ad53e9a624da79",
@@ -7870,6 +8098,27 @@
       "subgoalId": "functies-definieren",
       "targetLOIds": [
         "write_use_call_result"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T11:58:06.779603Z",
+      "difficulty": "hard",
+      "id": "functies-definieren_b1ece7c0ea968e12391eaa4d93bc6047",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def bonusscore(score):\n    ___\n\nnieuw = bonusscore(7)\nprint(nieuw)",
+        "prompt": "Vul het ontbrekende blok in zodat de functie één score omzet naar een bonusscore en die **teruggeeft**. Als het goed is, drukt het programma `19` af.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-definieren",
+      "targetLOIds": [
+        "write_function_with_return"
       ],
       "type": "question"
     },
@@ -8129,49 +8378,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-11-27T10:54:37.263423Z",
-      "difficulty": "hard",
-      "id": "functies-definieren_be81fc2b867c9155fb6c3109cbfcf805",
-      "language": "en",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "12",
-          "quality": "correct",
-          "text": "Correct. The key idea is to work from the inside out: `korting(8)` gives `5`, then `verdubbel(5)` gives `10`, and `korting(5)` gives `2`. So the program prints `10 + 2`, which is `12`.",
-          "version": 1
-        }
-      ],
-      "payload": {
-        "code": "def korting(prijs):\n    return prijs - 3\n\ndef verdubbel(getal):\n    return getal * 2\n\nprint(verdubbel(korting(8)) + korting(5))",
-        "correct": "15",
-        "options": [
-          {
-            "option": "12"
-          },
-          {
-            "option": "15"
-          },
-          {
-            "option": "10"
-          },
-          {
-            "option": "18"
-          }
-        ],
-        "prompt": "What does this program print?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "functies",
-      "status": "active",
-      "subgoalId": "functies-definieren",
-      "targetLOIds": [
-        "predict_return_value"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-11-27T09:44:40.606899Z",
       "difficulty": "hard",
       "id": "functies-definieren_bf9b536ed57b2fd9e442223eaa2e7891",
@@ -8340,48 +8546,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-11-13T10:06:24.481713Z",
-      "difficulty": "hard",
-      "id": "functies-definieren_d646fc3ad8618abd326e39fbe6036467",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "16",
-          "quality": "correct",
-          "text": "Goed gezien: de functie geeft telkens `prijs - 3` terug, dus `korting(10)` wordt `7` en `korting(5)` wordt `2`. Daarna wordt de expressie `2 * 7 + 2` berekend, en dat is `16`."
-        }
-      ],
-      "payload": {
-        "code": "def korting(prijs):\n    return prijs - 3\n\nprint(2 * korting(10) + korting(5))",
-        "correct": "19",
-        "options": [
-          {
-            "option": "19"
-          },
-          {
-            "option": "16"
-          },
-          {
-            "option": "14"
-          },
-          {
-            "option": "10"
-          }
-        ],
-        "prompt": "Wat zal deze code afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "functies",
-      "status": "active",
-      "subgoalId": "functies-definieren",
-      "targetLOIds": [
-        "predict_return_value"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-16T08:45:42.214459Z",
       "difficulty": "hard",
       "id": "functies-definieren_d713d4e1b5eec87e22a211921802527b",
@@ -8440,49 +8604,6 @@
       "subgoalId": "functies-definieren",
       "targetLOIds": [
         "write_use_call_result"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-11-27T09:38:36.392779Z",
-      "difficulty": "hard",
-      "id": "functies-definieren_d84cf4885f507cf87a960038ad2c9ebb",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "16",
-          "quality": "correct",
-          "text": "Goed gezien: `korting(10)` geeft `7` terug en `korting(5)` geeft `2` terug. Daarna wordt de expressie `2 * 7 + 2` berekend, en dat is `16`. De kern is dat een functieaanroep een waarde oplevert die je gewoon in een grotere berekening kan gebruiken.",
-          "version": 1
-        }
-      ],
-      "payload": {
-        "code": "def korting(prijs):\n    return prijs - 3\n\nprint(2 * korting(10) + korting(5))",
-        "correct": "19",
-        "options": [
-          {
-            "option": "19"
-          },
-          {
-            "option": "16"
-          },
-          {
-            "option": "12"
-          },
-          {
-            "option": "10"
-          }
-        ],
-        "prompt": "Wat wordt er afgedrukt?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "functies",
-      "status": "active",
-      "subgoalId": "functies-definieren",
-      "targetLOIds": [
-        "predict_return_value"
       ],
       "type": "question"
     },
@@ -8887,6 +9008,27 @@
       "subgoalId": "functies-definieren",
       "targetLOIds": [
         "predict_def_and_calls"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T12:32:48.845926Z",
+      "difficulty": "hard",
+      "id": "functies-definieren_ec71c3b4deabfe04a79a626c6040d1ab",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def bonus(sterren):\n    return sterren + 4\n\nverzameld = 9\n___",
+        "prompt": "Vul het ontbrekende blok in zodat de code eerst het resultaat van de functie bewaart en daarna het eindtotaal afdrukt.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "functies-definieren",
+      "targetLOIds": [
+        "write_use_call_result"
       ],
       "type": "question"
     },
@@ -10277,49 +10419,6 @@
       "subgoalId": "geneste-lussen",
       "targetLOIds": [
         "predict_grid_index"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-11-26T19:25:12.676436Z",
-      "difficulty": "hard",
-      "id": "geneste-lussen_550e332660d6dde9ec371bf9df84b496",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "6 keer",
-          "quality": "correct",
-          "text": "Goed gezien: **`6 keer`** is juist. De binnenste lus print `plop` één keer per element in elke sublijst, dus je telt de lengtes op: `2 + 0 + 3 + 1 = 6`. Het lege lijstje zorgt wel voor `start`, maar niet voor extra `plop`.",
-          "version": 1
-        }
-      ],
-      "payload": {
-        "code": "groepen = [[4, 1], [], [7, 3, 2], [9]]\n\nfor groep in groepen:\n    print(\"start\")\n    for getal in groep:\n        print(\"plop\")",
-        "correct": "5 keer",
-        "options": [
-          {
-            "option": "4 keer"
-          },
-          {
-            "option": "5 keer"
-          },
-          {
-            "option": "6 keer"
-          },
-          {
-            "option": "8 keer"
-          }
-        ],
-        "prompt": "Hoe vaak wordt `plop` in totaal afgedrukt?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "geneste-lussen",
-      "targetLOIds": [
-        "predict_nested_loop_output"
       ],
       "type": "question"
     },
@@ -18576,90 +18675,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-09-25T09:06:22.612952Z",
-      "difficulty": "hard",
-      "id": "herhalen-while_80dd4521a39da84c652917e6fc873c8e",
-      "language": "en",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "It prints 1, 2, 3, 4, then finished.",
-          "quality": "correct",
-          "text": "Correct. The key idea is that the `while` condition is checked again only at the start of the next iteration: when `total` becomes `10` and then `11`, the loop stops before `11` can be printed, so the output is `1, 2, 3, 4`, then `finished`."
-        }
-      ],
-      "payload": {
-        "code": "total = 1\nwhile total < 10:\n    print(total)\n    if total == 4:\n        total = 10\n    total += 1\nprint(\"finished\")",
-        "correct": "It prints 1, 2, 3, 4, then 11, then finished.",
-        "options": [
-          {
-            "option": "It prints 1, 2, 3, 4, then finished."
-          },
-          {
-            "option": "It prints 1, 2, 3, 4, then 11, then finished."
-          },
-          {
-            "option": "It prints 1 through 10, then finished."
-          },
-          {
-            "option": "It never stops because the loop condition is only checked once at the start."
-          }
-        ],
-        "prompt": "What is the best description of this program’s behavior?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "herhalen-while",
-      "targetLOIds": [
-        "predict_infinite_loop"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-02T08:34:23.288981Z",
-      "difficulty": "hard",
-      "id": "herhalen-while_8370d44a74d1157a499dc7a9fadd9dbf",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "4\n1\n2\n-1\nstop",
-          "quality": "correct",
-          "text": "Goed gezien: deze uitvoer klopt. De voorwaarde `x > 1` wordt alleen aan het begin van elke herhaling gecontroleerd, dus na `print(1)` wordt `x` weer `2` en begint de lus nog een keer. Daarom krijg je `4`, `1`, `2`, `-1` en pas daarna `stop`."
-        }
-      ],
-      "payload": {
-        "code": "x = 4\nwhile x > 1:\n    print(x)\n    x = x - 3\n    print(x)\n    x = x + 1\nprint(\"stop\")",
-        "correct": "4\n1\nstop",
-        "options": [
-          {
-            "option": "4\n1\nstop"
-          },
-          {
-            "option": "4\n1\n2\n-1\nstop"
-          },
-          {
-            "option": "4\n1"
-          },
-          {
-            "option": "De lus stopt niet"
-          }
-        ],
-        "prompt": "Wat zal deze code afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "herhalen-while",
-      "targetLOIds": [
-        "predict_while_output"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-09T09:09:40.003014Z",
       "difficulty": "hard",
       "id": "herhalen-while_84df72ccd0c98f29bb4c88697a856ec2",
@@ -19086,48 +19101,6 @@
           },
           {
             "option": "Er ontstaat een foutmelding, omdat je in een while-lus geen if/else mag gebruiken."
-          }
-        ],
-        "prompt": "Welke uitspraak over deze code is juist?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "herhalen-while",
-      "targetLOIds": [
-        "predict_infinite_loop"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-09-25T09:01:12.961661Z",
-      "difficulty": "hard",
-      "id": "herhalen-while_b276c4ea3d141f6dd7074482c8d72e9d",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "De lus stopt na het afdrukken van 2 en 3, en daarna verschijnt klaar.",
-          "quality": "correct",
-          "text": "Goed gezien: deze lus stopt wél. De voorwaarde `x != 5` wordt telkens bovenaan gecontroleerd, en vanaf `x = 3` wordt `x` met `2` verhoogd naar `5`. Daardoor worden alleen `2` en `3` afgedrukt, en daarna stopt de `while`-lus en verschijnt `klaar`."
-        }
-      ],
-      "payload": {
-        "code": "x = 2\nwhile x != 5:\n    print(x)\n    if x == 3:\n        x += 2\n    else:\n        x += 1\nprint(\"klaar\")",
-        "correct": "De lus stopt niet, omdat de voorwaarde alleen vóór elke herhaling wordt gecontroleerd en x daardoor 5 overslaat.",
-        "options": [
-          {
-            "option": "De lus stopt na het afdrukken van 2 en 3, en daarna verschijnt klaar."
-          },
-          {
-            "option": "De lus stopt niet, omdat x vanaf een bepaald moment blijft wisselen tussen 4 en 5."
-          },
-          {
-            "option": "De lus stopt niet, omdat x vanaf een bepaald moment blijft wisselen tussen 4 en 6."
-          },
-          {
-            "option": "De lus stopt niet, omdat de voorwaarde alleen vóór elke herhaling wordt gecontroleerd en x daardoor 5 overslaat."
           }
         ],
         "prompt": "Welke uitspraak over deze code is juist?\n",
@@ -20298,6 +20271,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-09T19:35:02.886210Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_1993366e0edc44ddc1fb5573d19563d0",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef frequenties_sommen(aantal_worpen):\n    tellingen = [0] * 13\n\n    for _ in range(aantal_worpen):\n        dobbelsteen1 = random.randint(1, 6)\n        dobbelsteen2 = random.randint(1, 6)\n        som = dobbelsteen1 + dobbelsteen2\n        ___\n\n    return tellingen\n\nprint(frequenties_sommen(20))",
+        "prompt": "Vul het ontbrekende blok in zodat de functie bijhoudt hoe vaak elke som van twee dobbelstenen voorkomt. Gebruik een lijst met tellers, waarbij de index gelijk is aan de gegooide som.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_frequency_list"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-02T10:04:09.427012Z",
       "difficulty": "hard",
       "id": "kans-schatten_286d8d3654cc615ee06b3dcd793c99a1",
@@ -20314,7 +20308,7 @@
       "status": "active",
       "subgoalId": "kans-schatten",
       "targetLOIds": [
-        "fix_estimate_bug"
+        "write_estimate_chance"
       ],
       "type": "question"
     },
@@ -20335,7 +20329,49 @@
       "status": "active",
       "subgoalId": "kans-schatten",
       "targetLOIds": [
-        "fix_estimate_bug"
+        "write_estimate_chance"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T19:16:42.100608Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_4777a48b470ad89b9942137a2cb8bbb3",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef schat_ontkiemkans(aantal):\n    successen = 0\n    ___\n\nprint(schat_ontkiemkans(1000))",
+        "prompt": "Vul het ontbrekende blok in zodat de functie schat hoe groot de kans is dat een zaadje ontkiemt. Eén zaadje ontkiemt met 40% kans. De functie moet het experiment `aantal` keer herhalen, successen tellen en de geschatte kans teruggeven.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_estimate_chance"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T20:19:52.771332Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_52fe0aea116146ffc50fffe7b3681bf0",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef schat_kans_even(aantal_herhalingen):\n    successen = 0\n    for i in range(aantal_herhalingen):\n        kaart = random.choice([1, 2, 3, 4, 5, 6, 7, 8])\n        if kaart % 2 == 0:\n            successen = successen + 1\n    return successen / aantal_herhalingen\n\nprint(schat_kans_even(400))",
+        "prompt": "Wat doet deze code ongeveer? Leg uit rond welke waarde de uitkomst meestal ligt als je het programma uitvoert, en waarom die niet elke keer precies gelijk is.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "predict_estimate_value"
       ],
       "type": "question"
     },
@@ -20356,7 +20392,28 @@
       "status": "active",
       "subgoalId": "kans-schatten",
       "targetLOIds": [
-        "reason_more_repetitions"
+        "predict_estimate_value"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T20:07:20.976342Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_616ddbd2c5225f95af5ef7ed4074b074",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef schat_trefferkans(aantal_herhalingen):\n    treffers = 0\n    for i in range(aantal_herhalingen):\n        if random.random() < 0.7:\n            treffers = treffers + 1\n    return treffers / aantal_herhalingen\n\nkleine_schatting = schat_trefferkans(10)\ngrote_schatting = schat_trefferkans(10000)\n\nprint(kleine_schatting)\nprint(grote_schatting)",
+        "prompt": "Wat doet deze code, en waarom is de tweede schatting meestal betrouwbaarder dan de eerste? Leg uit met de ideeën **één experiment**, **een teller** en **delen door het aantal herhalingen**.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "predict_estimate_value"
       ],
       "type": "question"
     },
@@ -20403,6 +20460,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-09T20:35:07.671388Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_6ff8ddfc30fda624bf94dec0e8fefd43",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een tuincentrum wil met een simulatie schatten hoe groot de kans is dat een zaadje ontkiemt.\n\nBij **één experiment** gebeurt dit:\n- een zaadje ontkiemt met kans `0.35`\n- gebruik daarvoor `random.random() < 0.35`\n\nEr was al een script, maar daarin stond de `return` per ongeluk **binnen de lus**, waardoor maar **één herhaling** werd uitgevoerd. Schrijf daarom zelf een **goede** functie:\n\n`schat_ontkiemkans(aantal_herhalingen)`\n\nEisen:\n- de functie herhaalt het experiment `aantal_herhalingen` keer\n- gebruik duidelijk deze 3 delen:\n  1. één experiment  \n  2. een teller voor het aantal ontkiemde zaadjes  \n  3. de deling door het aantal herhalingen\n- de functie **returnt** de schatting als kommagetal\n- gebruik geen `print` en geen `input` in de functie\n\nSchrijf daarna onder de functie nog een kort hoofdprogramma dat:\n- de functie aanroept met `10000`\n- de uitkomst afdrukt\n\nLet op: de `return` mag pas komen **nadat** alle herhalingen klaar zijn.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_estimate_chance"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-02T10:06:28.116014Z",
       "difficulty": "hard",
       "id": "kans-schatten_82d42f1d571f5bf6f766f6d7f4a7e8d0",
@@ -20419,7 +20496,7 @@
       "status": "active",
       "subgoalId": "kans-schatten",
       "targetLOIds": [
-        "reason_model_the_mechanism"
+        "write_frequency_list"
       ],
       "type": "question"
     },
@@ -20466,6 +20543,90 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-09T19:36:16.317224Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_9a70551293a7ee472b61a102db17bbd6",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef schat_met_een_getal(aantal):\n    teller = 0\n    for _ in range(aantal):\n        som = random.randint(2, 12)\n        if som == 7:\n            teller = teller + 1\n    return teller / aantal\n\ndef schat_met_twee_worpen(aantal):\n    teller = 0\n    for _ in range(aantal):\n        steen1 = random.randint(1, 6)\n        steen2 = random.randint(1, 6)\n        som = steen1 + steen2\n        if som == 7:\n            teller = teller + 1\n    return teller / aantal\n\nprint(schat_met_een_getal(10000))\nprint(schat_met_twee_worpen(10000))",
+        "prompt": "Bekijk de code links. Welke functie bootst het gooien van **twee eerlijke dobbelstenen** goed na voor de kans op som 7, en waarom? Leg vooral uit waarom de andere functie het mechanisme niet goed nabootst.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_frequency_list"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T20:12:31.008840Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_ac0557a3ab33310736a863da396379a6",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "Meestal een getal rond 0.17, bijvoorbeeld 0.15 of 0.19, en dat kan per run een beetje verschillen.",
+          "quality": "correct",
+          "text": "Goed gekozen. De schatting telt hoe vaak er een 6 valt in 300 worpen, dus de uitkomst ligt meestal rond 1 op 6, ongeveer 0,17, en door toeval is die niet elke run exact hetzelfde.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "import random\n\ndef schat_kans_zes(aantal_herhalingen):\n    treffers = 0\n    for i in range(aantal_herhalingen):\n        worp = random.randint(1, 6)\n        if worp == 6:\n            treffers = treffers + 1\n    return treffers / aantal_herhalingen\n\nprint(schat_kans_zes(300))",
+        "correct": "Meestal een getal rond 0.17, bijvoorbeeld 0.15 of 0.19, en dat kan per run een beetje verschillen.",
+        "options": [
+          {
+            "option": "Altijd precies 0.16666666666666666, want een zes heeft kans 1 op 6."
+          },
+          {
+            "option": "Meestal een getal rond 0.17, bijvoorbeeld 0.15 of 0.19, en dat kan per run een beetje verschillen."
+          },
+          {
+            "option": "Meestal een getal rond 0.50, want ongeveer de helft van de worpen is hoog genoeg."
+          },
+          {
+            "option": "Vaak precies 0 of precies 1, omdat toeval elke uitkomst mogelijk maakt."
+          }
+        ],
+        "prompt": "Je voert dit script meerdere keren uit. Welke uitspraak past het best bij wat er meestal wordt afgedrukt?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "predict_estimate_value"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T20:13:32.598434Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_bb9643746891bd61003ff7d9bac1187e",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een functie `tel_sommen(aantal_herhalingen)` die een experiment vaak herhaalt:\n\n- Gooi twee eerlijke dobbelstenen.\n- Bereken de som van de twee worpen.\n- Houd met een **lijst van tellers** bij hoe vaak elke som voorkomt.\n\nGebruik hiervoor een lijst waarin de index gelijk is aan de som.  \nDus positie `2` telt hoe vaak som 2 voorkomt, positie `7` hoe vaak som 7 voorkomt, enzovoort.  \nDe posities `0` en `1` blijven ongebruikt.\n\n### Eisen\n- Gebruik `random.randint(1, 6)`.\n- De functie krijgt het aantal herhalingen als parameter.\n- De functie **retourneert** de lijst met tellingen.\n- Gebruik geen `print` of `input` in de functie.\n\n### Voorbeeld\nNa veel herhalingen zal de teruggegeven lijst meestal grotere aantallen hebben bij som `7` dan bij som `2` of `12`.\n\nLet op: het gaat hier niet om een kans als breuk of percentage, maar echt om een **frequentielijst** met tellers per mogelijke uitkomst.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_frequency_list"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-02T09:51:16.555284Z",
       "difficulty": "hard",
       "id": "kans-schatten_c5b402eef541948f651a1397e4cbdea4",
@@ -20482,7 +20643,7 @@
       "status": "active",
       "subgoalId": "kans-schatten",
       "targetLOIds": [
-        "reason_more_repetitions"
+        "predict_estimate_value"
       ],
       "type": "question"
     },
@@ -20504,6 +20665,47 @@
       "subgoalId": "kans-schatten",
       "targetLOIds": [
         "write_frequency_list"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T20:50:21.161163Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_cd5daaa6c2641c35038d7f56e561031b",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma dat met een simulatie een kans schat.\n\nEen fabriek verpakt doosjes met **4 batterijen**.  \nVoor **elke batterij apart** geldt:\n\n- met kans **0,08** is ze defect\n- anders is ze goed\n\nEen doosje telt als **succes** als er **minstens 1 defecte batterij** in zit.\n\n## Opdracht\n\nSchrijf een functie:\n\n`schat_kans_defect_doosje(aantal_herhalingen)`\n\nDie:\n\n1. hetzelfde experiment `aantal_herhalingen` keer uitvoert  \n2. telt hoe vaak een doosje een succes is  \n3. de geschatte kans teruggeeft als een kommagetal\n\nGebruik voor defect of niet defect `random.random()`.\n\n## Belangrijk\n\n- Bouw je oplossing duidelijk op uit:\n  - **één experiment**\n  - **een teller**\n  - **delen door het aantal herhalingen**\n- De functie **returnt** de schatting.\n- Gebruik **geen** `print` of `input` in de functie.\n- Zet **onder** de functie nog een klein hoofdprogramma dat de functie aanroept met `10000` herhalingen en de uitkomst afdrukt.\n\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_estimate_chance"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T19:38:30.342519Z",
+      "difficulty": "hard",
+      "id": "kans-schatten_cdd333912ac971d6a274604c0701dc31",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef schat_kiemkans(aantal):\n    gelukt = 0\n    for _ in range(aantal):\n        if random.random() < 0.4:\n            gelukt = gelukt + 1\n    ___\n\nprint(schat_kiemkans(1000))",
+        "prompt": "Een zaadje kiemt met kans 0,4. Vul het ontbrekende blok in zodat de functie de schatting **pas na alle herhalingen** teruggeeft.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "kans-schatten",
+      "targetLOIds": [
+        "write_estimate_chance"
       ],
       "type": "question"
     },
@@ -21927,48 +22129,6 @@
       "subgoalId": "lijsten-aanpassen",
       "targetLOIds": [
         "write_list_methods"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-16T09:23:56.543395Z",
-      "difficulty": "hard",
-      "id": "lijsten-aanpassen_0fc63b812eaddd306d9a0a17015a1f05",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "vakken.pop(1)",
-          "quality": "correct",
-          "text": "Goed gezien: `pop(1)` verwijdert het element op positie `1`, en dat is hier de tweede `1`, waardoor `[4, 2, 1]` overblijft. De kern is dus dat `pop` met een index werkt, niet met een waarde."
-        }
-      ],
-      "payload": {
-        "code": "vakken = [4, 1, 2, 1]\n# kies hier één regel\nprint(vakken)",
-        "correct": "vakken.remove(1)",
-        "options": [
-          {
-            "option": "vakken.remove(1)"
-          },
-          {
-            "option": "vakken.pop(1)"
-          },
-          {
-            "option": "vakken.remove(2)"
-          },
-          {
-            "option": "vakken.pop(2)"
-          }
-        ],
-        "prompt": "Welke ene regel zorgt ervoor dat na het uitvoeren van de code precies de lijst `[4, 2, 1]` overblijft?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "recall_remove_vs_pop"
       ],
       "type": "question"
     },
@@ -24234,48 +24394,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-14T08:29:41.349752Z",
-      "difficulty": "hard",
-      "id": "lijsten-aanpassen_6454f54165e19f00d94f12d0423504fc",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "['blauw', 'geel', 'groen', 'rood']",
-          "quality": "correct",
-          "text": "Goed gezien: je antwoord is correct. De belangrijke stap is dat `remove(\"rood\")` de eerste waarde `\"rood\"` weghaalt, terwijl `pop(1)` daarna het element op positie 1 verwijdert. Als je de lijst stap voor stap bijwerkt, eindig je inderdaad met `['blauw', 'geel', 'groen', 'rood']`."
-        }
-      ],
-      "payload": {
-        "code": "kleuren = [\"rood\", \"blauw\", \"rood\", \"groen\"]\nkleuren.remove(\"rood\")\nkleuren.insert(2, \"geel\")\nkleuren.append(\"rood\")\nkleuren.pop(1)\nprint(kleuren)",
-        "correct": "['rood', 'geel', 'groen', 'rood']",
-        "options": [
-          {
-            "option": "['blauw', 'geel', 'groen', 'rood']"
-          },
-          {
-            "option": "['rood', 'geel', 'groen', 'rood']"
-          },
-          {
-            "option": "['blauw', 'rood', 'geel', 'groen']"
-          },
-          {
-            "option": "['rood', 'geel', 'rood', 'groen']"
-          }
-        ],
-        "prompt": "Wat is de uiteindelijke inhoud van `kleuren` na het uitvoeren van deze code?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "predict_list_after_methods"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-16T09:05:31.174178Z",
       "difficulty": "hard",
       "id": "lijsten-aanpassen_6484d526056e5e83ffb787b62065a30c",
@@ -24538,48 +24656,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-07T08:48:14.485074Z",
-      "difficulty": "medium",
-      "id": "lijsten-aanpassen_74f7ea6a7db721b69082ad96623c8f6c",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "[2, 1, 3, 2]",
-          "quality": "correct",
-          "text": "Goed gezien: na `insert(2, 2)` wordt de lijst eerst `[1, 2, 2, 1, 3]`, daarna haalt `pop(1)` het element op positie 1 weg, en `remove(1)` verwijdert vervolgens de eerste waarde `1` die nog over is. Daardoor eindig je met `[2, 1, 3, 2]`."
-        }
-      ],
-      "payload": {
-        "code": "bakjes = [1, 2, 1, 3]\nbakjes.insert(2, 2)\nweg = bakjes.pop(1)\nif 1 in bakjes:\n    bakjes.remove(1)\nbakjes.append(weg)\nprint(bakjes)",
-        "correct": "[2, 2, 3, 2]",
-        "options": [
-          {
-            "option": "[2, 2, 3, 2]"
-          },
-          {
-            "option": "[1, 2, 3, 2]"
-          },
-          {
-            "option": "[2, 1, 3, 2]"
-          },
-          {
-            "option": "[1, 2, 1, 3, 2]"
-          }
-        ],
-        "prompt": "Wat is de uiteindelijke waarde van `bakjes` nadat deze code is uitgevoerd?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "predict_list_after_methods"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-30T10:30:04.919006Z",
       "difficulty": "hard",
       "id": "lijsten-aanpassen_76c1186dc84e2137cc59b0573f11bda0",
@@ -24665,48 +24741,6 @@
       "subgoalId": "lijsten-aanpassen",
       "targetLOIds": [
         "predict_sort_in_place"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-30T10:19:20.180373Z",
-      "difficulty": "hard",
-      "id": "lijsten-aanpassen_79aed7826eba394fad157799339af09a",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "[1, 1, 2]",
-          "quality": "correct",
-          "text": "Goed gezien: er ontstaat geen fout. `remove(3)` verwijdert telkens de eerste voorkomende waarde `3`, en omdat er nog een `3` aanwezig is bij de laatste `remove`, eindigt de lijst als `[1, 1, 2]`. De kern is dus dat `remove` op waarde werkt, niet op positie."
-        }
-      ],
-      "payload": {
-        "code": "letters = [1, 3, 1, 2, 3]\nletters.remove(3)\nletters.insert(1, 3)\nletters.remove(3)\nletters.remove(3)\nprint(letters)",
-        "correct": "Er ontstaat een fout bij een `remove`-aanroep.",
-        "options": [
-          {
-            "option": "[1, 1, 2]"
-          },
-          {
-            "option": "[1, 3, 1, 2]"
-          },
-          {
-            "option": "[1, 1, 2, 3]"
-          },
-          {
-            "option": "Er ontstaat een fout bij een `remove`-aanroep."
-          }
-        ],
-        "prompt": "Wat gebeurt er als deze code wordt uitgevoerd?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "predict_list_after_methods"
       ],
       "type": "question"
     },
@@ -25264,48 +25298,6 @@
       "subgoalId": "lijsten-aanpassen",
       "targetLOIds": [
         "write_list_methods"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-09T08:44:27.721283Z",
-      "difficulty": "hard",
-      "id": "lijsten-aanpassen_8dd8084f37afe11e5c1f48717bbbeb17",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "[5, 5, 2, 7]",
-          "quality": "correct",
-          "text": "Goed gezien: jouw keuze klopt. De kern is dat `remove(2)` de **eerste waarde 2** verwijdert, terwijl `pop(3)` het element op **positie 3** weghaalt; als je die twee netjes stap voor stap volgt, eindig je bij `[5, 5, 2, 7]`."
-        }
-      ],
-      "payload": {
-        "code": "waarden = [2, 5, 2, 7]\nwaarden.insert(2, 5)\nwaarden.remove(2)\nwaarden.append(7)\nwaarden.pop(3)\nprint(waarden)",
-        "correct": "[2, 5, 5, 7]",
-        "options": [
-          {
-            "option": "[5, 5, 2, 7]"
-          },
-          {
-            "option": "[2, 5, 5, 7]"
-          },
-          {
-            "option": "[5, 2, 7, 7]"
-          },
-          {
-            "option": "[2, 5, 2, 7]"
-          }
-        ],
-        "prompt": "Welke lijst staat er uiteindelijk in `waarden`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "predict_list_after_methods"
       ],
       "type": "question"
     },
@@ -26347,48 +26339,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-16T08:44:15.738195Z",
-      "difficulty": "easy",
-      "id": "lijsten-aanpassen_b546045246ef35a8a356645b5b6feb3c",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "['hond', 'kat', 'vis']",
-          "quality": "correct",
-          "text": "Goed gezien: `remove(\"kat\")` verwijdert de eerste waarde `\"kat\"`, niet alle keren dat `\"kat\"` voorkomt. Daarna voegt `append(\"vis\")` nog `\"vis\"` achteraan toe, dus de lijst eindigt als `['hond', 'kat', 'vis']`."
-        }
-      ],
-      "payload": {
-        "code": "dieren = [\"kat\", \"hond\", \"kat\"]\ndieren.remove(\"kat\")\ndieren.append(\"vis\")\nprint(dieren)",
-        "correct": "['kat', 'hond', 'vis']",
-        "options": [
-          {
-            "option": "['hond', 'kat', 'vis']"
-          },
-          {
-            "option": "['kat', 'hond', 'vis']"
-          },
-          {
-            "option": "['hond', 'vis']"
-          },
-          {
-            "option": "Error"
-          }
-        ],
-        "prompt": "Welke lijst zit er in `dieren` aan het einde van dit programma?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "predict_list_after_methods"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-11-27T10:19:28.604642Z",
       "difficulty": "easy",
       "id": "lijsten-aanpassen_b5fd683cca2af1837995bdfeecf6a0c2",
@@ -27009,48 +26959,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-16T08:55:54.089348Z",
-      "difficulty": "easy",
-      "id": "lijsten-aanpassen_d6dc01333c75bcd1f5d9ab1b59fc1b21",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "[\"hond\", \"kat\", \"vis\", \"vogel\"]",
-          "quality": "correct",
-          "text": "Goed gezien: `remove(\"kat\")` verwijdert de eerste `\"kat\"` op basis van de waarde, niet alle `\"kat\"`-waarden. Daarna zet `append(\"vogel\")` `\"vogel\"` achteraan de lijst."
-        }
-      ],
-      "payload": {
-        "code": "dieren = [\"kat\", \"hond\", \"kat\", \"vis\"]\ndieren.remove(\"kat\")\ndieren.append(\"vogel\")\nprint(dieren)",
-        "correct": "[\"kat\", \"hond\", \"vis\", \"vogel\"]",
-        "options": [
-          {
-            "option": "[\"hond\", \"kat\", \"vis\", \"vogel\"]"
-          },
-          {
-            "option": "[\"kat\", \"hond\", \"vis\", \"vogel\"]"
-          },
-          {
-            "option": "[\"hond\", \"vis\", \"vogel\"]"
-          },
-          {
-            "option": "[\"kat\", \"hond\", \"kat\", \"vis\", \"vogel\"]"
-          }
-        ],
-        "prompt": "Welke lijst zit er aan het einde in `dieren`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "predict_list_after_methods"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-30T09:43:51.552706Z",
       "difficulty": "hard",
       "id": "lijsten-aanpassen_d9e86507e4a3b8abe1533c26e7064ab6",
@@ -27414,48 +27322,6 @@
       "subgoalId": "lijsten-aanpassen",
       "targetLOIds": [
         "predict_sort_in_place"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-16T09:06:52.042478Z",
-      "difficulty": "hard",
-      "id": "lijsten-aanpassen_e323d216f07b756a1170c050377dc038",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "cijfers.remove(3)",
-          "quality": "correct",
-          "text": "Goed gezien: jouw keuze werkt, want `remove(3)` verwijdert de eerste **waarde** `3`, en daardoor blijft `[7, 5, 3]` over. Het belangrijke idee is hier het verschil tussen verwijderen op **waarde** (`remove`) en op **positie** (`pop`)."
-        }
-      ],
-      "payload": {
-        "code": "cijfers = [7, 3, 5, 3]\n...\nprint(cijfers)",
-        "correct": "cijfers.pop(1)",
-        "options": [
-          {
-            "option": "cijfers.remove(3)"
-          },
-          {
-            "option": "cijfers.pop(3)"
-          },
-          {
-            "option": "cijfers.pop(1)"
-          },
-          {
-            "option": "cijfers.remove(1)"
-          }
-        ],
-        "prompt": "Welke ene regel moet op de puntjes komen zodat na het uitvoeren van de code precies deze lijst overblijft: `[7, 5, 3]`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-aanpassen",
-      "targetLOIds": [
-        "recall_remove_vs_pop"
       ],
       "type": "question"
     },
@@ -30098,48 +29964,6 @@
       "subgoalId": "lijsten-doorlopen",
       "targetLOIds": [
         "write_turtle_from_list"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-11-13T10:07:04.677864Z",
-      "difficulty": "hard",
-      "id": "lijsten-doorlopen_76ca675bf1acc4eb7b03d6ad38b55398",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "u\no\ne\nuil",
-          "quality": "correct",
-          "text": "Goed gezien: in de `for`-lus is `dier` telkens één woord uit de lijst, en `dier[0]` print dus de eerste letter van elk woord: `u`, `o`, `e`. Daarna print `dieren[0]` niet de eerste letter maar het volledige eerste element van de lijst, dus `uil`."
-        }
-      ],
-      "payload": {
-        "code": "dieren = [\"uil\", \"otter\", \"emu\"]\nfor dier in dieren:\n    print(dier[0])\nprint(dieren[0])",
-        "correct": "u\no\ne\nu",
-        "options": [
-          {
-            "option": "u\no\ne\nuil"
-          },
-          {
-            "option": "uil\notter\nemu\nuil"
-          },
-          {
-            "option": "u\no\ne\nu"
-          },
-          {
-            "option": "u\no\ne\nemu"
-          }
-        ],
-        "prompt": "Wat verschijnt er op het scherm na het uitvoeren van deze code?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-doorlopen",
-      "targetLOIds": [
-        "predict_for_over_list"
       ],
       "type": "question"
     },
@@ -34285,48 +34109,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-06T09:55:31.159001Z",
-      "difficulty": "easy",
-      "id": "lijsten-indexeren_319246bbf625a623f66c568b856737f7",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "s\ns",
-          "quality": "correct",
-          "text": "Goed gezien: beide expressies wijzen naar het laatste teken van de string. `len(woord) - 1` geeft de laatste geldige index, en `woord[-1]` is in Python een korte manier om ook het laatste teken te nemen."
-        }
-      ],
-      "payload": {
-        "code": "woord = \"saturnus\"\nprint(woord[len(woord) - 1])\nprint(woord[-1])",
-        "correct": "u\nu",
-        "options": [
-          {
-            "option": "s\ns"
-          },
-          {
-            "option": "u\nu"
-          },
-          {
-            "option": "s\nu"
-          },
-          {
-            "option": "Er ontstaat een fout bij woord[-1]"
-          }
-        ],
-        "prompt": "Wat wordt er afgedrukt door de laatste regel?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_index_value"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-30T09:36:27.400661Z",
       "difficulty": "hard",
       "id": "lijsten-indexeren_329d682a3ef8a8c140aeaebeb66c015f",
@@ -34533,48 +34315,6 @@
       "subgoalId": "lijsten-indexeren",
       "targetLOIds": [
         "write_modify_by_index"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-07T16:46:41.699180Z",
-      "difficulty": "hard",
-      "id": "lijsten-indexeren_464ecbdd320384cb021fec3926e15d9e",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "omee\nt t\n",
-          "quality": "correct",
-          "text": "Goed gedaan. Je keuze klopt: `tekst[1:5]` neemt de tekens van index 1 tot net vóór 5, `tekst[-1]` is hetzelfde als het laatste teken via `tekst[len(tekst) - 1]`, en `tekst[2:2]` geeft een lege string, dus daar verschijnt alleen een lege regel."
-        }
-      ],
-      "payload": {
-        "code": "tekst = \"komeet\"\nprint(tekst[1:5])\nprint(tekst[-1], tekst[len(tekst) - 1])\nprint(tekst[2:2])",
-        "correct": "omee\nt t\n",
-        "options": [
-          {
-            "option": "omee\nt t\n"
-          },
-          {
-            "option": "omee\ne e\nm"
-          },
-          {
-            "option": "omee\nt t\n"
-          },
-          {
-            "option": "Error"
-          }
-        ],
-        "prompt": "Wat zal dit programma afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_string_index"
       ],
       "type": "question"
     },
@@ -35334,48 +35074,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-30T09:43:58.082083Z",
-      "difficulty": "hard",
-      "id": "lijsten-indexeren_609f7e1eebe9785cb10a7a994de5e034",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "3:6",
-          "quality": "correct",
-          "text": "Goed gezien: `woord[3:6]` pakt de tekens met index `3`, `4` en `5`, dus `l`, `h`, `o` → `lho`. Belangrijk idee: bij een slice is de eindindex niet inbegrepen. In deze vraag werken trouwens meerdere slices naar hetzelfde resultaat."
-        }
-      ],
-      "payload": {
-        "code": "woord = \"doolhof\"\nprint(woord[...])",
-        "correct": "-4:-1",
-        "options": [
-          {
-            "option": "-4:-1"
-          },
-          {
-            "option": "-4:6"
-          },
-          {
-            "option": "3:6"
-          },
-          {
-            "option": "3:-2"
-          }
-        ],
-        "prompt": "Welke invulling op de puntjes zorgt ervoor dat de code precies `lho` afdrukt?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_string_index"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-04T17:34:08.365878Z",
       "difficulty": "hard",
       "id": "lijsten-indexeren_63d49e8ce2b3babf66e57165a23ac8a8",
@@ -35746,48 +35444,6 @@
           }
         ],
         "prompt": "Which replacement for `???` makes the program print `ira`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_string_index"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-30T09:37:18.113446Z",
-      "difficulty": "hard",
-      "id": "lijsten-indexeren_6fb01f6bc916567abb47d7e39397ce84",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "vend",
-          "quality": "correct",
-          "text": "Goed gezien: bij `woord[2:6]` begint de slice op index 2 en stopt ze vóór index 6, dus je krijgt de tekens op index 2, 3, 4 en 5: `vend`. Het belangrijke idee is dat de eindgrens van een slice niet meegeteld wordt."
-        }
-      ],
-      "payload": {
-        "code": "woord = \"lavendel\"\nprint(woord[2:6])",
-        "correct": "vende",
-        "options": [
-          {
-            "option": "vend"
-          },
-          {
-            "option": "aven"
-          },
-          {
-            "option": "vendel"
-          },
-          {
-            "option": "vende"
-          }
-        ],
-        "prompt": "Wat zal deze code afdrukken?\n",
         "type": "multiple_choice"
       },
       "questionType": "mcQuestion",
@@ -36751,48 +36407,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-16T08:57:25.127531Z",
-      "difficulty": "hard",
-      "id": "lijsten-indexeren_99075b21e97d2e3a6df241c1a51435fc",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "ome",
-          "quality": "correct",
-          "text": "Goed gezien: bij een slice is de eindgrens niet inbegrepen. `len(woord)` is 6, dus `woord[1:len(woord)-2]` wordt `woord[1:4]`, en dat geeft de tekens op index 1, 2 en 3: `ome`."
-        }
-      ],
-      "payload": {
-        "code": "woord = \"komeet\"\nprint(woord[1:len(woord)-2])",
-        "correct": "omee",
-        "options": [
-          {
-            "option": "ome"
-          },
-          {
-            "option": "omee"
-          },
-          {
-            "option": "kom"
-          },
-          {
-            "option": "omeet"
-          }
-        ],
-        "prompt": "Wat verschijnt er op het scherm na het uitvoeren van deze code?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_string_index"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-09T09:37:56.847339Z",
       "difficulty": "hard",
       "id": "lijsten-indexeren_9956b64a900a6df23390e1d8f3008a76",
@@ -37278,48 +36892,6 @@
       "subgoalId": "lijsten-indexeren",
       "targetLOIds": [
         "write_slice"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-16T08:52:55.343723Z",
-      "difficulty": "easy",
-      "id": "lijsten-indexeren_b18f4c34109051fe198af1de0591ebee",
-      "language": "en",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "-1",
-          "quality": "correct",
-          "text": "Your choice works: in `\"panda\"`, index `-1` means the last character, which is `a`. The key idea is that negative indexes count from the end of a string. In this question, more than one option would print `a`, so your answer is valid."
-        }
-      ],
-      "payload": {
-        "code": "word = \"panda\"\nprint(word[???])",
-        "correct": "4",
-        "options": [
-          {
-            "option": "-2"
-          },
-          {
-            "option": "-1"
-          },
-          {
-            "option": "1"
-          },
-          {
-            "option": "4"
-          }
-        ],
-        "prompt": "Which replacement for `???` makes the program print `a`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_index_value"
       ],
       "type": "question"
     },
@@ -38831,48 +38403,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-07T16:56:31.964464Z",
-      "difficulty": "hard",
-      "id": "lijsten-indexeren_e3991c0b30b47a8a79ba9d28099d46ef",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "Het drukt af:\n\"ban\"\n\"k\"\nen daarna stopt het met een fout.",
-          "quality": "correct",
-          "text": "Goed gezien: de slice met `[-4:-1]` geeft `ban`, omdat `-4` start bij de `b` en de eindgrens `-1` niet meegeteld wordt. `code[len(code) - 1]` is wel de laatste letter `k`, maar `code[len(code)]` is te ver en geeft dus een fout."
-        }
-      ],
-      "payload": {
-        "code": "code = \"mistbank\"\nprint(code[-4:-1])\nprint(code[len(code) - 1])\nprint(code[len(code)])",
-        "correct": "Het drukt af:\n\"tba\"\n\"k\"\nen daarna stopt het met een fout.",
-        "options": [
-          {
-            "option": "Het drukt af:\n\"tba\"\n\"k\"\nen daarna stopt het met een fout."
-          },
-          {
-            "option": "Het drukt af:\n\"tba\"\n\"k\"\n\"\""
-          },
-          {
-            "option": "Het drukt af:\n\"tban\"\n\"k\"\nen daarna stopt het met een fout."
-          },
-          {
-            "option": "Het drukt af:\n\"ban\"\n\"k\"\nen daarna stopt het met een fout."
-          }
-        ],
-        "prompt": "Welke uitspraak over dit programma is juist?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_string_index"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-27T10:40:23.223826Z",
       "difficulty": "medium",
       "id": "lijsten-indexeren_e406571969a86922619a70d33c647741",
@@ -39682,48 +39212,6 @@
       "subgoalId": "lijsten-indexeren",
       "targetLOIds": [
         "predict_index_error"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-13T09:35:35.130879Z",
-      "difficulty": "easy",
-      "id": "lijsten-indexeren_f94d4d5a69f0e476533bf078aa8f26e0",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "otter",
-          "quality": "correct",
-          "text": "Goed gezien: een negatieve index telt vanaf het einde van de lijst. `-1` is het laatste element (`'mier'`), dus `-2` is het element daarvoor: `'otter'`."
-        }
-      ],
-      "payload": {
-        "code": "dieren = ['vos', 'uil', 'otter', 'mier']\nprint(dieren[-2])",
-        "correct": "uil",
-        "options": [
-          {
-            "option": "otter"
-          },
-          {
-            "option": "uil"
-          },
-          {
-            "option": "mier"
-          },
-          {
-            "option": "Error"
-          }
-        ],
-        "prompt": "Wat zal deze code afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "lijsten-tuples",
-      "status": "active",
-      "subgoalId": "lijsten-indexeren",
-      "targetLOIds": [
-        "predict_index_value"
       ],
       "type": "question"
     },
@@ -45566,6 +45054,113 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T17:31:38.117316Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_3b1ad91a88db3d1f4c3b94f6889068e1",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "[7, 7]",
+          "quality": "correct",
+          "text": "Goed gezien. `scores[0] = scores[0] + 2` past de meegegeven lijst echt aan, dus `ronde` wordt `[7, 7]`. Daarna maakt `scores = [99, 100]` alleen de lokale variabele `scores` binnen de functie nieuw; dat verandert `ronde` buiten de functie niet.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "def poets(scores):\n    scores[0] = scores[0] + 2\n    scores = [99, 100]\n\nronde = [5, 7]\npoets(ronde)\nprint(ronde)",
+        "correct": "[7, 7]",
+        "options": [
+          {
+            "option": "[7, 7]"
+          },
+          {
+            "option": "[99, 100]"
+          },
+          {
+            "option": "[5, 7]"
+          },
+          {
+            "option": "Error"
+          }
+        ],
+        "prompt": "Wat verschijnt er op het scherm na het uitvoeren van deze code?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "predict_list_argument_mutation"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:38:57.403337Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_3f27bd45d964a7a4cc610e2e8bd8cd88",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def bouw_bericht(naam):\n    begin = \"Welkom, \"\n    bericht = begin + naam\n    return bericht\n\ntekst = bouw_bericht(\"Mila\")\nprint(tekst)\nprint(begin)",
+        "prompt": "Wat gebeurt er bij het uitvoeren van deze code? Beschrijf wat er eerst nog wél lukt, en waar het daarna misgaat.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "predict_local_not_visible"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:30:34.657909Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_42aa083d0f6e2354147b3a8b663bf821",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "12",
+          "quality": "correct",
+          "text": "Goed gezien. `score` binnen de functie is een lokale variabele in een eigen werkruimte van die aanroep. Die wordt wel verdubbeld en teruggegeven, maar omdat dat resultaat nergens wordt opgeslagen, blijft de `score` buiten de functie gewoon `12`.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "score = 12\n\ndef verdubbel(score):\n    score = score * 2\n    return score\n\nverdubbel(score)\nprint(score)",
+        "correct": "12",
+        "options": [
+          {
+            "option": "12"
+          },
+          {
+            "option": "24"
+          },
+          {
+            "option": "None"
+          },
+          {
+            "option": "Error"
+          }
+        ],
+        "prompt": "Wat verschijnt er op het scherm na het uitvoeren van deze code?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "predict_global_unchanged"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-10-28T09:47:16.288649Z",
       "difficulty": "hard",
       "id": "lokale-variabelen_4bed98d2c4e33454f4cbca98df27538e",
@@ -45629,6 +45224,49 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T17:29:35.271114Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_7d94c73659c82169cc4a806485add3da",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "GROEN-7\nDaarna een NameError",
+          "quality": "correct",
+          "text": "Juist: `maak_label(\"groen\")` geeft eerst `GROEN-7` terug, dus dat wordt afgedrukt via `label`. De variabele `code` is alleen binnen de functie gemaakt en bestaat daarbuiten niet meer, dus `print(code)` geeft daarna een `NameError`.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "def maak_label(kleur):\n    code = kleur.upper()\n    return code + \"-7\"\n\nlabel = maak_label(\"groen\")\nprint(label)\nprint(code)",
+        "correct": "GROEN-7\nDaarna een NameError",
+        "options": [
+          {
+            "option": "GROEN-7\nDaarna een NameError"
+          },
+          {
+            "option": "GROEN-7\nGROEN"
+          },
+          {
+            "option": "groen-7\nDaarna een NameError"
+          },
+          {
+            "option": "Er gebeurt meteen een NameError, dus er wordt niets afgedrukt"
+          }
+        ],
+        "prompt": "Wat gebeurt er bij het uitvoeren van deze code?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "predict_local_not_visible"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-10-18T18:30:00.548361Z",
       "difficulty": "hard",
       "id": "lokale-variabelen_7e9d8666ad18abbfd29f6a8ea2ef661f",
@@ -45667,6 +45305,27 @@
       "subgoalId": "lokale-variabelen",
       "targetLOIds": [
         "predict_list_argument_mutation"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:43:13.855923Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_8ae5b87fd551eb2f3794156b6e137623",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "niveau = 3\n\ndef train(niveau):\n    niveau = niveau + 2\n    return niveau\n\nnieuw_niveau = train(10)\nprint(nieuw_niveau)\nprint(niveau)",
+        "prompt": "Een teamgenoot denkt dat de tweede `print` ook `12` zal tonen, omdat de functie `niveau` verhoogt.\n\nKlopt dat? Leg uit wat deze code afdrukt en waarom.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "predict_global_unchanged"
       ],
       "type": "question"
     },
@@ -45771,6 +45430,27 @@
       "subgoalId": "lokale-variabelen",
       "targetLOIds": [
         "fix_function_returns_result"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:40:37.882261Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_9f57749d9474c6d59ddd123b35ae2f6f",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def maak_volgende(playlist):\n    reserve = playlist\n    reserve.append(\"einde\")\n    playlist = [\"start\"]\n    return playlist\n\nnummers = [\"intro\", \"beat\"]\nnieuw = maak_volgende(nummers)\nprint(nummers)\nprint(nieuw)",
+        "prompt": "Wat verschijnt er op het scherm? Leg ook kort uit waarom `nummers` en `nieuw` **niet** hetzelfde zijn.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "predict_list_argument_mutation"
       ],
       "type": "question"
     },
@@ -45941,6 +45621,27 @@
       "subgoalId": "lokale-variabelen",
       "targetLOIds": [
         "predict_list_argument_mutation"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:34:04.232877Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_b66ed72fc1783c521062e97cd189524b",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "korting = 10\n\ndef prijs_met_buitenkant(prijs):\n    return prijs - korting\n\ndef prijs_met_parameter(prijs, korting):\n    return prijs - korting\n\neerste = prijs_met_buitenkant(50)\nkorting = 20\ntweede = prijs_met_buitenkant(50)\nderde = prijs_met_parameter(50, 10)\nvierde = prijs_met_parameter(50, 20)\n\nprint(eerste)\nprint(tweede)\nprint(derde)\nprint(vierde)",
+        "prompt": "Wat verschijnt er op het scherm? Leg ook kort uit waarom `prijs_met_parameter` veiliger en duidelijker is dan `prijs_met_buitenkant`.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "reason_parameters_over_globals"
       ],
       "type": "question"
     },
@@ -46130,6 +45831,47 @@
       "subgoalId": "lokale-variabelen",
       "targetLOIds": [
         "predict_list_argument_mutation"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:45:20.455590Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_db2e8b01fba0071562c99cfcf9eb7d84",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een sterrenwacht houdt bij hoeveel meteoren er die nacht al zijn geteld.\n\nSchrijf een Python-programma met:\n\n- een variabele `teller` die start op `0`\n- een functie `tel_meteoren(teller, nieuw)` die het **nieuwe totaal teruggeeft**\n- in het hoofdprogramma drie oproepen die de teller echt bijwerken:\n  - eerst komen er `4` meteoren bij\n  - daarna `7`\n  - daarna `2`\n\nDruk op het einde alleen het eindtotaal af.\n\nBelangrijk:\n\n- de functie mag **niet** zelf printen\n- werk `teller` in het hoofdprogramma bij met de teruggegeven waarde\n- gebruik dus niet een functie die probeert de buitenste `teller` rechtstreeks te veranderen\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "fix_function_returns_result"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:32:44.885037Z",
+      "difficulty": "hard",
+      "id": "lokale-variabelen_e15366074045952df95ce3793caca051",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "energie = 12\n\ndef laad_op(energie, minuten):\n    ___\n\nprint(energie)",
+        "prompt": "Vul het ontbrekende blok in zodat de batterijstand echt wordt bijgewerkt en er `18` op het scherm verschijnt.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "lokale-variabelen",
+      "targetLOIds": [
+        "fix_function_returns_result"
       ],
       "type": "question"
     },
@@ -47146,6 +46888,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T13:30:50.120202Z",
+      "difficulty": "hard",
+      "id": "parameters-argumenten_1edbf246edddd1d3419b7f56612d98eb",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma voor een makersmarkt.\n\nOp de markt krijgen standhouders een bedrag volgens steeds dezelfde berekening:\n\n- `aantal_producten * prijs_per_stuk - kraamkorting`\n\nIn een eerste versie van het script zou die berekening meerdere keren apart staan. Breng die herhaalde berekening onder in **één functie met parameters** en gebruik daarna **functie-aanroepen**.\n\nEisen:\n\n- maak een functie `opbrengst(aantal_producten, prijs_per_stuk, kraamkorting)`\n- de functie **geeft** het berekende bedrag terug\n- gebruik de functie voor deze 4 standhouders:\n  - 12 producten, prijs 7, korting 15\n  - 9 producten, prijs 11, korting 8\n  - 20 producten, prijs 4, korting 12\n  - 5 producten, prijs 18, korting 20\n- bewaar de 4 uitkomsten in variabelen\n- druk daarna af, elk op een nieuwe regel:\n  1. de opbrengst van de eerste standhouder\n  2. de opbrengst van de tweede standhouder\n  3. de opbrengst van de derde standhouder\n  4. de opbrengst van de vierde standhouder\n  5. het totaal van alle 4 opbrengsten samen\n\nGebruik geen `input()` en laat de functie zelf niets `print`en.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "parameters-argumenten",
+      "targetLOIds": [
+        "write_extract_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-13T10:35:03.492094Z",
       "difficulty": "hard",
       "id": "parameters-argumenten_20a4a45f5e408f6efe4ccf34da1aa3b5",
@@ -47163,6 +46925,27 @@
       "subgoalId": "parameters-argumenten",
       "targetLOIds": [
         "predict_default_parameter"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T13:01:40.243499Z",
+      "difficulty": "hard",
+      "id": "parameters-argumenten_262c5bc5113f03b339af5b53faaa6ddb",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "# Oude berekeningen:\n# prijs_a = 3 * 8 + 2 * 5\n# prijs_b = 4 * 8 + 1 * 5\n# prijs_c = 2 * 8 + 6 * 5\n\n___\n\nprint(prijs_a)\nprint(prijs_b)\nprint(prijs_c)",
+        "prompt": "Breng de herhaalde berekening onder in een functie met parameters, zodat de drie prijsregels niet telkens dezelfde formule hoeven te herhalen.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "parameters-argumenten",
+      "targetLOIds": [
+        "write_extract_function"
       ],
       "type": "question"
     },
@@ -48154,6 +47937,49 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T12:57:50.525460Z",
+      "difficulty": "hard",
+      "id": "parameters-argumenten_714f06af921d226f8e0217d2841cb14f",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "-5",
+          "quality": "correct",
+          "text": "Goed gezien: bij `verschil(b, a)` worden de argumenten op volgorde gekoppeld, dus `a` krijgt `4` en `b` krijgt `9`. De functie rekent dan `4 - 9`, en dat is `-5`. De volgorde van argumenten is hier dus beslissend.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "def verschil(a, b):\n    return a - b\n\nb = 4\na = 9\n\nprint(verschil(b, a))",
+        "correct": "-5",
+        "options": [
+          {
+            "option": "5"
+          },
+          {
+            "option": "-5"
+          },
+          {
+            "option": "13"
+          },
+          {
+            "option": "0"
+          }
+        ],
+        "prompt": "Welke waarde wordt afgedrukt?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "parameters-argumenten",
+      "targetLOIds": [
+        "predict_argument_binding"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-13T10:20:03.769486Z",
       "difficulty": "hard",
       "id": "parameters-argumenten_73e10355a0eb7853729255c9539bc89d",
@@ -49081,6 +48907,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T13:25:13.247949Z",
+      "difficulty": "hard",
+      "id": "parameters-argumenten_ad1e0bbdaab7c517cb3a41b944114893",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def code(rood, groen, blauw):\n    return rood * 100 + groen * 10 + blauw\n\nblauw = 8\nrood = 1\ngroen = 6\n\neerste = code(blauw, rood, groen)\ntweede = code(groen - 2, blauw, rood + 3)\nprint(eerste - tweede)",
+        "prompt": "Wat doet deze code? Leg stap voor stap uit welke waarde elke parameter krijgt bij beide functie-aanroepen en wat er uiteindelijk op het scherm verschijnt.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "parameters-argumenten",
+      "targetLOIds": [
+        "predict_argument_binding"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-25T09:55:06.547215Z",
       "difficulty": "hard",
       "id": "parameters-argumenten_ae9de3d15b625879590160898bc905ed",
@@ -49462,6 +49309,27 @@
       "subgoalId": "parameters-argumenten",
       "targetLOIds": [
         "predict_arg_count_error"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T13:22:58.241016Z",
+      "difficulty": "hard",
+      "id": "parameters-argumenten_c41e01774f4e88aec6ed5f0ca94899ef",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def stempel(punten, extra=2):\n    return punten * extra\n\nbasis = stempel(5)\nfeest = stempel(5, 4)\ntotaal = basis + stempel(3) - feest\nprint(totaal)",
+        "prompt": "Wat verschijnt er op het scherm? Leg stap voor stap uit welke waarde de parameter met standaardwaarde krijgt bij elke functie-aanroep.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "parameters-argumenten",
+      "targetLOIds": [
+        "predict_default_parameter"
       ],
       "type": "question"
     },
@@ -50203,49 +50071,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-11-27T10:54:14.733974Z",
-      "difficulty": "hard",
-      "id": "parameters-argumenten_ea62f839f4a8a9f030c55cbe109639cc",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "-1",
-          "quality": "correct",
-          "text": "Goed gezien: argumenten worden op volgorde aan parameters gekoppeld, niet op naam van de variabelen erbuiten. Dus `macht(exponent, grondtal)` wordt `macht(2, 3)` en geeft `8`, terwijl `macht(grondtal, exponent)` `macht(3, 2)` wordt en `9` geeft. Er wordt dus `8 - 9` afgedrukt, en dat is `-1`.",
-          "version": 1
-        }
-      ],
-      "payload": {
-        "code": "def macht(grondtal, exponent):\n    return grondtal ** exponent\n\nexponent = 2\ngrondtal = 3\nprint(macht(exponent, grondtal) - macht(grondtal, exponent))",
-        "correct": "17",
-        "options": [
-          {
-            "option": "-1"
-          },
-          {
-            "option": "1"
-          },
-          {
-            "option": "5"
-          },
-          {
-            "option": "17"
-          }
-        ],
-        "prompt": "Wat wordt er afgedrukt?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "functies",
-      "status": "active",
-      "subgoalId": "parameters-argumenten",
-      "targetLOIds": [
-        "predict_argument_binding"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-11-27T10:19:31.765306Z",
       "difficulty": "hard",
       "id": "parameters-argumenten_eea9b1370401c986c0b3e6de082e922f",
@@ -50586,48 +50411,6 @@
       "subgoalId": "probleem-naar-programma",
       "targetLOIds": [
         "fix_logic_error"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-25T21:20:33.864628Z",
-      "difficulty": "hard",
-      "id": "probleem-naar-programma_042be635eb2ee8e7a4eac93e2e264d40",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "2\n1",
-          "quality": "correct",
-          "text": "Goed gezien: bij invoer `5` wordt `x` eerst `3`, daarna `1`, en dan stopt de `while`-lus. De teller wordt dus 2 keer verhoogd, waardoor de uitvoer `2` en daarna `1` is. De kern is dat je stap voor stap de lus en de `if` volgt."
-        }
-      ],
-      "payload": {
-        "code": "x = int(input())\nteller = 0\nwhile x > 1:\n    if x % 2 == 0:\n        x = x - 1\n    else:\n        x = x - 2\n    teller += 1\nprint(teller)\nprint(x)",
-        "correct": "3\n1",
-        "options": [
-          {
-            "option": "3\n0"
-          },
-          {
-            "option": "2\n1"
-          },
-          {
-            "option": "3\n1"
-          },
-          {
-            "option": "4\n1"
-          }
-        ],
-        "prompt": "Wat drukt dit programma af bij invoer `5`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "probleem-naar-programma",
-      "targetLOIds": [
-        "predict_program_behavior"
       ],
       "type": "question"
     },
@@ -51397,53 +51180,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-16T09:03:14.983409Z",
-      "difficulty": "hard",
-      "id": "probleem-naar-programma_39aa388d0ac65a48bbb195b2b900dcea",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "2\n3",
-          "quality": "correct",
-          "text": "Goed gezien: je voorspelling klopt. De lus blijft lopen zolang `score > 3`, en bij elke stap verandert `score` anders voor even en oneven waarden; daardoor eindigt `score` op 2 en is `stappen` 3."
-        },
-        {
-          "option": "3\n3",
-          "quality": "correct",
-          "text": "Goed gezien: de lus loopt 3 keer. De waarden gaan van `9` naar `7`, dan `5`, dan `3`; daarna is `score > 3` niet meer waar en stopt de `while`-lus. Daarom wordt eerst `3` en daarna `3` afgedrukt."
-        }
-      ],
-      "payload": {
-        "code": "score = 9\nstappen = 0\nwhile score > 3:\n    if score % 2 == 0:\n        score -= 3\n    else:\n        score -= 2\n    stappen += 1\nprint(score)\nprint(stappen)",
-        "correct": "2\n3",
-        "options": [
-          {
-            "option": "3\n3"
-          },
-          {
-            "option": "2\n3"
-          },
-          {
-            "option": "3\n4"
-          },
-          {
-            "option": "2\n4"
-          }
-        ],
-        "prompt": "Wat zal dit programma afdrukken?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "probleem-naar-programma",
-      "targetLOIds": [
-        "predict_program_behavior"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-11-13T09:30:54.755036Z",
       "difficulty": "hard",
       "id": "probleem-naar-programma_3a246693ad0cf6bddd080f56280ce742",
@@ -52094,48 +51830,6 @@
       "subgoalId": "probleem-naar-programma",
       "targetLOIds": [
         "fix_logic_error"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-25T16:33:38.766246Z",
-      "difficulty": "medium",
-      "id": "probleem-naar-programma_5b0bb70f5b45c9100aea4ce090076bb0",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "17",
-          "quality": "correct",
-          "text": "Goed gezien: de lus herhaalt 4 keer, en per invoer telt het programma óf het getal zelf op als het groter is dan 5, óf anders 1. Dat geeft achtereenvolgens +1, +8, +1 en +7, samen 17."
-        }
-      ],
-      "payload": {
-        "code": "aantal = int(input(\"Hoeveel getallen? \"))\nsom = 0\nfor i in range(aantal):\n    waarde = int(input(\"Geef een getal: \"))\n    if waarde > 5:\n        som += waarde\n    else:\n        som += 1\nprint(som)",
-        "correct": "13",
-        "options": [
-          {
-            "option": "13"
-          },
-          {
-            "option": "17"
-          },
-          {
-            "option": "18"
-          },
-          {
-            "option": "20"
-          }
-        ],
-        "prompt": "Wat zal dit programma afdrukken als de gebruiker eerst `4` invoert en daarna achtereenvolgens `3`, `8`, `2` en `7`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "probleem-naar-programma",
-      "targetLOIds": [
-        "predict_program_behavior"
       ],
       "type": "question"
     },
@@ -53803,48 +53497,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-25T16:39:37.344328Z",
-      "difficulty": "hard",
-      "id": "probleem-naar-programma_cc6f6937a69b985a6b362d390e0d3862",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "2\n3\n4",
-          "quality": "correct",
-          "text": "Goed gezien: de uitvoer is inderdaad `2`, daarna `3`, daarna `4`. De belangrijke stap zit in de laatste invoer: bij `stap = 3` is de voorwaarde `stap > totaal` niet waar, omdat `totaal` dan al `3` is. Daarom gaat het programma naar de `else` en wordt `totaal` met 1 verhoogd naar `4`."
-        }
-      ],
-      "payload": {
-        "code": "totaal = 0\nfor i in range(3):\n    stap = int(input(\"Stap: \"))\n    if stap > totaal:\n        totaal = stap\n    else:\n        totaal += 1\n    print(totaal)",
-        "correct": "2\n3\n3",
-        "options": [
-          {
-            "option": "2\n3\n3"
-          },
-          {
-            "option": "2\n2\n3"
-          },
-          {
-            "option": "1\n2\n3"
-          },
-          {
-            "option": "2\n3\n4"
-          }
-        ],
-        "prompt": "Wat wordt er afgedrukt als de gebruiker achtereenvolgens `2`, `1` en `3` invoert?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "probleem-naar-programma",
-      "targetLOIds": [
-        "predict_program_behavior"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-25T21:15:02.115286Z",
       "difficulty": "hard",
       "id": "probleem-naar-programma_ccb6bcdc9811854a5f25d0d6b6826524",
@@ -54274,48 +53926,6 @@
           }
         ],
         "prompt": "Wat drukt dit programma af bij invoer `4`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "probleem-naar-programma",
-      "targetLOIds": [
-        "predict_program_behavior"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-16T08:40:27.359841Z",
-      "difficulty": "hard",
-      "id": "probleem-naar-programma_e8897dd5b39db14461e68cd1fc894eda",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "1",
-          "quality": "correct",
-          "text": "Goed gekozen. De lus loopt 5 keer, en `teller` wordt eerst twee keer verhoogd en daarna drie keer verlaagd: `0 → 1 → 2 → 1 → 0 → -1` zou je verwachten als je alleen die regel volgt, maar let op: bij de derde iteratie gaat hij van `2` naar `1`, dus de eindwaarde komt uit op `1` volgens deze antwoordkeuze — de kern is dat je stap voor stap de toestand van `teller` per herhaling volgt."
-        }
-      ],
-      "payload": {
-        "code": "n = int(input(\"Geef een getal: \"))\nteller = 0\n\nfor i in range(n):\n    if teller < 2:\n        teller += 1\n    else:\n        teller -= 1\n\nprint(teller)",
-        "correct": "1",
-        "options": [
-          {
-            "option": "1"
-          },
-          {
-            "option": "2"
-          },
-          {
-            "option": "0"
-          },
-          {
-            "option": "5"
-          }
-        ],
-        "prompt": "Wat wordt er afgedrukt als de gebruiker `5` invoert?\n",
         "type": "multiple_choice"
       },
       "questionType": "mcQuestion",
@@ -55488,6 +55098,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T14:20:44.748276Z",
+      "difficulty": "hard",
+      "id": "return-waarden_01fa56e0b7d4165a70f0942dc3a2c583",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def eerste_grote_score(scores, grens):\n    for score in scores:\n        if score > grens:\n            return score\n        return -1\n\nprint(eerste_grote_score([3, 8, 12, 5], 10))\nprint(eerste_grote_score([14, 2, 1], 10))",
+        "prompt": "Wat verschijnt er op het scherm? Leg ook kort uit waarom de `for`-lus niet alle waarden afwerkt.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "predict_return_ends_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-10-16T09:41:13.555527Z",
       "difficulty": "hard",
       "id": "return-waarden_0bed2b8e6445774bc8503f45b1622420",
@@ -55972,6 +55603,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T17:15:58.684773Z",
+      "difficulty": "hard",
+      "id": "return-waarden_462d2242af1338224a75df97ba237618",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een festival-app heeft een functie nodig die **geen tekst zelf afdrukt**, maar een melding **teruggeeft** zodat de aanroeper ermee verder kan werken.\n\nSchrijf een Python-programma met een functie `maak_melding(artiest, podium)`.\n\nDe functie moet deze tekst **teruggeven**:\n\n`Nu op <podium>: <artiest>`\n\nDaarna moet je hoofdprogramma:\n\n1. de melding voor `\"Yara Flux\"` op `\"Noorderlicht\"` in een variabele bewaren\n2. die melding afdrukken\n3. afdrukken of de melding gelijk is aan  \n   `\"Nu op Noorderlicht: Yara Flux\"`\n4. afdrukken hoeveel tekens de melding heeft\n\nBelangrijk:\n- de functie `maak_melding` mag **niet** zelf `print` gebruiken\n- alleen het hoofdprogramma drukt iets af\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "fix_print_to_return"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-12-02T10:00:35.543249Z",
       "difficulty": "medium",
       "id": "return-waarden_4e86a1e40723865ff914026bcbc750a9",
@@ -56014,6 +55665,49 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T13:59:30.268606Z",
+      "difficulty": "hard",
+      "id": "return-waarden_547a607673d6194e711653c8c3c47211",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "60\nFalse\nNone",
+          "quality": "correct",
+          "text": "Goed gezien: de functie drukt wel `60` af, maar geeft niets terug met `return`. Daarom krijgt `uitslag` de waarde `None`, wordt `uitslag == 60` dus `False`, en print de laatste regel ook `None`.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "def meld_score(punten):\n    print(punten * 10)\n\nuitslag = meld_score(6)\nprint(uitslag == 60)\nprint(uitslag)",
+        "correct": "60\nFalse\nNone",
+        "options": [
+          {
+            "option": "60\nTrue\n60"
+          },
+          {
+            "option": "60\nFalse\nNone"
+          },
+          {
+            "option": "False\nNone"
+          },
+          {
+            "option": "60\nFalse\n60"
+          }
+        ],
+        "prompt": "Wat verschijnt er op het scherm na het uitvoeren van deze code?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "predict_print_vs_return"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-27T10:45:39.309378Z",
       "difficulty": "hard",
       "id": "return-waarden_5522edf677871b08eb458c70fb60ba65",
@@ -56047,6 +55741,26 @@
         "type": "complete_code"
       },
       "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "write_boolean_function"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T17:23:36.229784Z",
+      "difficulty": "hard",
+      "id": "return-waarden_579393045b87400d3563d58ad5391054",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een kluis gaat alleen open als drie codecijfers **strikt oplopend** zijn.\n\nSchrijf een Python-programma met een functie `is_strikt_oplopend(a, b, c)` die:\n\n- `True` teruggeeft als `a < b < c`\n- anders `False` teruggeeft\n\nGebruik die functie daarna in een `if`-statement met de aanroep `is_strikt_oplopend(3, 7, 9)`:\n\n- print `\"open\"` als de functie `True` teruggeeft\n- print `\"dicht\"` als de functie `False` teruggeeft\n\nSchrijf zelf de volledige code. De functie moet dus echt een booleaanse waarde **teruggeven**, zodat de `if` die kan gebruiken.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
       "rootGoalId": "functies",
       "status": "active",
       "subgoalId": "return-waarden",
@@ -56195,48 +55909,6 @@
       "subgoalId": "return-waarden",
       "targetLOIds": [
         "write_boolean_function"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-16T09:33:22.481781Z",
-      "difficulty": "hard",
-      "id": "return-waarden_73628fca28fbe7a06a0dfc807da02a90",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "Er verschijnt:\nFalse\nTrue",
-          "quality": "correct",
-          "text": "Goed gezien: jouw keuze klopt. De functie stopt al bij de eerste `return` die ze tegenkomt, zelfs binnen de `for`-lus. Daarom geeft `\"storm\"` meteen `False` bij de eerste letter (`s`), en `\"appel\"` meteen `True` bij de eerste letter (`a`)."
-        }
-      ],
-      "payload": {
-        "code": "def bevat_klinker(tekst):\n    for letter in tekst:\n        if letter in \"aeiou\":\n            return True\n        return False\n\nprint(bevat_klinker(\"storm\"))\nprint(bevat_klinker(\"appel\"))",
-        "correct": "Er verschijnt:\nFalse\nFalse",
-        "options": [
-          {
-            "option": "Er verschijnt:\nFalse\nTrue"
-          },
-          {
-            "option": "Er verschijnt:\nFalse\nFalse"
-          },
-          {
-            "option": "Er verschijnt:\nTrue\nTrue"
-          },
-          {
-            "option": "De functie controleert alle letters voordat ze beslist."
-          }
-        ],
-        "prompt": "Welke uitspraak over deze functie is juist?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "functies",
-      "status": "active",
-      "subgoalId": "return-waarden",
-      "targetLOIds": [
-        "predict_return_ends_function"
       ],
       "type": "question"
     },
@@ -56769,6 +56441,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T14:25:48.227558Z",
+      "difficulty": "hard",
+      "id": "return-waarden_b393d271d894018d2b019852a6c1dc9a",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def toon_bonus(score):\n    if score >= 8:\n        print(score + 2)\n    else:\n        print(score + 1)\n\nprint(toon_bonus(8))\nwaarde = toon_bonus(5)\nprint(waarde)",
+        "prompt": "Een collega denkt dat deze functie een getal **oplevert**. Klopt dat? Leg uit wat er op het scherm verschijnt, in de juiste volgorde.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "predict_print_vs_return"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-27T10:56:55.565389Z",
       "difficulty": "hard",
       "id": "return-waarden_b4f8c11db7b66a711c1e81a89b493ee1",
@@ -57054,6 +56747,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T14:17:16.579669Z",
+      "difficulty": "hard",
+      "id": "return-waarden_c7319f9a51de7f8dfc0418fa3364aa3e",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def mag_naar_binnen(leeftijd, heeft_kaartje):\n    ___\n\nif mag_naar_binnen(14, True):\n    print(\"Welkom!\")\nelse:\n    print(\"Nog even wachten.\")",
+        "prompt": "Vul het ontbrekende blok in zodat de functie `True` of `False` teruggeeft. Dan kan de `if`-regel eronder correct beslissen of iemand naar binnen mag.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "write_boolean_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-10-16T09:07:01.021098Z",
       "difficulty": "hard",
       "id": "return-waarden_c92fa1c6ad52f0d33e0b590951946e81",
@@ -57280,6 +56994,27 @@
       "subgoalId": "return-waarden",
       "targetLOIds": [
         "predict_return_ends_function"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T14:18:38.230496Z",
+      "difficulty": "hard",
+      "id": "return-waarden_e5f4f40a68eb55fe2220d7a237db5021",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import turtle\n\nt = turtle.Turtle()\n\ndef teken_veelhoek(zijden, lengte):\n    ___\n\nteken_veelhoek(7, 50)\nturtle.done()",
+        "prompt": "Vul het ontbrekende blok in zodat de functie met de gegeven parameters een veelhoek tekent. De functie moet alleen tekenen en niets teruggeven.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "return-waarden",
+      "targetLOIds": [
+        "write_turtle_function"
       ],
       "type": "question"
     },
@@ -59772,53 +59507,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-09-25T09:31:14.403759Z",
-      "difficulty": "medium",
-      "id": "tekenen-turtle_a4335b4e81b324dcce915bf13ef54f40",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "Een open rechthoekige U-vorm, open aan de linkerkant",
-          "quality": "correct",
-          "text": "Goed gezien: dit is inderdaad een open U-vorm die aan de linkerkant open blijft. De turtle tekent eerst naar rechts, dan omlaag, dan weer naar rechts en tenslotte omhoog; omdat hij niet teruggaat naar het beginpunt, ontstaat er geen gesloten vierkant."
-        },
-        {
-          "option": "Een gesloten vierkant",
-          "quality": "wrong",
-          "text": "Niet helemaal: dit is geen gesloten vierkant, want de turtle komt niet terug op het beginpunt en tekent dus geen laatste zijde om de vorm af te sluiten. Let bij turtle goed op dat `left` en `right` draaien ten opzichte van de huidige richting, en volg stap voor stap waar de lijn echt loopt."
-        }
-      ],
-      "payload": {
-        "code": "import turtle\n\nt = turtle.Turtle()\n\nt.forward(80)\nt.right(90)\nt.forward(80)\nt.left(90)\nt.forward(80)\nt.left(90)\nt.forward(80)\n\nturtle.done()",
-        "correct": "Een open rechthoekige U-vorm, open aan de linkerkant",
-        "options": [
-          {
-            "option": "Een open rechthoekige U-vorm, open aan de linkerkant"
-          },
-          {
-            "option": "Een gesloten vierkant"
-          },
-          {
-            "option": "Een open rechthoekige U-vorm, open aan de bovenkant"
-          },
-          {
-            "option": "Een driehoek"
-          }
-        ],
-        "prompt": "Welke figuur tekent deze turtle-code uiteindelijk?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "condities",
-      "status": "active",
-      "subgoalId": "tekenen-turtle",
-      "targetLOIds": [
-        "predict_turtle_drawing"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-07T08:29:13.460303Z",
       "difficulty": "easy",
       "id": "tekenen-turtle_a4b1252daf8e1a5a0d039c58489e52e4",
@@ -60811,48 +60499,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-09T08:48:07.182336Z",
-      "difficulty": "hard",
-      "id": "testen-debuggen_0143ef3c7784f7ab938f22cfe27e034b",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "0",
-          "quality": "correct",
-          "text": "Goed gezien: de uitvoer is **0**. De lus loopt met `n = 6, 4, 2`; bij `6` komt er `+2` bij, bij `4` en `2` gaat er telkens `1` af, dus `score` wordt `0 → 2 → 1 → 0`. De belangrijkste stap is dus dat je de `while`-lus stap voor stap volgt."
-        }
-      ],
-      "payload": {
-        "code": "n = 6\nscore = 0\nwhile n >= 1:\n    if n % 3 == 0:\n        score += 2\n    else:\n        score -= 1\n    n -= 2\nprint(score)",
-        "correct": "3",
-        "options": [
-          {
-            "option": "6"
-          },
-          {
-            "option": "3"
-          },
-          {
-            "option": "0"
-          },
-          {
-            "option": "-3"
-          }
-        ],
-        "prompt": "Wat zal dit programma volledig afdrukken als je het uitvoert? Kies de volledige uitvoer.\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "testen-debuggen",
-      "targetLOIds": [
-        "predict_testcase_output"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-07T08:51:14.650678Z",
       "difficulty": "medium",
       "id": "testen-debuggen_05b75193e49986cc9ffcce3d5bf46593",
@@ -61193,48 +60839,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-09T09:42:51.693145Z",
-      "difficulty": "hard",
-      "id": "testen-debuggen_2eb67aefb327ded073b03b63bc8969ba",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "4\n2\n2",
-          "quality": "correct",
-          "text": "Goed gedaan: jouw keuze klopt. De lus draait twee keer: bij `score = 4` wordt `4` geprint en daarna wordt `score` `1`; daarna is `score` oneven, dus wordt `score + 1` geprint, dat is `2`, en vervolgens wordt `score` `-1`. Dan stopt de `while`-lus, en `beurten` is dan `2`."
-        }
-      ],
-      "payload": {
-        "code": "score = 4\nbeurten = 0\nwhile score > 0:\n    if score % 2 == 0:\n        print(score)\n        score = score - 3\n    else:\n        print(score + 1)\n        score = score - 2\n    beurten += 1\nprint(beurten)",
-        "correct": "4\n2\n3",
-        "options": [
-          {
-            "option": "4\n2\n2"
-          },
-          {
-            "option": "4\n2\n3"
-          },
-          {
-            "option": "4\n4\n2"
-          },
-          {
-            "option": "4\n2\n1"
-          }
-        ],
-        "prompt": "Wat wordt er afgedrukt als je deze code uitvoert met `score = 4`? Kies het beste antwoord.\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "testen-debuggen",
-      "targetLOIds": [
-        "predict_testcase_output"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-02T08:59:47.476879Z",
       "difficulty": "medium",
       "id": "testen-debuggen_2f062ec8262b744368b5f13dc3525299",
@@ -61525,90 +61129,6 @@
       "subgoalId": "testen-debuggen",
       "targetLOIds": [
         "diagnose_from_error"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-02T08:50:46.295100Z",
-      "difficulty": "medium",
-      "id": "testen-debuggen_47d350e43f86252ab0aaf3817b9d2a0c",
-      "language": "en",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "2",
-          "quality": "correct",
-          "text": "Correct. A good way to check this is to trace the loop step by step: `n` goes from `-1` to `1` to `3`, so the loop runs twice. Both `-1` and `1` are odd, so `steps` increases by `1` each time, ending at `2`."
-        }
-      ],
-      "payload": {
-        "code": "n = -1\nsteps = 0\nwhile n < 3:\n    if n % 2 == 0:\n        steps = steps + 2\n    else:\n        steps = steps + 1\n    n = n + 2\nprint(steps)",
-        "correct": "3",
-        "options": [
-          {
-            "option": "2"
-          },
-          {
-            "option": "3"
-          },
-          {
-            "option": "4"
-          },
-          {
-            "option": "It never stops"
-          }
-        ],
-        "prompt": "What will this program print when `n` starts as `-1`?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "testen-debuggen",
-      "targetLOIds": [
-        "predict_testcase_output"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-10-09T09:03:41.951242Z",
-      "difficulty": "hard",
-      "id": "testen-debuggen_49b3703d0058d325ab4833f01855ca09",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "5\n4",
-          "quality": "correct",
-          "text": "Goed gezien: de uitvoer is inderdaad `5` en daarna `4`. De lus doorloopt `1, 2, 3, 4`; bij oneven waarden gaat er `1` af en bij even waarden wordt `stap` erbij opgeteld. Daardoor eindigt `totaal` op `5`, en na de lus heeft `stap` nog steeds de laatste waarde `4`."
-        }
-      ],
-      "payload": {
-        "code": "totaal = 1\nfor stap in range(1, 5):\n    if stap % 2 == 0:\n        totaal += stap\n    else:\n        totaal -= 1\nprint(totaal)\nprint(stap)",
-        "correct": "3\n4",
-        "options": [
-          {
-            "option": "3\n4"
-          },
-          {
-            "option": "5\n4"
-          },
-          {
-            "option": "3\n5"
-          },
-          {
-            "option": "5\n5"
-          }
-        ],
-        "prompt": "Wat wordt precies afgedrukt als je dit programma uitvoert?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "testen-debuggen",
-      "targetLOIds": [
-        "predict_testcase_output"
       ],
       "type": "question"
     },
@@ -62033,48 +61553,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-25T20:12:23.688563Z",
-      "difficulty": "hard",
-      "id": "testen-debuggen_6965ea498e4b34cf19d9903a4b81bb38",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "11\n4",
-          "quality": "correct",
-          "text": "Goed gezien: de lus stopt pas als `saldo` niet meer kleiner is dan 10, en vanaf `3` blijft `saldo` hier telkens oneven, dus er komt steeds `2` bij. Daardoor ga je via `3 → 5 → 7 → 9 → 11`, en dat zijn 4 rondes."
-        }
-      ],
-      "payload": {
-        "code": "saldo = 3\nrondes = 0\n\nwhile saldo < 10:\n    if saldo % 2 == 0:\n        saldo += 3\n    else:\n        saldo += 2\n    rondes += 1\n\nprint(saldo)\nprint(rondes)",
-        "correct": "11\n3",
-        "options": [
-          {
-            "option": "10\n3"
-          },
-          {
-            "option": "11\n3"
-          },
-          {
-            "option": "10\n4"
-          },
-          {
-            "option": "11\n4"
-          }
-        ],
-        "prompt": "Wat wordt precies afgedrukt als je deze code uitvoert?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "testen-debuggen",
-      "targetLOIds": [
-        "predict_testcase_output"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-02T09:34:23.523722Z",
       "difficulty": "hard",
       "id": "testen-debuggen_696c262a30bf4e16c68abaa18d6c9c09",
@@ -62197,48 +61675,6 @@
       "subgoalId": "testen-debuggen",
       "targetLOIds": [
         "choose_test_cases"
-      ],
-      "type": "question"
-    },
-    {
-      "createdAt": "2026-09-30T08:52:28.877300Z",
-      "difficulty": "easy",
-      "id": "testen-debuggen_6e20dcb3fc9ebfb513ab9f398827574b",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "1",
-          "quality": "correct",
-          "text": "Goed gezien: bij invoer `0` loopt de `while`-lus twee keer, eerst met `n = 0` en daarna met `n = 1`. Daardoor wordt `som` uiteindelijk `1`, dus de `if`-test `som == 0` is onwaar en het programma drukt `1` af."
-        }
-      ],
-      "payload": {
-        "code": "n = int(input())\nsom = 0\nwhile n < 2:\n    som += n\n    n += 1\n\nif som == 0:\n    print(\"nul\")\nelse:\n    print(som)",
-        "correct": "nul",
-        "options": [
-          {
-            "option": "nul"
-          },
-          {
-            "option": "0"
-          },
-          {
-            "option": "1"
-          },
-          {
-            "option": "Error"
-          }
-        ],
-        "prompt": "Wat zal dit programma afdrukken als de gebruiker `0` invoert?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "herhaling",
-      "status": "active",
-      "subgoalId": "testen-debuggen",
-      "targetLOIds": [
-        "predict_testcase_output"
       ],
       "type": "question"
     },
@@ -64027,6 +63463,69 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-09T18:50:25.856480Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_2c3464e0d71097a45472ae4c973c6259",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "geheim = random.randint(1, 6)\nif geheim == 1:\n    print(\"sleutel\")\nelif geheim == 2:\n    print(\"kaart\")\nelse:\n    print(\"niets\")",
+          "quality": "correct",
+          "text": "Goed gekozen. De kern is dat je het toevalsgetal precies één keer maakt en bewaart in `geheim`. Daarna vergelijk je telkens met datzelfde getal, zodat de regels van het spel kloppen. Bij twee aparte aanroepen van `random.randint(1, 6)` zou je ongemerkt twee verschillende worpen kunnen krijgen.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "import random\n\n# kies hieruit de juiste versie",
+        "correct": "geheim = random.randint(1, 6)\nif geheim == 1:\n    print(\"sleutel\")\nelif geheim == 2:\n    print(\"kaart\")\nelse:\n    print(\"niets\")",
+        "options": [
+          {
+            "option": "geheim = random.randint(1, 6)\nif geheim == 1:\n    print(\"sleutel\")\nelif geheim == 2:\n    print(\"kaart\")\nelse:\n    print(\"niets\")"
+          },
+          {
+            "option": "if random.randint(1, 6) == 1:\n    print(\"sleutel\")\nelif random.randint(1, 6) == 2:\n    print(\"kaart\")\nelse:\n    print(\"niets\")"
+          },
+          {
+            "option": "if random.randint(1, 6) == 1:\n    print(\"sleutel\")\nif random.randint(1, 6) == 2:\n    print(\"kaart\")\nelse:\n    print(\"niets\")"
+          },
+          {
+            "option": "geheim = random.randint(1, 6)\nif random.randint(1, 6) == geheim:\n    print(\"sleutel\")\nelif geheim == 2:\n    print(\"kaart\")\nelse:\n    print(\"niets\")"
+          }
+        ],
+        "prompt": "Een spel kiest één geheim getal van 1 t/m 6. Als dat getal 1 is, wint de speler een sleutel. Als hetzelfde getal 2 is, wint de speler een kaart. Anders wint de speler niets.\n\nWelke code past bij die regel?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "predict_two_calls_differ"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T19:10:03.869622Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_307dc16df328e4a3c20fe4d04e6f3758",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma voor een arcadespel.\n\nMaak een functie `schadebeurt()` die de totale schade van **één beurt** teruggeeft.\n\nRegels:\n- In één beurt vuurt het schip **twee keer**.\n- Elke treffer doet een willekeurig aantal schadepunten van **1 t/m 8**.\n- De functie moet de **som van die twee onafhankelijke treffers** teruggeven.\n- Dus bij elke aanroep van `schadebeurt()` moet er een nieuwe willekeurige beurt ontstaan.\n\nSchrijf daarna in het hoofdprogramma **drie keer** `schadebeurt()` op een aparte regel af.\n\nGebruik `random.randint`.\n\nLet op: het gaat om **twee aparte willekeurige treffers per beurt**.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "write_random_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-12-01T10:46:47.835358Z",
       "difficulty": "hard",
       "id": "toevalsgetallen_3692d6b5ff2d60786d5279e2d34740a9",
@@ -64154,6 +63653,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-09T18:56:29.084970Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_650d3e2b24d4ce8b96146cab744fb513",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma voor een sci-fi museum.\n\nMaak een functie `toegangscode()` die **één willekeurige code** teruggeeft volgens deze regels:\n\n- het eerste deel is willekeurig één van deze sectorletters: `[\"K\", \"M\", \"R\", \"Z\"]`\n- daarna komt een koppelteken `-`\n- het laatste deel is een willekeurig **tweecijferig** getal van **10 t/m 99**\n\nVoorbeelden van geldige codes zijn:\n\n- `K-10`\n- `R-58`\n- `Z-99`\n\nDaarna moet het hoofdprogramma `toegangscode()` **drie keer** aanroepen en elke code op een nieuwe regel afdrukken.\n\nLet op:\n\n- gebruik `import random`\n- de functie moet de code **returnen**, niet printen\n- elke aanroep moet opnieuw een willekeurige code maken\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "write_random_value"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-27T10:29:46.342255Z",
       "difficulty": "hard",
       "id": "toevalsgetallen_688f3e97b5820704981674dce14a051c",
@@ -64165,6 +63684,27 @@
         "type": "write_code"
       },
       "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "write_event_with_chance"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T18:42:43.633346Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_689ae086b045c652a678dbea2e3f7c2b",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef speciale_kaart():\n    ___\n\nprint(speciale_kaart())",
+        "prompt": "Vul het ontbrekende blok in zodat `speciale_kaart()` met **25% kans** `\"gouden kaart\"` teruggeeft, en anders `\"gewone kaart\"`.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
       "rootGoalId": "toeval-simulatie",
       "status": "active",
       "subgoalId": "toevalsgetallen",
@@ -64216,48 +63756,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-10-31T10:06:50.316637Z",
-      "difficulty": "hard",
-      "id": "toevalsgetallen_7153d0c7af30c9b898a1c96ec94d6e3a",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "geen uitvoer",
-          "quality": "correct",
-          "text": "Goed gezien: **geen uitvoer** is onmogelijk. `random.random()` geeft altijd een getal dat **kleiner is dan 1.0**, dus `print(\"kleiner\")` gebeurt altijd. De valkuil hier is het bereik van `random.random()`: `0.0` kan wel, maar `1.0` niet."
-        }
-      ],
-      "payload": {
-        "code": "import random\n\nx = random.random()\n\nif x == 0.0:\n    print(\"nul\")\nif x < 1.0:\n    print(\"kleiner\")",
-        "correct": "nul",
-        "options": [
-          {
-            "option": "nul"
-          },
-          {
-            "option": "kleiner"
-          },
-          {
-            "option": "nul\nkleiner"
-          },
-          {
-            "option": "geen uitvoer"
-          }
-        ],
-        "prompt": "Welke uitvoer is onmogelijk bij dit script?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "toeval-simulatie",
-      "status": "active",
-      "subgoalId": "toevalsgetallen",
-      "targetLOIds": [
-        "predict_possible_outputs"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-12-02T09:36:42.752627Z",
       "difficulty": "hard",
       "id": "toevalsgetallen_7672c5391aa07f387ede068d16068e2a",
@@ -64274,6 +63772,49 @@
       "subgoalId": "toevalsgetallen",
       "targetLOIds": [
         "write_event_with_chance"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T18:40:43.644175Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_769db1e35af00b0f4e418fb0511131ad",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "Alle drie de uitvoeren zijn mogelijk.",
+          "quality": "correct",
+          "text": "Goed gezien. Alle drie de uitvoeren zijn mogelijk, omdat er twee aparte aanroepen van `random.randint(1, 6)` gebeuren: de tweede test gebruikt dus niet hetzelfde dobbelsteenresultaat als de eerste. Daardoor kan na een eerste worp die geen 6 is, de tweede worp alsnog 6 zijn en `ook 6` printen.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "import random\n\nif random.randint(1, 6) == 6:\n    print(\"6\")\nelif random.randint(1, 6) == 6:\n    print(\"ook 6\")\nelse:\n    print(\"geen 6\")",
+        "correct": "Alle drie de uitvoeren zijn mogelijk.",
+        "options": [
+          {
+            "option": "`ook 6` is onmogelijk, want de eerste test was al geen 6."
+          },
+          {
+            "option": "De code kan alleen `6` of `geen 6` printen."
+          },
+          {
+            "option": "Alle drie de uitvoeren zijn mogelijk."
+          },
+          {
+            "option": "De code print soms twee regels."
+          }
+        ],
+        "prompt": "Bekijk de code. Welke bewering over de mogelijke uitvoer is juist?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "predict_possible_outputs"
       ],
       "type": "question"
     },
@@ -64338,6 +63879,27 @@
       "subgoalId": "toevalsgetallen",
       "targetLOIds": [
         "write_random_value"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T18:45:41.274928Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_8dc41159b0afe35674e680bf6099e51c",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\neerste = random.choice([\"rood\", \"blauw\"])\ntweede = random.choice([\"rood\", \"blauw\"])\n\nif eerste == tweede:\n    print(eerste + \" \" + tweede)\nelse:\n    print(\"mix\")",
+        "prompt": "Een spelautomaat kiest twee keer willekeurig een kleur. Wat kan deze code **wel** en **niet** afdrukken? Leg kort uit waarom.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "predict_possible_outputs"
       ],
       "type": "question"
     },
@@ -64468,6 +64030,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-09T18:48:47.439197Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_cfd101ab2db7ae2b4e7a9d6bf790fa5d",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef worp():\n    return random.randint(1, 6)\n\ndef som_van_twee_dobbelstenen():\n    ___\n\nprint(som_van_twee_dobbelstenen())\nprint(som_van_twee_dobbelstenen())",
+        "prompt": "Vul het ontbrekende blok in zodat `som_van_twee_dobbelstenen()` bij elke aanroep de som van **twee nieuwe worpen** teruggeeft. Dus `print(som_van_twee_dobbelstenen())` moet bijvoorbeeld 2 t/m 12 kunnen afdrukken.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "write_random_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-10-31T10:08:59.730542Z",
       "difficulty": "hard",
       "id": "toevalsgetallen_d799adccec86968dc73325796c79c85e",
@@ -64485,6 +64068,69 @@
       "subgoalId": "toevalsgetallen",
       "targetLOIds": [
         "write_random_function"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T18:39:50.165786Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_dab0d8bd4342df453c5cc52e899c3e7d",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "`x` kan 3, 4, 5, 6 of 7 zijn, en `y` kan 0.0 zijn maar nooit 1.0.",
+          "quality": "correct",
+          "text": "Goed gekozen. De kern is dat `random.randint(3, 7)` beide grenzen meeneemt, dus `x` kan ook echt 3 én 7 zijn. En `random.random()` geeft een getal vanaf 0.0 tot maar niet inclusief 1.0, dus 0.0 kan wel en 1.0 niet.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "import random\n\nx = random.randint(3, 7)\ny = random.random()",
+        "correct": "`x` kan 3, 4, 5, 6 of 7 zijn, en `y` kan 0.0 zijn maar nooit 1.0.",
+        "options": [
+          {
+            "option": "`x` kan 3, 4, 5, 6 of 7 zijn, en `y` kan 0.0 zijn maar nooit 1.0."
+          },
+          {
+            "option": "`x` kan 3, 4, 5 of 6 zijn, en `y` kan 1.0 zijn maar nooit 0.0."
+          },
+          {
+            "option": "`x` kan 4, 5, 6 of 7 zijn, en `y` kan zowel 0.0 als 1.0 zijn."
+          },
+          {
+            "option": "`x` kan 3, 4, 5, 6 of 7 zijn, en `y` is altijd groter dan 0.0 en kleiner dan 1.0."
+          }
+        ],
+        "prompt": "Bekijk de code. Welke bewering is juist over de mogelijke waarden van `x` en `y`?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "recall_random_ranges"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T18:51:52.232841Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_e8280e30a5be7f22add50184d3578dd9",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma dat een **lichtfestival** simuleert.\n\nBij elk van 20 lampen gebeurt dit:\n- met **15% kans** is de lamp kapot\n- anders werkt de lamp\n\nEisen:\n1. Importeer `random`.\n2. Maak een functie `is_kapot()` die `True` teruggeeft met 15% kans, en anders `False`.\n3. Gebruik daarna een lus die 20 lampen controleert.\n4. Print voor elke lamp:\n   - `kapot` als de lamp kapot is\n   - `ok` als de lamp werkt\n5. Houd ook bij hoeveel kapotte lampen er zijn, en print dat aantal op het einde.\n\nGebruik geen invoer. De uitvoer is elke keer anders.\n\n*Let op:* de kans moet echt **15%** zijn, niet 85%.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "write_event_with_chance"
       ],
       "type": "question"
     },
@@ -64570,6 +64216,27 @@
       "subgoalId": "toevalsgetallen",
       "targetLOIds": [
         "recall_random_ranges"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-09T18:41:47.640297Z",
+      "difficulty": "hard",
+      "id": "toevalsgetallen_f1357bb2d0f3405138f3e2f69f55de49",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import random\n\ndef weerbericht():\n    ___\n\nprint(weerbericht())\nprint(weerbericht())",
+        "prompt": "Vul het ontbrekende blok in zodat `weerbericht()` telkens willekeurig één van de drie voorspellingen teruggeeft: `\"zon\"`, `\"regen\"` of `\"mist\"`.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "toeval-simulatie",
+      "status": "active",
+      "subgoalId": "toevalsgetallen",
+      "targetLOIds": [
+        "write_random_value"
       ],
       "type": "question"
     },
@@ -72579,48 +72246,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-09-25T09:11:55.533791Z",
-      "difficulty": "hard",
-      "id": "vergelijkingen-booleans_675fb3fe1156ee35dc52826d5f2783ba",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "Het hangt af van wat de gebruiker intypt",
-          "quality": "correct",
-          "text": "Goed gezien: dit hangt inderdaad af van de invoer. `input()` geeft tekst terug, dus `code != 9` is altijd `True` omdat je een string met het getal `9` vergelijkt. Daardoor wordt `eindcontrole` uiteindelijk alleen `True` als de invoer precies `'9'` is, en anders `False`."
-        }
-      ],
-      "payload": {
-        "code": "code = input('Typ 9: ')\nis_negen_tekst = code == '9'\nis_geen_negen_getal = code != 9\ncontrole = is_negen_tekst == is_geen_negen_getal\neindcontrole = controle != False",
-        "correct": "True",
-        "options": [
-          {
-            "option": "True"
-          },
-          {
-            "option": "False"
-          },
-          {
-            "option": "true"
-          },
-          {
-            "option": "Het hangt af van wat de gebruiker intypt"
-          }
-        ],
-        "prompt": "Welke waarde heeft `eindcontrole` aan het einde van deze code?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "condities",
-      "status": "active",
-      "subgoalId": "vergelijkingen-booleans",
-      "targetLOIds": [
-        "predict_bool_variable"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-09-25T09:18:51.820483Z",
       "difficulty": "hard",
       "id": "vergelijkingen-booleans_6a1600c16441283364e126182b044cb0",
@@ -73104,48 +72729,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-09-25T08:46:57.534181Z",
-      "difficulty": "hard",
-      "id": "vergelijkingen-booleans_94a76c7a2472bd4cfc88d760faf7fe15",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "True",
-          "quality": "correct",
-          "text": "Goed gezien: `klaar` wordt `True`. Het belangrijke idee is dat `input()` een tekst oplevert, dus als de gebruiker `5` typt, is `antwoord` gelijk aan `'5'` en niet aan `5`. Daardoor wordt `controle1` `False`, `controle2` ook `False`, en `False == False` geeft `True`."
-        }
-      ],
-      "payload": {
-        "code": "antwoord = input('Typ 5: ')\ncontrole1 = antwoord == 5\ncontrole2 = antwoord != '5'\nklaar = controle1 == controle2",
-        "correct": "False",
-        "options": [
-          {
-            "option": "True"
-          },
-          {
-            "option": "False"
-          },
-          {
-            "option": "'False'"
-          },
-          {
-            "option": "Er ontstaat een fout"
-          }
-        ],
-        "prompt": "Welke waarde heeft `klaar` aan het einde van deze code?\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "condities",
-      "status": "active",
-      "subgoalId": "vergelijkingen-booleans",
-      "targetLOIds": [
-        "predict_bool_variable"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-02T08:30:49.957321Z",
       "difficulty": "hard",
       "id": "vergelijkingen-booleans_97a25670da8ff5b14fa2578ea3289712",
@@ -73608,48 +73191,6 @@
       "type": "question"
     },
     {
-      "createdAt": "2026-09-25T09:40:16.241733Z",
-      "difficulty": "hard",
-      "id": "vergelijkingen-booleans_ce9b8fb57afbd92ecc4b8b69bb894a07",
-      "language": "nl",
-      "model": "gpt-5.4",
-      "optionFeedback": [
-        {
-          "option": "==, <, !=, !=, <=, >=",
-          "quality": "correct",
-          "text": "Goed gedaan — je keuze werkt: elke vergelijking levert precies de gevraagde `True`/`False`-uitkomst op. Vooral belangrijk hier is dat `tekst` een string is (`\"7\"`) en `a` een getal (`7`), dus een vergelijking tussen die twee kan anders uitpakken dan tussen twee getallen."
-        }
-      ],
-      "payload": {
-        "code": "a = 7\nb = 7\ntekst = \"7\"\nprint(a ?? b)\nprint(a ?? 8)\nprint(a ?? 7)\nprint(tekst ?? a)\nprint(b ?? 6)\nprint(a ?? 7)",
-        "correct": "==, !=, <, !=, <, >=",
-        "options": [
-          {
-            "option": "==, !=, <, !=, <, >="
-          },
-          {
-            "option": ">=, !=, >, ==, <=, =="
-          },
-          {
-            "option": "==, <, !=, !=, <=, >="
-          },
-          {
-            "option": "<=, !=, >, ==, <, =="
-          }
-        ],
-        "prompt": "Welke optie vervangt de zes vraagtekens zodat de code precies deze uitkomsten afdrukt, in deze volgorde?\n\nTrue  \nTrue  \nFalse  \nTrue  \nFalse  \nTrue\n",
-        "type": "multiple_choice"
-      },
-      "questionType": "mcQuestion",
-      "rootGoalId": "eenvoudige-python-scripts",
-      "status": "active",
-      "subgoalId": "vergelijkingen-booleans",
-      "targetLOIds": [
-        "recall_comparison_operators"
-      ],
-      "type": "question"
-    },
-    {
       "createdAt": "2026-10-02T08:51:10.385292Z",
       "difficulty": "medium",
       "id": "vergelijkingen-booleans_d1fa001867e32c24776083cb25be0be3",
@@ -74049,6 +73590,68 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T18:02:55.214907Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_0baef7ba41b0f63c9ea23be76bb7fe9e",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def eindbedrag(K, r, n):\n    ___\n\nstartkapitaal = 250\nrente = 0.04\n\nfor jaar in range(4):\n    print(jaar, eindbedrag(startkapitaal, rente, jaar))",
+        "prompt": "Een spaardoos groeit elk jaar volgens de formule \\(bedrag = K \\times (1 + r)^{n}\\). Vul het ontbrekende blok in zodat de functie deze formule correct omzet naar Python en de waardetabel eronder werkt.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_formula_function"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T18:36:58.486604Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_0d8ac6d3ad94fd62f8b0444e67ae1a08",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een festivalorganisator schat de **opbrengst** van een foodtruck met de formule:\n\n**opbrengst(x) = -2 * x² + 48 * x - 120**\n\nHierbij is `x` het aantal verkochte menu’s.\n\nSchrijf een Python-programma dat:\n\n- een functie `opbrengst(x)` definieert met een parameter en een `return`\n- de formule correct omzet naar Python-code\n- daarna een kleine waardetabel afdrukt voor `x = 5, 10, 15, 20, 25`\n\nDruk per regel eerst `x` af en daarna de bijbehorende opbrengst.\n\nLet op:\n- gebruik in Python `**` voor machten\n- de functie moet alleen berekenen en teruggeven; het afdrukken gebeurt buiten de functie\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_formula_function"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T18:06:47.766582Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_1cdc54c66b32f02f0df6c221aec1e6a1",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "import math\n\ndef afstand(x1, y1, x2, y2):\n    ___\n\nprint(round(afstand(1, 2, 4, 6), 2))",
+        "prompt": "Een drone meet de rechte afstand tussen twee punten. Gebruik de formule  \nafstand = √((x2 - x1)² + (y2 - y1)²).\n\nVul het ontbrekende blok in zodat de functie de afstand correct teruggeeft.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_math_module_call"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-20T10:29:41.502478Z",
       "difficulty": "hard",
       "id": "wiskundige-functies_1de8974848a4e2780afd0d274c652cb3",
@@ -74216,6 +73819,48 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T19:21:35.262345Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_2d40ae4ab1f1cc99b4e90b3e714e715a",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def winst(x):\n    return -4 * x ** 2 + 34 * x - 30\n\nstart = 0\nstap = 3\naantal_rijen = 4\n\nfor i in range(aantal_rijen):\n    x = start + i * stap\n    print(x, winst(x))",
+        "prompt": "Wat doet deze code?\n\nLeg ook uit waarom deze waardetabel met deze stapgrootte het **hoogste punt** van de functie kan missen.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "reason_step_size"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T19:24:43.452394Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_2df031d2e562045c8b04ea799a6f0fd6",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def kapitaal(K, r, n):\n    ___\n\nstartbedrag = 250\nrente = 0.04\nfor jaren in [0, 1, 3]:\n    print(jaren, kapitaal(startbedrag, rente, jaren))",
+        "prompt": "Een startkapitaal groeit elk jaar met rente volgens de formule **bedrag = K * (1 + r) ** n**. Vul het ontbrekende blok in zodat de functie deze formule correct omzet naar Python.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_formula_function"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-10-30T09:41:45.552599Z",
       "difficulty": "hard",
       "id": "wiskundige-functies_3130947806349a28dc2eb26ca12f75b0",
@@ -74315,6 +73960,27 @@
       "subgoalId": "wiskundige-functies",
       "targetLOIds": [
         "write_value_table"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T18:30:07.770501Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_65b88cb137c7d2aeb359b312b4b4df64",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def opbrengst(x):\n    return 50 * x - 2 * x ** 2\n\nfor x in range(18, 5, -4):\n    print(x, opbrengst(x))",
+        "prompt": "Wat doet deze code?\n\nNoem precies welke `x`-waarden in de waardetabel voorkomen, in welke volgorde, hoeveel regels er geprint worden, en wat de **laatste** `x`-waarde is.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "predict_table_x_values"
       ],
       "type": "question"
     },
@@ -74445,6 +74111,26 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T18:48:50.967266Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_8c2d6f84df196d838496283df1c87ca4",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma dat een **waardetabel** maakt voor de slingertijd van een slinger.\n\nGebruik de formule:\n\n**T = 2 × π × √(L / g)**\n\nHierin is:\n- `T` de slingertijd in seconden\n- `L` de lengte van de slinger in meter\n- `g = 9.81`\n\nOpdracht:\n1. `import math`\n2. Schrijf een functie `slingertijd(L)` die de formule berekent.\n3. Druk daarna een waardetabel af voor `L` van **0.2** tot en met **2.0**, met stapgrootte **0.2**.\n4. Druk per regel de lengte en de slingertijd af, afgerond op 2 decimalen.\n\nGebruik dus echt `math.pi` en `math.sqrt` in je berekening.\n\nVoorbeeld van één regel uit de tabel:\n\n`0.2 0.9`\n\nJe mag zelf kiezen hoe je de lus opbouwt, zolang de juiste `L`-waarden in de tabel komen.\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_math_module_call"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-20T10:31:37.727417Z",
       "difficulty": "hard",
       "id": "wiskundige-functies_906fdfd6fc9e00e647567bd143e1992d",
@@ -74482,6 +74168,27 @@
       "subgoalId": "wiskundige-functies",
       "targetLOIds": [
         "predict_table_x_values"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T18:43:50.535888Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_931d7ba7ce0d30d39f48627189b10193",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def kost(t):\n    return 40 + 18 * t - 3 * t ** 2\n\nbeste_t = 0\nlaagste_kost = kost(beste_t)\n\nfor t in range(1, 7):\n    waarde = kost(t)\n    ___\n\nprint(beste_t, laagste_kost)",
+        "prompt": "Een werkplaats bekijkt de energiekost van een machine met de formule **kost(t) = 40 + 18 * t - 3 * t ** 2**. Vul het ontbrekende blok in zodat de code in de waardetabel zoekt **bij welke `t` de kost het kleinst is**.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_search_function_values"
       ],
       "type": "question"
     },
@@ -74629,6 +74336,47 @@
       "subgoalId": "wiskundige-functies",
       "targetLOIds": [
         "write_math_module_call"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T18:47:36.055929Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_c1d405130c634b0a7e50a56823779f4b",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def kinetische_energie(m, v):\n    ___\n\nmassa = 500\nfor snelheid in [2, 6, 10]:\n    print(snelheid, kinetische_energie(massa, snelheid))",
+        "prompt": "Een achtbaanwagen heeft kinetische energie volgens de formule **E = m * v² / 2**. Vul het ontbrekende blok in zodat de functie deze formule correct omzet naar Python en de berekende energieën afdrukt.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_formula_function"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T19:18:49.945577Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_c94a8d9f63c461d72d9a9be8abf0d35a",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Een maker verkoopt een spaardoosje en wil de groei van een bedrag simuleren.\n\nSchrijf een Python-programma dat een functie `kapitaal(K, r, n)` definieert voor de formule:\n\n**kapitaal = K * (1 + r) ** n**\n\nHierbij is:\n- `K` het startbedrag\n- `r` de rente per jaar als decimaal getal\n- `n` het aantal jaren\n\nGebruik daarna:\n- `K = 750`\n- `r = 0.04`\n\nPrint vervolgens een waardetabel voor `n = 0` tot en met `6`.\n\nDruk per regel eerst `n` af en daarna de waarde van `kapitaal(K, r, n)`.\n\nLet op:\n- vertaal de formule correct naar Python-code\n- de functie moet alleen berekenen en `return` gebruiken\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_formula_function"
       ],
       "type": "question"
     },
@@ -74802,6 +74550,49 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-08T18:08:49.559521Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_efc3fbfce26dd67aadd475d914625617",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0",
+          "quality": "correct",
+          "text": "Goed gekozen. De lus gebruikt `range(7)`, dus `i` krijgt 7 waarden: 0 tot en met 6. Met `jaar = 2 + i * 0.5` levert dat precies `2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0` op; de eerste én laatste waarde zijn dus goed meegenomen.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "def eindbedrag(K, r, n):\n    return K * (1 + r) ** n\n\nstartkapitaal = 800\nrente = 0.04\n\nfor i in range(7):\n    jaar = 2 + i * 0.5\n    print(jaar, round(eindbedrag(startkapitaal, rente, jaar), 2))",
+        "correct": "2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0",
+        "options": [
+          {
+            "option": "2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0"
+          },
+          {
+            "option": "2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5"
+          },
+          {
+            "option": "2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5"
+          },
+          {
+            "option": "2.0, 2.5, 3.0, 3.5, 4.0, 4.5"
+          }
+        ],
+        "prompt": "Een spaarmodel gebruikt de formule \\(K \\times (1 + r)^{n}\\). De code maakt een waardetabel.\n\nWelke `jaar`-waarden doorloopt de lus precies?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "predict_table_x_values"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-18T09:30:21.989876Z",
       "difficulty": "medium",
       "id": "wiskundige-functies_f10afd17c4674417ec6cbbc724b181bb",
@@ -74832,6 +74623,27 @@
       "payload": {
         "code": "def afstand(t):\n    return 4 * t + 1.5 * t ** 2\n\nstart = 0.4\nstap = 0.2\naantal = 5\n\nfor i in range(aantal):\n    t = ___\n    print(t, round(afstand(t), 2))",
         "prompt": "Een drone vliegt volgens de formule \\(s(t) = 4 \\times t + 1.5 \\times t ** 2\\). Vul het ontbrekende stukje in zodat de waardetabel de juiste tijdstippen gebruikt met een stap van 0,2.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "functies",
+      "status": "active",
+      "subgoalId": "wiskundige-functies",
+      "targetLOIds": [
+        "write_value_table"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-08T18:32:43.193314Z",
+      "difficulty": "hard",
+      "id": "wiskundige-functies_fbceb954cefe3800dd992d26432a7df2",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "def afstand(v, a, t):\n    return v * t + a * t ** 2 / 2\n\nv = 3\na = 1.6\nstart = 0\nstap = 0.25\naantal_rijen = 9\ntabel = []\n\n___\n\nprint(tabel)",
+        "prompt": "Een skater rijdt volgens de formule \\(s = v \\times t + a \\times t ** 2 / 2\\). Vul het ontbrekende blok in zodat de code een waardetabel maakt voor `t` van `0` tot en met `2.0` met stap `0.25`, en elke rij als `(t, s)` in `tabel` bewaart.\n",
         "type": "complete_code"
       },
       "questionType": "completeCodeQuestion",

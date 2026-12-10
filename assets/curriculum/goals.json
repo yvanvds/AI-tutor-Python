@@ -2,6 +2,19 @@
   "container": "goals",
   "docs": [
     {
+      "allowChains": false,
+      "contentId": null,
+      "description": "Je kan een probleem oplossen door het terug te brengen tot kleinere versies van zichzelf: een recursieve functie schrijven en haar aanroepen volgen, zien waarom vertakkende recursie traag wordt, een probleem in helften verdelen zoals bij binair zoeken en merge sort, deelresultaten onthouden in een dictionary, en een oplossing van klein naar groot opbouwen in een tabel.",
+      "id": "algoritmische-technieken",
+      "objectives": [],
+      "optional": false,
+      "order": 12000,
+      "parentId": null,
+      "teachingTips": [],
+      "title": "Recursie, verdeel en heers en dynamisch programmeren",
+      "type": "goal"
+    },
+    {
       "allowChains": true,
       "contentId": "benaderen",
       "description": "Je kan voorspellen waar rekenen met kommagetallen kleine afwijkingen geeft, twee kommagetallen vergelijken met een tolerantie in plaats van met ==, een vergelijking herschrijven tot het zoeken van een nulpunt van een functie, op een grafiek zien waar dat nulpunt ongeveer ligt, en nagaan of een waarde een goede benadering van een oplossing is.",
@@ -203,6 +216,331 @@
     },
     {
       "allowChains": false,
+      "contentId": "csv-inlezen",
+      "description": "Je kan een CSV-bestand inlezen als lijst van dictionaries, een kolom omzetten naar getallen, de data controleren op ontbrekende en onmogelijke waarden voor je ermee rekent, en een kolom tekenen tegenover de tijd.",
+      "id": "csv-inlezen",
+      "objectives": [
+        {
+          "id": "predict_csv_rows",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat csv.DictReader oplevert voor een korte CSV-tekst: hoeveel rijen, welke sleutels, en dat elke waarde een string is.",
+          "weight": 1
+        },
+        {
+          "id": "write_read_csv",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een CSV-bestand inlezen als lijst van dictionaries met open en csv.DictReader.",
+          "weight": 1
+        },
+        {
+          "id": "write_numeric_column",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een kolom uit de ingelezen rijen omzetten naar een lijst getallen met float of int.",
+          "weight": 1
+        },
+        {
+          "id": "write_check_data",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan ingelezen data controleren: het aantal rijen, de kleinste en de grootste waarde, en lege cellen tellen of overslaan.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_column",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een kolom uit een CSV-bestand tekenen tegenover de tijd, met een titel en eenheden op de assen.",
+          "weight": 1
+        },
+        {
+          "id": "reason_data_check",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom je data controleert voor je ermee rekent, en wat je doet met een ontbrekende of onmogelijke waarde.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 1000,
+      "parentId": "echte-data",
+      "teachingTips": [
+        "A CSV file is a table written as text: the first line holds the column names, every next line is one row, and commas separate the values. `csv.DictReader` turns every row into a dictionary with the column names as keys, so the file becomes the list of dictionaries of the dictionaries goal. Every value is a string, also the numbers: the file is text.",
+        "For `predict_csv_rows`: Show a CSV text of 3 or 4 rows and the reading code, and ask what `len(rijen)`, `rijen[1][\"jaar\"]` or the type of a value gives. The header line is not a row. The trap is the number as text, as with JSON: `rij[\"ppm\"] * 2` repeats the text and `rij[\"jaar\"] > 2000` is a TypeError.",
+        "For `write_read_csv`: The fixed idiom is `import csv`, then `with open(\"co2.csv\") as bestand:` and inside it `rijen = list(csv.DictReader(bestand))`. `list(...)` stands inside the `with` block: the reader reads the file while it is open. Ask for the idiom together with one small use of the rows (the number of rows, the first row, one value).",
+        "For `write_numeric_column`: A loop over the rows collects one column as numbers: `float(rij[\"ppm\"])` for a measurement, `int(rij[\"jaar\"])` for a year. Two columns collected in the same loop have matching positions. A function takes the rows and returns the list; the main script reads the file.",
+        "For `write_check_data`: Check before calculating: the number of rows, the first and the last year, the smallest and the largest value, and how many cells are empty (`rij[\"satelliet\"] == \"\"`). `float(\"\")` is a ValueError, so a row with an empty cell is skipped with an `if`, not with `try`. `zeespiegel.csv` has real empty cells; for another source the excerpt may leave one cell empty.",
+        "For `write_plot_column`: Draw a column against the years with `plt.plot`, with a title and axis labels that carry the unit. When rows are skipped because a cell is empty, the year of that row is skipped too, so that both lists keep the same length.",
+        "For `reason_data_check`: Let the student say what a check shows and what to do about it. An empty cell is not a zero: counting it as 0 pulls a mean down. An impossible value (a year 20224, a temperature difference of 14, a negative mass) is a typing or measuring error: leave it out and say so. A mean over a column with gaps covers fewer years than the file has rows.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. Every exercise of this subgoal that runs code brings its data file, except a question on `predict_csv_rows`, which shows a short CSV text in the question.",
+        "Python: goals 1 to 10. New in this subgoal: `import csv` and `csv.DictReader(bestand)` inside `with open(naam) as bestand:`, with `list(...)` around it; `float` and `int` on a value from the file. No `csv.reader`, no reading with `readlines` and `split`. No pandas and no numpy functions that do the work (`np.mean`, `np.polyfit`, `np.convolve`): pandas comes in the last subgoal of this goal. No `statistics` module, no `zip`, no `enumerate`. Drawing uses the commands of the graphs goal. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "title": "Een CSV-bestand inlezen en controleren",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "csv-schrijven",
+      "description": "Je kan gegevens exporteren naar een CSV-bestand dat een rekenblad kan openen: een kopregel en rijen wegschrijven, gegevens uit een bestand lezen, er iets mee berekenen en het resultaat in een nieuw bestand bewaren.",
+      "id": "csv-schrijven",
+      "objectives": [
+        {
+          "id": "predict_csv_content",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke regels een programma naar een CSV-bestand schrijft.",
+          "weight": 1
+        },
+        {
+          "id": "write_csv_rows",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een kopregel en rijen naar een CSV-bestand schrijven met csv.writer.",
+          "weight": 1
+        },
+        {
+          "id": "write_read_compute_write",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan gegevens uit een bestand lezen, er iets mee berekenen en het resultaat naar een nieuw CSV-bestand exporteren.",
+          "weight": 1
+        },
+        {
+          "id": "reason_csv_format",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom een export een kopregel en een vast scheidingsteken nodig heeft, en wat er misloopt zonder.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 5000,
+      "parentId": "tekst-en-bestanden",
+      "teachingTips": [
+        "A CSV file is a text file with a table in it: a header line with the column names, then one line per row, a comma between the values. The students read such files with `csv.DictReader`; here they write them, so that a result can be opened in a spreadsheet or read by another program. Reading, calculating and writing a new file is the shape of most real data programs.",
+        "For `predict_csv_content`: Give a short program that writes rows and ask what the file contains, line by line. `writerow` takes one list and writes one line; numbers become text; a value with a comma in it gets quotes around it.",
+        "For `write_csv_rows`: `with open(naam, \"w\", newline=\"\") as bestand:`, then `schrijver = csv.writer(bestand)` and one `schrijver.writerow([...])` per line, the header first. The data is a list of tuples, two lists that run in parallel, or a dictionary (one row per key and value). The `newline=\"\"` belongs to writing CSV: without it Windows puts an empty line between the rows; give it in the question or the starter code the first times.",
+        "For `write_read_compute_write`: The whole chain. Read `verkoop.csv` with `csv.DictReader`, convert the numbers, calculate something per row (the revenue `aantal * prijs`) or select rows (more than 20 sold), and write the result to a new CSV with a header. Or read `elementen.txt` or `metingen.txt` and export it as a proper CSV. Split the work in functions: one reads and returns a list, one calculates, one writes.",
+        "For `reason_csv_format`: Let the student explain a choice about the format: why a header line, why a CSV rather than a sentence per line when another program has to read it, why a number with a decimal comma or a value with a comma in it is a problem in a comma-separated file, why the program writes to a new file instead of over its source.",
+        "The files of this goal come from a fixed set of five. Use only these, with exactly these file names and shapes. Each is plain ASCII (no accents). A data file brought with an exercise is an excerpt of 5 to 20 lines in this shape (the full files are in goals/data/13-tekst-en-bestanden): (1) `metingen.txt`, the temperature in °C through a day, one measurement per line, such as `14.2`, `21.3`; on purpose a few lines are not a number (`fout`, `n/a`, `19,9` with a comma, an empty line) and some numbers have a space before or after them; (2) `waterkringloop.txt`, a short text of six lines about the water cycle, in ordinary sentences with capitals, full stops, commas and colons, such as `De zon verwarmt het water van de zee. Het water verdampt en stijgt op als waterdamp.`; (3) `elementen.txt`, chemical elements with symbol, name and atomic mass, separated by a semicolon, without a header line: `H;waterstof;1.008`, `O;zuurstof;15.999`, `Fe;ijzer;55.845`; (4) `bezoekers.txt`, the home town of the visitors of a museum, one per line, typed sloppily: capitals and small letters mixed and spaces before or after the name (`Gent`, ` Brugge`, `gent`, `ANTWERPEN`, `Gent `), so the same town occurs in several spellings; (5) `verkoop.csv`, what a school shop sold in a month, a CSV with a header line: `product,aantal,prijs`, rows like `schrift,42,1.20`, `passer,6,4.90`, `rekenmachine,3,14.50`. Keep the sloppiness in the excerpt: it is what `strip`, `lower` and `try`/`except` are for. No file contains names of people. Vary which file an exercise uses, and alternate the science files (1, 2, 3) with the everyday and economic ones (4, 5).",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. Every exercise of this subgoal that reads a file brings it; the file the program writes gets a new name (`omzet.csv`, `elementen.csv`).",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: `csv.writer(bestand)` with `writerow(lijst)`, and `newline=\"\"` in `open` when writing a CSV. Already seen: `csv.DictReader`. No `DictWriter`, no `writerows`, no `delimiter=`, no pandas (`to_csv`): the exam allows only matplotlib, numpy and random besides the standard library. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "title": "Exporteren naar een CSV-bestand",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": null,
+      "description": "Je kan gegevens bewaren en opvragen met een naam in plaats van een positie: een dictionary aanmaken en aanpassen, ze doorlopen en ermee tellen, tabellen bewaren als lijst van dictionaries en de weg vinden in geneste structuren, en echte data in JSON uit een bestand of van het web inlezen, verkennen, verwerken en tekenen.",
+      "id": "dictionaries",
+      "objectives": [],
+      "optional": false,
+      "order": 10000,
+      "parentId": null,
+      "teachingTips": [],
+      "title": "Dictionaries en gestructureerde data",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "dictionary",
+      "description": "Je kan een dictionary aanmaken, een waarde opvragen, toevoegen en aanpassen via haar sleutel, voorspellen wanneer een sleutel die niet bestaat een fout geeft en dat vermijden met in of get, en uitleggen wanneer een dictionary beter past dan een lijst.",
+      "id": "dictionary",
+      "objectives": [
+        {
+          "id": "predict_lookup",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat het opvragen van een sleutel, len() en in opleveren voor een gegeven dictionary.",
+          "weight": 1
+        },
+        {
+          "id": "write_add_and_update",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een dictionary aanmaken en met d[sleutel] = waarde een paar toevoegen of een waarde aanpassen.",
+          "weight": 1
+        },
+        {
+          "id": "predict_key_error",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan herkennen wanneer het opvragen van een sleutel een KeyError geeft, ook door een hoofdletter of een getal als tekst.",
+          "weight": 1
+        },
+        {
+          "id": "write_safe_lookup",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een waarde veilig opvragen met in of met get en een standaardwaarde.",
+          "weight": 1
+        },
+        {
+          "id": "reason_dict_vs_list",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen wanneer je gegevens beter in een dictionary bewaart dan in een lijst.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 1000,
+      "parentId": "dictionaries",
+      "teachingTips": [
+        "Present a dictionary as a list whose positions have names instead of numbers: `atoommassa[\"Fe\"]` instead of `massa[25]`. A key leads to a value, as a word in a real dictionary leads to its meaning; keys in this goal are strings (or whole numbers), and every key occurs once.",
+        "For `predict_lookup`: Give a small dictionary and ask what a lookup, a `len` or an `in` test gives. `in` looks at the keys only: `3 in {\"a\": 3}` is False.",
+        "For `write_add_and_update`: The same assignment adds or changes: `d[key] = value` creates the key when it is new and overwrites the value when it exists — there is no `append`. Probe a student who writes `d.append(...)` or who expects two entries with the same key.",
+        "For `predict_key_error`: A lookup of a key that is not there raises `KeyError`, with the key in the message; keys are case-sensitive (`\"fe\"` is not `\"Fe\"`) and `\"1\"` is not `1`. An assignment to a new key never fails.",
+        "For `write_safe_lookup`: Two guards: test first with `if key in d:`, or use `d.get(key, default)`, which gives the default instead of an error. Probe `d.get(key)` without a default returning None, and that `get` does not add the key.",
+        "For `reason_dict_vs_list`: A list fits a row of similar things in an order (the marks of a class, the steps of a model); a dictionary fits when each value is found by a name (the price per product, the properties of one thing). Looking a product up in two parallel lists needs a search loop; in a dictionary it is one lookup.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. In this subgoal every dictionary is flat: one level, with numbers, strings or booleans as values.",
+        "Python: goals 1 to 9. New in this subgoal: the dictionary literal `{key: value}`, lookup and assignment with `d[key]`, `in`, `len`, `.get`. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. Looping over a dictionary and `.items()` come in the next subgoal; nested structures and JSON after that. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "title": "Een dictionary: waarden met een naam",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": "dictionary-doorlopen",
+      "description": "Je kan alle sleutels en waarden van een dictionary doorlopen, in een dictionary tellen hoe vaak elke waarde voorkomt, de sleutel met de grootste waarde zoeken, en zo'n telling tonen als staafdiagram.",
+      "id": "dictionary-doorlopen",
+      "objectives": [
+        {
+          "id": "predict_loop_over_dict",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat een for-lus over een dictionary of over haar items als uitvoer geeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_loop_items",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met for sleutel, waarde in d.items() alle paren van een dictionary verwerken, bijvoorbeeld om een totaal te berekenen of te filteren.",
+          "weight": 1
+        },
+        {
+          "id": "write_count_with_dict",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan in een dictionary tellen hoe vaak elke waarde in een lijst of string voorkomt.",
+          "weight": 1
+        },
+        {
+          "id": "write_key_of_largest_value",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de sleutel zoeken die bij de grootste of de kleinste waarde hoort.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_frequency",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een telling in een dictionary tonen als staafdiagram, met de sleutels als staven.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 2000,
+      "parentId": "dictionaries",
+      "teachingTips": [
+        "For `predict_loop_over_dict`: `for sleutel in d:` gives the keys, in the order in which they were added; the value is `d[sleutel]`. Ask what a loop prints, or how many times it runs.",
+        "For `write_loop_items`: `for sleutel, waarde in d.items():` gives the key and the value together — it is the tuple unpacking of the loop over pairs from the lists goal. Use it for a total, a filter (which products cost more than 10) or a printed table; `for naam in sorted(d):` goes through the keys in alphabetical order.",
+        "For `write_count_with_dict`: The frequency table is the counter pattern with a dictionary of counters: `aantal[x] = aantal.get(x, 0) + 1`, or the `if x in aantal:` version with an `else` that starts at 1. Probe `aantal[x] = aantal[x] + 1` on an empty dictionary, which is a KeyError at the first new value. It replaces the list of counters from the simulation goal when the outcomes are not small whole numbers.",
+        "For `write_key_of_largest_value`: The manual-maximum pattern from the lists goal, kept on two variables: the best key and its value, compared inside a loop over the items. Do not use `max(d, key=d.get)`.",
+        "For `write_plot_frequency`: `plt.bar(list(d.keys()), list(d.values()))` draws one bar per key; `list(...)` turns the keys or values into a list. Use it on a count the student built: letters in a word, outcomes of a simulation, sales per product.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. Count things that are given as a list or a string in the question (the letters of a word, a list of blood groups, the outcomes of dice throws, a list of sold products). Splitting a text into words needs string methods and is out of scope.",
+        "Python: goals 1 to 9. New in this subgoal: looping over a dictionary, `.items()`, `.keys()`, `.values()`, `list(...)` to turn them into a list, and `sorted(x)`, which returns a new sorted list. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. A value in this subgoal is a number, a string or a boolean; lists and dictionaries inside a dictionary come in the next subgoal, JSON after that. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "title": "Een dictionary doorlopen en ermee tellen",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "dynamisch-programmeren",
+      "description": "Je kan een probleem oplossen door een tabel van klein naar groot te vullen: het deelprobleem, de regel en het begin van de tabel benoemen, een tabel in één en in twee dimensies opbouwen, de beste keuze per deelprobleem bijhouden, en met een tegenvoorbeeld tonen waarom de gretige keuze kan falen.",
+      "id": "dynamisch-programmeren",
+      "objectives": [
+        {
+          "id": "predict_table_fill",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een gegeven regel voorspellen hoe een tabel van klein naar groot gevuld wordt.",
+          "weight": 1
+        },
+        {
+          "id": "write_table_1d",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een probleem oplossen door een lijst als tabel te vullen met een lus, waarbij elke cel eerdere cellen gebruikt.",
+          "weight": 1
+        },
+        {
+          "id": "write_best_choice_table",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een tabel opbouwen die per deelprobleem de beste waarde bijhoudt, zoals het kleinste aantal munten voor elk bedrag.",
+          "weight": 1
+        },
+        {
+          "id": "write_table_2d",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een tabel in twee dimensies vullen, zoals het aantal routes naar elke cel van een rooster of de knapzak.",
+          "weight": 1
+        },
+        {
+          "id": "reason_greedy_fails",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan met een tegenvoorbeeld uitleggen waarom altijd de beste keuze van het moment nemen niet altijd de beste oplossing geeft.",
+          "weight": 1
+        },
+        {
+          "id": "decompose_dp_problem",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan voor een beschreven probleem zeggen wat een cel van de tabel betekent, met welke regel je ze vult en waar de tabel begint.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 5000,
+      "parentId": "algoritmische-technieken",
+      "teachingTips": [
+        "Dynamic programming turns the recursion around: instead of starting at the big problem and remembering on the way down, fill a table from the smallest subproblem up, with a loop. Every cell uses cells that are filled already. The thinking is the same as for a recursive sequence in maths: what is a subproblem, which rule builds it from smaller ones, and where does the table start.",
+        "For `predict_table_fill`: Give the rule and the start of a table and ask for the next cells, or for the whole table of a small case: the number of ways to climb 5 steps with 1 or 2 at a time is 1, 1, 2, 3, 5, 8; the fewest coins for the amounts 0 to 6 with coins of 1, 3 and 4 is 0, 1, 2, 1, 1, 2, 2.",
+        "For `write_table_1d`: A list as a table, filled with a loop from small to large: Fibonacci without recursion, the number of ways to climb a staircase, the number of ways to pay an amount. `tabel[i]` is built from `tabel[i - 1]` and `tabel[i - 2]`; the first cells are set by hand.",
+        "For `write_best_choice_table`: A table that keeps the best value per subproblem: the fewest coins for every amount up to the target (try every coin and keep the smallest result), or the best revenue for a rod of every length when each piece length has a price. Give the rule in words. Start a minimum with a number that is surely too large, not with 0.",
+        "For `write_table_2d`: A table of lists in a list, filled row by row: the number of routes to every cell of a grid (the cell above plus the cell to the left; the first row and column are 1), or the knapsack: the best value with the first i objects and a budget or weight of at most w. Give the rule in the question; for the knapsack also give the table's meaning. Build the table with a loop that appends rows, not with `[[0] * n] * m`, which makes every row the same list.",
+        "For `reason_greedy_fails`: The greedy choice takes what looks best now. With coins of 1, 3 and 4 it pays 6 as 4 + 1 + 1, three coins, where 3 + 3 is two. Let the student find or explain such a counterexample, and say what the table does differently: it compares all choices for every amount. With euro coins greedy happens to work; say so when the question uses them.",
+        "For `decompose_dp_problem`: For a described problem, let the student name the three things before any code: what a cell of the table means, the rule that fills it from earlier cells, and the cells that are known at the start. Ask for this in words; the code is another objective.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: nothing in the language: a list or a list of lists as a table, `min` and `max`, loops. The rasters of the lists goal are the two-dimensional tables here. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "title": "Dynamisch programmeren met een tabel",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": null,
+      "description": "Je kan met echte meetreeksen een vraag beantwoorden: een CSV-bestand inlezen en controleren, de ruis wegwerken met een voortschrijdend gemiddelde, een rechte door de punten leggen en haar helling uitleggen, hetzelfde werk in enkele regels doen met pandas, en zeggen welke conclusie de data wel en niet dragen.",
+      "id": "echte-data",
+      "objectives": [],
+      "optional": false,
+      "order": 11000,
+      "parentId": null,
+      "teachingTips": [],
+      "title": "Echte data onderzoeken",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
       "contentId": null,
       "description": "Je kan korte Python-scripts schrijven die getallen en tekst uitvoeren, variabelen gebruiken om waarden op te slaan, eenvoudige berekeningen uitvoeren met de standaardoperatoren, en invoer van de gebruiker verwerken.",
       "id": "eenvoudige-python-scripts",
@@ -332,6 +670,115 @@
         "Python: goal 1 plus comparisons, `True`/`False`, `if`/`elif`/`else` and `and`/`or`/`not`. Not seen yet: loops, `+=`, lists, functions (`def`, `return`), f-strings, string methods and `try`/`except`."
       ],
       "title": "Meer keuzes met elif, and, or en not",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "f-strings",
+      "description": "Je kan waarden netjes in een tekst zetten met een f-string: variabelen en berekeningen invoegen, een getal afronden op een vast aantal decimalen, kolommen uitlijnen op een vaste breedte, en zo een leesbare tabel afdrukken.",
+      "id": "f-strings",
+      "objectives": [
+        {
+          "id": "predict_fstring",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke tekst een f-string precies oplevert.",
+          "weight": 1
+        },
+        {
+          "id": "write_fstring_values",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan variabelen en berekeningen in een tekst zetten met een f-string.",
+          "weight": 1
+        },
+        {
+          "id": "write_format_number",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een getal met een vast aantal decimalen tonen in een f-string.",
+          "weight": 1
+        },
+        {
+          "id": "write_aligned_table",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan gegevens als een tabel afdrukken met kolommen van een vaste breedte.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 2000,
+      "parentId": "tekst-en-bestanden",
+      "teachingTips": [
+        "An f-string is a string with an `f` before the opening quote, in which `{...}` is replaced by the value of what is between the braces. It replaces the long `print(\"a\", b, \"c\")` with commas and the `str(...)` with `+` of the first goals. Formatting changes how a value is shown, never the value itself.",
+        "For `predict_fstring`: Give an f-string with one to three fields and ask for the exact text it makes, spaces included. Use a variable, a calculation (`{aantal * prijs}`), and a format (`{x:.2f}`, `{n:5}`). A classic: without the `f` the braces are printed as they are.",
+        "For `write_fstring_values`: Put variables and calculations in a sentence: a result with its unit, a line of a receipt, a message with a name and a count. A function returns the string; the main script prints it. Inside the braces of an f-string written with double quotes, a dictionary key takes single quotes: `{prijzen['gom']}`.",
+        "For `write_format_number`: `{x:.2f}` shows a number with two decimals, rounded: prices in euro, a mean, a percentage (`{deel / totaal * 100:.1f} %`). It always shows the decimals, also `3.50` and `2.00`, where `round(x, 2)` gives 3.5 and 2.0. The result is text: you cannot calculate with it any more.",
+        "For `write_aligned_table`: A width after the colon puts a value in a column: `{naam:<12}` to the left in 12 places, `{aantal:>5}` to the right, `{prijs:8.2f}` a number in 8 places with 2 decimals. Text is aligned left by default and numbers right. Ask for a loop that prints a list of tuples or a dictionary as a table with a header line, at most 3 columns.",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. When the exact output matters, say so and give the expected line as an example in the question.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: f-strings with a variable or an expression between the braces, and the formats `:.2f` (decimals), `:8` or `:8.2f` (width), `:<12` and `:>12` (alignment). No `%` formatting, no `.format()`, no `:,`, no `=` in the braces. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, sets, writing files, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "title": "Uitvoer opmaken met f-strings",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "fouten-opvangen",
+      "description": "Je kan een programma laten verder werken wanneer er iets misloopt: voorspellen welke fout een regel geeft, die fout opvangen met try en except, ongeldige gegevens overslaan en tellen, en uitleggen welke fouten je opvangt en welke niet.",
+      "id": "fouten-opvangen",
+      "objectives": [
+        {
+          "id": "predict_error_type",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke fout een regel code geeft, zoals een ValueError, een KeyError of een FileNotFoundError.",
+          "weight": 1
+        },
+        {
+          "id": "predict_try_flow",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke regels uitgevoerd worden in een try met except, met en zonder fout.",
+          "weight": 1
+        },
+        {
+          "id": "write_safe_conversion",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een omzetting naar een getal beveiligen met try en except, zodat ongeldige tekst het programma niet stopt.",
+          "weight": 1
+        },
+        {
+          "id": "write_skip_invalid_lines",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een bestand met ongeldige regels verwerken: de geldige regels houden en de ongeldige overslaan en tellen.",
+          "weight": 1
+        },
+        {
+          "id": "reason_what_to_catch",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen welke fout je opvangt en rond welke regel, en waarom een except zonder naam een slecht idee is.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 6000,
+      "parentId": "tekst-en-bestanden",
+      "teachingTips": [
+        "Real data is not clean: a line that is not a number, a file that is not there, a key that is missing. Without help the program stops at the first such error. `try` and `except` let it go on: the code that can fail goes under `try`, what to do instead under `except` with the name of the error. Testing and debugging is part of this subgoal: an error message names the kind of error and the line, and that is where to look.",
+        "For `predict_error_type`: Give one line or a few and ask which error Python gives: `ValueError` (`int(\"twaalf\")`, `float(\"19,9\")`), `ZeroDivisionError`, `IndexError` (an index that does not exist), `KeyError` (a key that is not in the dictionary), `TypeError` (`\"3\" + 4`), `FileNotFoundError` (opening a file that is not there to read). Use only these six.",
+        "For `predict_try_flow`: Give a `try` with two or three lines and an `except`, and ask what is printed. When a line under `try` fails, the rest of the `try` block is skipped, the `except` block runs, and the program goes on after it. Without an error the `except` block is skipped. An error of another kind than the one named is not caught.",
+        "For `write_safe_conversion`: A function that converts text to a number and returns a fallback when that fails: `naar_getal(tekst)` returns the float, or `None` (or a value the question names) on a `ValueError`. Clean first where it helps (`strip`, a comma into a point). In the main script: ask again with a `while` loop until the input is a number.",
+        "For `write_skip_invalid_lines`: Read `metingen.txt`, keep the lines that are a number and count the ones that are not: the `try` goes around the conversion of one line, inside the loop, so that one bad line does not end the reading. The function returns both the list and the count. Also: open a file that may be missing and return an empty list on a `FileNotFoundError`.",
+        "For `reason_what_to_catch`: Let the student judge a use of `try`: a bare `except:` hides every mistake, also a typing error in a variable name; a `try` around the whole program says nothing about what went wrong; an error you can prevent with an `if` (dividing by a count that may be 0, a key you can test with `in`) does not need a `try`. Catch the one error you expect, around the one line that can give it.",
+        "The files of this goal come from a fixed set of five. Use only these, with exactly these file names and shapes. Each is plain ASCII (no accents). A data file brought with an exercise is an excerpt of 5 to 20 lines in this shape (the full files are in goals/data/13-tekst-en-bestanden): (1) `metingen.txt`, the temperature in °C through a day, one measurement per line, such as `14.2`, `21.3`; on purpose a few lines are not a number (`fout`, `n/a`, `19,9` with a comma, an empty line) and some numbers have a space before or after them; (2) `waterkringloop.txt`, a short text of six lines about the water cycle, in ordinary sentences with capitals, full stops, commas and colons, such as `De zon verwarmt het water van de zee. Het water verdampt en stijgt op als waterdamp.`; (3) `elementen.txt`, chemical elements with symbol, name and atomic mass, separated by a semicolon, without a header line: `H;waterstof;1.008`, `O;zuurstof;15.999`, `Fe;ijzer;55.845`; (4) `bezoekers.txt`, the home town of the visitors of a museum, one per line, typed sloppily: capitals and small letters mixed and spaces before or after the name (`Gent`, ` Brugge`, `gent`, `ANTWERPEN`, `Gent `), so the same town occurs in several spellings; (5) `verkoop.csv`, what a school shop sold in a month, a CSV with a header line: `product,aantal,prijs`, rows like `schrift,42,1.20`, `passer,6,4.90`, `rekenmachine,3,14.50`. Keep the sloppiness in the excerpt: it is what `strip`, `lower` and `try`/`except` are for. No file contains names of people. Vary which file an exercise uses, and alternate the science files (1, 2, 3) with the everyday and economic ones (4, 5).",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. An exercise that reads `metingen.txt` brings an excerpt with at least two lines that are not a number.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: `try:` with one or two `except Naam:` blocks, and the error names `ValueError`, `ZeroDivisionError`, `IndexError`, `KeyError`, `TypeError` and `FileNotFoundError`. `None` as a return value and `is None` to test for it. No `else` or `finally` on a `try`, no `raise`, no `as e`, no bare `except:` except as the mistake to find. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "title": "Fouten opvangen met try en except",
       "type": "goal"
     },
     {
@@ -587,6 +1034,64 @@
     },
     {
       "allowChains": true,
+      "contentId": "gekoppelde-grootheden",
+      "description": "Je kan een model schrijven met meerdere grootheden die elkaar beïnvloeden, zoals snelheid en hoogte of gezonde en zieke mensen, alle veranderingen berekenen uit de oude toestand voor je iets aanpast, en het verloop van de grootheden samen tekenen.",
+      "id": "gekoppelde-grootheden",
+      "objectives": [
+        {
+          "id": "write_coupled_step",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan één stap schrijven van een model met twee of meer grootheden, waarbij je eerst alle veranderingen berekent en dan pas de grootheden aanpast.",
+          "weight": 1
+        },
+        {
+          "id": "predict_update_order",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welk verschil het geeft als een grootheid in dezelfde stap al aangepast is voor ze gebruikt wordt om een andere te berekenen.",
+          "weight": 1
+        },
+        {
+          "id": "write_falling_object",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een val simuleren met een snelheid en een hoogte die per tijdstap veranderen, en de lus laten stoppen wanneer de grond bereikt is.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_two_quantities",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan het verloop van twee of meer grootheden tegenover de tijd in één figuur tekenen, met een legende.",
+          "weight": 1
+        },
+        {
+          "id": "reason_changes_from_old_state",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom alle veranderingen van een stap uit de oude toestand berekend moeten worden.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 3000,
+      "parentId": "tijdstappen",
+      "teachingTips": [
+        "The state is now several numbers, and the change of one depends on another: the height changes with the speed while the speed changes with gravity and air resistance; sick people infect healthy ones; foxes eat rabbits.",
+        "For `predict_update_order`: The classic bug is to update one quantity and then use its new value to update the other in the same step. Give a two-quantity step in both orders with small numbers and ask for the state after one step; the correct version computes every change from the old state first and only then applies them.",
+        "For `write_coupled_step`: Write one step as 'all changes first, then all updates': `nieuw_ziek = besmetting * gezond * ziek * dt`, `genezen = herstel * ziek * dt`, then `gezond = gezond - nieuw_ziek` and so on. Give every rule of the model as a formula in the question. In a model where people only move between groups the total stays the same at every step; a total that drifts points to a change that was added to one group and not taken from the other.",
+        "For `write_falling_object`: A falling object has a speed that grows by 9.81 * dt per step and a height that drops by speed * dt; with air resistance the acceleration is 9.81 minus a given factor times the speed. Loop with a `while` until the height reaches 0 and return the time, or the lists for a graph.",
+        "For `write_plot_two_quantities`: The function records each quantity in its own list next to a shared list of times and returns the lists; the main script draws them in one figure with `label=` and `plt.legend()`. Quantities with very different sizes (speed and height) are clearer in two figures, one after the other.",
+        "For `reason_changes_from_old_state`: All changes of one step describe the same moment, so they must all be computed from the state at the start of the step; a value that was already updated belongs to the next moment. The symptom is a model whose result changes when two lines are swapped.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Alternate between science (a fall with air resistance, an epidemic with healthy, sick and recovered people, rabbits and foxes, two tanks connected by a pipe) and economics (stock and price that react to each other, two competing products that win customers from each other).",
+        "Python: goals 1 to 8. New in this subgoal: nothing in the language. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "title": "Grootheden die elkaar beïnvloeden",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
       "contentId": "geneste-lussen",
       "description": "Je kan een lus in een lus schrijven om paren uit een lijst te overlopen, voorspellen hoe vaak de binnenste lus loopt, en een raster als lijst van lijsten doorlopen en aanpassen met rooster[r][k].",
       "id": "geneste-lussen",
@@ -638,6 +1143,72 @@
         "Python: goals 1 to 3 plus lists and strings with indexing (also negative), slicing and `len`, the list methods `append`, `insert`, `pop`, `remove` and `sort`, `in`, and `min`, `max` and `sum`, and `for` over a list, a string or `range(len(...))`, plus tuples, nested loops and lists of lists. Not seen yet: functions (`def`, `return`) — a list algorithm is a plain script, not a function —, `break`, `range` with a step, `enumerate`, `zip`, list comprehensions, dictionaries, sets, f-strings, string methods and `try`/`except`."
       ],
       "title": "Geneste lussen en lijsten van lijsten",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "geneste-structuren",
+      "description": "Je kan een tabel met gegevens bewaren als lijst van dictionaries, in een geneste structuur de weg naar een waarde voorspellen en schrijven, records filteren en één eigenschap eruit halen als lijst, en die gegevens tekenen.",
+      "id": "geneste-structuren",
+      "objectives": [
+        {
+          "id": "predict_nested_access",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke waarde een pad zoals data[\"stations\"][0][\"naam\"] oplevert in een geneste structuur.",
+          "weight": 1
+        },
+        {
+          "id": "write_nested_path",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan het pad schrijven dat in een geneste structuur naar een gevraagde waarde leidt.",
+          "weight": 1
+        },
+        {
+          "id": "write_filter_records",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan uit een lijst van dictionaries de records halen die aan een voorwaarde voldoen.",
+          "weight": 1
+        },
+        {
+          "id": "write_extract_column",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan uit een lijst van dictionaries één eigenschap van elk record in een lijst verzamelen.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_records",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan twee eigenschappen van een lijst van records tegenover elkaar tekenen of één eigenschap per record als staafdiagram.",
+          "weight": 1
+        },
+        {
+          "id": "reason_structure_fits_data",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan voor een beschreven situatie uitleggen welke combinatie van lijsten en dictionaries past.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 3000,
+      "parentId": "dictionaries",
+      "teachingTips": [
+        "A table is a list of dictionaries: every row is a record with the same keys (`{\"naam\": \"Mars\", \"straal\": 3390, \"manen\": 2}`), the list keeps the rows together. A value can itself be a list or a dictionary, and then the way to a value is a chain of steps: `data[\"stations\"][0][\"naam\"]`.",
+        "For `predict_nested_access`: Read a path one step at a time and name what each step gives: a list (then the next step is an index), a dictionary (then the next step is a key) or a value. Ask for the result of a path or for the type after a given step. Use structures of at most two levels in the question.",
+        "For `write_nested_path`: Give a small structure and ask for the expression that reaches a named value. Probe a key used on a list (`data[\"naam\"]` where `data` is a list: TypeError) and an index used on a dictionary (KeyError).",
+        "For `write_filter_records`: A loop over the list with a condition on one key builds a new list of records or of names: the countries with more than 10 million inhabitants, the products that are out of stock. It is the filter pattern from the lists goal with `record[\"sleutel\"]` in the condition.",
+        "For `write_extract_column`: To calculate or draw, pull one property out of every record into a list with a loop (`massa.append(planeet[\"massa\"])`); two such lists from the same records have matching positions.",
+        "For `write_plot_records`: Draw two properties of the records against each other with `plt.scatter` (income against life expectancy, distance against orbital period), or one property per record with `plt.bar` and the names as bars; axis labels carry the units.",
+        "For `reason_structure_fits_data`: Let the student choose and justify a structure for a described situation: a list of dictionaries for rows of the same kind, a dictionary of dictionaries when rows are found by a name, a dictionary with a list when one thing has many measurements.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. Tables of 4 to 6 records with 2 to 4 keys each. Besides invented tables, a structure may take the shape of real web data, written as a literal: exchange rates `{\"base\": \"EUR\", \"rates\": {\"USD\": 1.09, \"GBP\": 0.84}}`, people in space `{\"people\": [{\"craft\": \"ISS\", \"name\": \"...\"}], \"number\": 12}`, temperatures per hour `{\"hourly\": {\"time\": [...], \"temperature_2m\": [...]}}`. The next subgoal reads the same shapes from a file.",
+        "Python: goals 1 to 9. New in this subgoal: nothing in the language — lists and dictionaries inside each other. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. JSON, files and `import json` come in the next subgoal: the structure is written as a Python literal in the code. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "title": "Lijsten van dictionaries en geneste data",
       "type": "goal"
     },
     {
@@ -896,6 +1467,73 @@
       "type": "goal"
     },
     {
+      "allowChains": false,
+      "contentId": "json",
+      "description": "Je kan JSON herkennen als tekst die een structuur van lijsten en dictionaries beschrijft, een JSON-bestand inlezen of dezelfde data van een webadres ophalen, de structuur verkennen voor je code schrijft, voorspellen welk type een waarde heeft na het inlezen, en de ingelezen data verwerken en tekenen.",
+      "id": "json",
+      "objectives": [
+        {
+          "id": "predict_json_types",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welk Python-type een waarde uit een JSON-tekst heeft na het inlezen, ook bij een getal dat als tekst geschreven is.",
+          "weight": 1
+        },
+        {
+          "id": "write_load_json_file",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een JSON-bestand inlezen met open en json.load.",
+          "weight": 1
+        },
+        {
+          "id": "write_explore_structure",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de structuur van ingelezen data verkennen met type, len, keys en het eerste element, voor je verder code schrijft.",
+          "weight": 1
+        },
+        {
+          "id": "write_process_json",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan ingelezen JSON-data verwerken: records filteren, een eigenschap verzamelen of tellen per categorie.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_json",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan gegevens uit een JSON-bestand tekenen, zoals posities als puntenwolk of waarden als histogram.",
+          "weight": 1
+        },
+        {
+          "id": "write_request_json",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met requests.get(url).json() data van een webadres ophalen als Python-structuur.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 4000,
+      "parentId": "dictionaries",
+      "teachingTips": [
+        "JSON is text that describes a structure of lists and dictionaries; it is how programs and websites exchange data. After reading it in, it is the nested structure of the previous subgoal, and everything from there applies. In the text an object `{...}` becomes a dictionary, an array `[...]` a list, `true`/`false` become True/False and `null` becomes None; strings need double quotes.",
+        "The data of this subgoal comes from a fixed set of six real sources. Use only these, with exactly these file names, URLs and shapes; a data file holds a few records in the real shape (the full examples are in goals/data/10-dictionaries): (1) `bevingen.json`, earthquakes of the past day, https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson — `{\"metadata\": {\"title\": \"...\", \"count\": 6}, \"features\": [{\"properties\": {\"mag\": 4.5, \"place\": \"11 km SW of Camargo, Bolivia\", \"time\": 1796731183885}, \"geometry\": {\"coordinates\": [-65.29, -20.71, 325.1]}, \"id\": \"us6000ugyx\"}]}`, coordinates are longitude, latitude, depth in km; (2) `iss.json`, where the space station is now, http://api.open-notify.org/iss-now.json — `{\"iss_position\": {\"latitude\": \"-49.7749\", \"longitude\": \"108.5644\"}, \"timestamp\": 1796740294, \"message\": \"success\"}`, the coordinates are strings; (3) `astronauten.json`, who is in space, http://api.open-notify.org/astros.json — `{\"people\": [{\"craft\": \"ISS\", \"name\": \"Sunita Williams\"}, {\"craft\": \"Tiangong\", \"name\": \"Li Cong\"}], \"number\": 12, \"message\": \"success\"}`; (4) `wisselkoersen.json`, what one euro is worth, https://api.frankfurter.dev/v1/latest?base=EUR — `{\"amount\": 1.0, \"base\": \"EUR\", \"date\": \"2026-12-07\", \"rates\": {\"USD\": 1.0865, \"GBP\": 0.8367, \"JPY\": 174.31}}`; (5) `weer.json`, the temperature per hour in Brussels, https://api.open-meteo.com/v1/forecast?latitude=50.85&longitude=4.35&hourly=temperature_2m&forecast_days=1 — `{\"latitude\": 50.854, \"longitude\": 4.35, \"hourly_units\": {\"temperature_2m\": \"°C\"}, \"hourly\": {\"time\": [\"2026-12-08T00:00\", \"2026-12-08T01:00\"], \"temperature_2m\": [4.1, 3.8]}}`, two lists of equal length; (6) `bbp.json`, income per inhabitant of Belgium per year, https://api.worldbank.org/v2/country/BE/indicator/NY.GDP.PCAP.CD?format=json — a list of two elements, `[{\"page\": 1, \"total\": 66}, [{\"country\": {\"id\": \"BE\", \"value\": \"Belgium\"}, \"date\": \"2025\", \"value\": 60750.27}, {\"country\": {...}, \"date\": \"2024\", \"value\": 56581.94}]]`, the year is a string. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 5) with the economics ones (4, 6).",
+        "For `predict_json_types`: Give a short JSON text and ask what type a value has after `json.loads`. The trap is a number written as text: `\"4.7\"` in quotes is a string, so `mag * 2` repeats it instead of doubling it, and comparing it with a number fails; convert with `float(...)`.",
+        "For `write_load_json_file`: The file comes with the exercise as a data file, with its name from the list of sources. The fixed idiom is `with open(\"bevingen.json\") as bestand:` and inside it `data = json.load(bestand)`; `with` closes the file when its block ends. Keep the file to a handful of records.",
+        "For `write_explore_structure`: Look before coding: `type(data)`, `len(data)`, `list(data.keys())` for a dictionary, the first element `data[0]` for a list, and one level deeper from there. Ask which lines the student would run to find out where the values are, or which path follows from a given answer.",
+        "For `write_process_json`: Combine reading with the patterns of the previous subgoals: filter the records, pull out a column, count per category, find the largest. The function takes the data that was read as a parameter and returns the result; the reading happens in the main script.",
+        "For `write_plot_json`: Draw what was read: the positions of earthquakes as `plt.scatter(lengtes, breedtes)` — a map without a map —, the magnitudes as a histogram, a value per country as bars.",
+        "For `write_request_json`: Live data from the web is `import requests` and `data = requests.get(url).json()`, which returns the same structure as `json.load` gives for the file. Give one URL from the list of sources in the question and bring the matching data file with the exercise too, so that the student can see the shape. The live values change every minute and the grader cannot see them: ask for the code that fetches the data and reaches or processes a value, never for the value itself.",
+        "Give every piece of data literally in the question: a dictionary or a list of dictionaries of at most about 6 entries in the code, or, when the target is about a file, a small data file brought with the exercise. An exercise never depends on the internet or on today's values. Use data a student of economics or science recognises, and say what it is: countries with inhabitants and income, products with price and stock, exchange rates, chemical elements with symbol and mass, planets, weather stations, earthquakes with place and magnitude. When a question asks to trace code by hand, keep the structure small enough to read at a glance: at most two levels deep. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which bars, how high, which lists), never what it 'looks like'. Every exercise of this subgoal that runs code brings its data file (a `.json` file is plain text, like a CSV), except a question on `predict_json_types`, which may show a short JSON text in the question.",
+        "Python: goals 1 to 9. New in this subgoal: `import json`, `json.loads(tekst)`, `json.load(bestand)`, `with open(naam) as bestand:`, `type(x)`, and `import requests` with `requests.get(url).json()`. Writing files and `json.dumps` are not asked. Dictionary methods in this goal: `.get(key, default)`, `.keys()`, `.values()`, `.items()`; `in`, `len` and `del d[key]` work on a dictionary. No pandas, no dictionary or list comprehensions, no `defaultdict` or `Counter`, no `sorted` with `key=`, no `lambda`, no classes. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `upper`, ...), sets. Functions return their result and contain no `print`, `input` or plotting commands; the main script prints and draws."
+      ],
+      "title": "JSON: data uit een bestand en van het web",
+      "type": "goal"
+    },
+    {
       "allowChains": true,
       "contentId": "kans-schatten",
       "description": "Je kan een toevalsexperiment vele keren herhalen, tellen hoe vaak een gebeurtenis voorkomt en zo haar kans schatten, bijhouden hoe vaak elke uitkomst valt, en uitleggen waarom meer herhalingen een betrouwbaardere schatting geven.",
@@ -912,14 +1550,7 @@
           "id": "predict_estimate_value",
           "kind": "predict",
           "optional": false,
-          "statement": "Je kan van een script dat de kans op een eenvoudige gebeurtenis schat voorspellen rond welke waarde de uitvoer ligt en dat die bij elke run een beetje verschilt.",
-          "weight": 1
-        },
-        {
-          "id": "reason_more_repetitions",
-          "kind": "reason",
-          "optional": false,
-          "statement": "Je kan uitleggen waarom een schatting met veel herhalingen betrouwbaarder is dan een met weinig herhalingen.",
+          "statement": "Je kan van een schattingsscript voorspellen rond welke waarde de uitvoer ligt, en uitleggen waarom die met meer herhalingen dichter bij de echte kans blijft.",
           "weight": 1
         },
         {
@@ -928,30 +1559,17 @@
           "optional": false,
           "statement": "Je kan met een lijst van tellers bijhouden hoe vaak elke uitkomst van een experiment voorkomt.",
           "weight": 1
-        },
-        {
-          "id": "reason_model_the_mechanism",
-          "kind": "reason",
-          "optional": false,
-          "statement": "Je kan uitleggen waarom je de som van twee dobbelstenen naspeelt met twee worpen en niet met één toevalsgetal van 2 tot 12.",
-          "weight": 1
-        },
-        {
-          "id": "fix_estimate_bug",
-          "kind": "apply",
-          "optional": false,
-          "statement": "Je kan een fout in een schattingsscript opsporen en verbeteren, zoals een teller die binnen de lus opnieuw op nul gezet wordt of een deling door het verkeerde aantal.",
-          "weight": 1
         }
       ],
       "optional": false,
       "order": 2000,
       "parentId": "toeval-simulatie",
       "teachingTips": [
-        "Build every estimate from the same three parts and name them: one experiment, a counter, and the division by the number of repetitions. The function takes the number of repetitions as a parameter and returns the estimate. Vary the experiment: coins and dice, but also a product that is defective with a given chance, a free throw that goes in 70 percent of the time, a seed that germinates.",
-        "For `fix_estimate_bug`: Probe the classic bugs: the counter set to zero inside the loop, the number of repetitions divided by the counter, failures counted instead of successes, and a `return` indented inside the loop so that only one repetition runs.",
-        "For `reason_more_repetitions`: For the repetitions LO, contrast 10 with 10 000 repetitions of the same experiment: with 10 an estimate of 0.3 or 0.7 for a fair coin is normal, with 10 000 it is not. Do not use the terms 'wet van de grote aantallen', variance or standard deviation.",
-        "For `write_frequency_list`: For the frequency list, index a list of counters with the outcome (`tellingen[worp]`, with an unused position 0 for a die) and update with `tellingen[worp] = tellingen[worp] + 1`. The sum of two dice counted this way shows why 7 comes up more often than 2 or 12: there are more ways to throw it.",
+        "Every estimate has the same three parts: one experiment, a counter, and the division by the number of repetitions. The lesson names them, so do not restate or list them in the question: describe the situation and what to estimate, and leave the parts to the student. An estimation function takes the number of repetitions as a parameter and returns the estimate.",
+        "Vary the context from question to question, and pick one that `recent_questions` does not show yet: coins and dice, but also a product that is defective with a given chance, a customer who buys with a given chance, a free throw that goes in 70 percent of the time, a seed that germinates, a patient who reacts to a medicine with a given chance.",
+        "For `write_estimate_chance`: Now and then hand over an estimation function with one classic bug and ask for the corrected function instead of a blank start: the counter set to zero inside the loop, the number of repetitions divided by the counter, failures counted instead of successes, or a `return` indented inside the loop so that only one repetition runs. One bug per question.",
+        "For `predict_estimate_value`: Vary what is asked: around which value an estimate lies; which of a few printed estimates the script cannot give (below 0, above 1, or not a multiple of 0.1 with 10 repetitions); or why an estimate from 10 repetitions strays further than one from 10 000 — with 10 an estimate of 0.3 or 0.7 for a fair coin is normal, with 10 000 it is not. Do not use the terms 'wet van de grote aantallen', variance or standard deviation.",
+        "For `write_frequency_list`: Index a list of counters with the outcome (`tellingen[worp]`, with an unused position 0 for a die) and update with `tellingen[worp] = tellingen[worp] + 1`. For the sum of two dice, throw two dice and add them, never `random.randint(2, 12)`, which makes every sum equally likely; the counts then show why 7 comes up more often than 2 or 12: there are six ways to throw a 7 and one to throw a 2. That insight fits a follow-up, not a main question of its own.",
         "The output of these scripts is random, so never ask for 'the output': ask which results are possible or impossible, around which value an estimate lies, or give the random values that were drawn and ask what happens then. State every rule of the game or situation in the question itself: the student must not need probability theory, and the only chances taken as known are a fair coin (1 in 2) and a fair die (1 in 6).",
         "From the random module use only `random.randint`, `random.random` and `random.choice` — no uniform, shuffle, sample, choices or seed. Everything else stays within the earlier goals: no numpy, f-strings, `break`, list comprehensions, dictionaries, sets or string methods. Functions return their result and contain no `print` or `input`; the main script prints."
       ],
@@ -1314,6 +1932,130 @@
       "type": "goal"
     },
     {
+      "allowChains": false,
+      "contentId": "memoization",
+      "description": "Je kan een trage vertakkende recursie snel maken door elk deelresultaat één keer te berekenen en in een dictionary te bewaren, voorspellen hoeveel werk dat bespaart, en uitleggen wanneer onthouden helpt en wanneer niet.",
+      "id": "memoization",
+      "objectives": [
+        {
+          "id": "predict_overlapping_subproblems",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een vertakkende recursie voorspellen welke aanroepen meer dan één keer voorkomen.",
+          "weight": 1
+        },
+        {
+          "id": "write_memo_dictionary",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een recursieve functie een dictionary meegeven waarin ze elk resultaat bewaart en opzoekt voor ze rekent.",
+          "weight": 1
+        },
+        {
+          "id": "predict_memo_calls",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen hoeveel resultaten een functie met geheugen berekent, tegenover het aantal aanroepen zonder.",
+          "weight": 1
+        },
+        {
+          "id": "write_memo_two_parameters",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan resultaten onthouden voor een deelprobleem met twee getallen, met een tuple als sleutel.",
+          "weight": 1
+        },
+        {
+          "id": "reason_when_memo_helps",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen wanneer onthouden een recursie sneller maakt en wanneer het niets oplevert.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 4000,
+      "parentId": "algoritmische-technieken",
+      "teachingTips": [
+        "Memoization: before calculating, look whether the answer is already in a dictionary; after calculating, store it there. The function stays the recursive one of the subgoal on branching recursion, with three lines added. This is the first half of dynamic programming: it works when the same subproblems come back (overlapping subproblems).",
+        "For `predict_overlapping_subproblems`: Give a branching recursion and a small argument and ask which calls occur more than once, and how often. In `fib(5)` the call `fib(3)` occurs 2 times and `fib(2)` 3 times; in merge sort or the factorial no call comes back.",
+        "For `write_memo_dictionary`: The dictionary is a parameter that every call passes on: `fib(n, memo)` starts with `if n in memo: return memo[n]`, and stores `memo[n] = resultaat` before it returns. The main script calls `fib(40, {})`. No `global` and no default value for the dictionary. Probe a function that stores but never looks, and one that forgets to pass `memo` on.",
+        "For `predict_memo_calls`: With the dictionary, every value is calculated once: `fib(n)` fills n + 1 entries, where the plain version makes more than a million calls for n = 30. Ask how many entries the dictionary holds afterwards, or which calls are answered from it.",
+        "For `write_memo_two_parameters`: When the subproblem has two numbers, the key is a tuple: `memo[(rij, kolom)]` for the number of routes through a grid, `memo[(n, k)]` for a number in Pascal's triangle. A tuple can be a key of a dictionary; a list cannot.",
+        "For `reason_when_memo_helps`: Let the student decide for a given recursive function whether a dictionary would help, and why: it helps when the tree of calls holds the same call many times (Fibonacci, routes in a grid), and does nothing when every call is different (the factorial, binary search, merge sort). The price is memory: one entry per subproblem.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: a tuple as the key of a dictionary. A dictionary passed to a function is changed by it, as a list is. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "title": "Onthouden wat je al berekende",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "oppervlakte-als-som",
+      "description": "Je kan de oppervlakte onder een grafiek benaderen als een som van smalle rechthoeken of trapezia, die rechthoeken onder de kromme tekenen, uit een snelheid een afgelegde weg berekenen, en uitleggen hoe die som samenhangt met de bepaalde integraal uit de wiskundeles.",
+      "id": "oppervlakte-als-som",
+      "objectives": [
+        {
+          "id": "predict_rectangle_sum",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een eenvoudige functie en enkele rechthoeken voorspellen welke som de benadering van de oppervlakte geeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_rectangle_sum",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een functie schrijven die de oppervlakte onder de grafiek van f tussen a en b benadert met een gegeven aantal rechthoeken.",
+          "weight": 1
+        },
+        {
+          "id": "write_trapezium_sum",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de benadering verbeteren door per stukje het gemiddelde van de hoogte links en rechts te nemen, de trapeziumregel.",
+          "weight": 1
+        },
+        {
+          "id": "write_distance_from_speed",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan uit een snelheid die in de tijd verandert de afgelegde weg berekenen als een som van snelheid maal tijdstap.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_rectangles",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de rechthoeken van een benadering onder de kromme tekenen, samen met de grafiek van de functie.",
+          "weight": 1
+        },
+        {
+          "id": "reason_sum_is_integral",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen hoe de som van smalle stukjes samenhangt met de bepaalde integraal uit de wiskundeles, en waarom meer stukjes een betere benadering geven.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 4000,
+      "parentId": "tijdstappen",
+      "teachingTips": [
+        "Present the area as the same accumulation as the earlier models: a car that drives at speed v for a short time dt covers v * dt, and the distance is the sum of those pieces. Each piece is a narrow rectangle under the graph of the speed, so the total distance is the area under that graph.",
+        "For `predict_rectangle_sum`: Trace a sum of two to four rectangles by hand for an easy function (f(x) = x or x² on [0, 2] with width 0.5 or 1), with the height taken at the left edge of each piece. For a rising function those rectangles stay under the graph, so the sum is too small; for a falling function it is too large.",
+        "For `write_rectangle_sum`: The function `oppervlakte(f, a, b, aantal)` takes the function as an argument: the width is `(b - a) / aantal` and piece i starts at `a + i * breedte`. Probe the loop over `range(aantal + 1)`, which adds one rectangle too many.",
+        "For `write_trapezium_sum`: A trapezium uses the average of the heights at both edges of a piece, `(f(links) + f(rechts)) / 2 * breedte`; give that formula in the question. For a straight line it is exact, and for a curve it is much closer than rectangles with the same number of pieces.",
+        "For `write_distance_from_speed`: With a speed given as a function of time, the distance is the sum of speed * dt over the trip; with a list of measured speeds at fixed intervals it is the sum of the list times the interval. Other quantities work the same way: a flow in litres per minute gives a volume, a power in watts gives energy, a revenue per day gives a total.",
+        "For `write_plot_rectangles`: Draw the rectangles under the curve with `plt.bar(linkerkanten, hoogtes, width=breedte, align=\"edge\")` — `width=` and `align=` are two new named arguments: every bar starts at its left edge and is one piece wide — and the function itself on top with `plt.plot`. With 4 pieces the gaps between bars and curve are plain to see, with 40 they are nearly gone.",
+        "For `reason_sum_is_integral`: The area under the graph of f between a and b is the definite integral from maths class, and the sum of rectangles is what that integral is the limit of as the pieces get narrower. Where an antiderivative is known the exact value can be compared with the sum (the area under x² from 0 to 3 is 9; 300 rectangles give 8.955); where none is known, the sum is the only way. The student explains the link and why more pieces come closer; they do not integrate by hand.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Use a speed that gives a distance, a flow that gives a volume, a power that gives energy, a revenue per day that gives a total, and plain functions such as x² on [0, 3]. A comparison with the exact value is welcome when that value is given in the question.",
+        "Python: goals 1 to 8. New in this subgoal: the named arguments `width=` and `align=\"edge\"` of `plt.bar`. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "title": "Een oppervlakte als som van stukjes",
+      "type": "goal"
+    },
+    {
       "allowChains": true,
       "contentId": "oppervlakte-schatten",
       "description": "Je kan toevallige punten binnen een rechthoek maken, nagaan of een punt binnen een figuur ligt, en uit het aandeel treffers de oppervlakte van die figuur schatten, zoals een cirkel of het gebied onder een grafiek.",
@@ -1367,6 +2109,73 @@
         "From the random module use only `random.randint`, `random.random`, `random.choice` and `random.uniform`, which is introduced in this subgoal — no shuffle, sample, choices or seed. Everything else stays within the earlier goals: no numpy, matplotlib, f-strings, `break`, list comprehensions, dictionaries, sets or string methods. Functions return their result and contain no `print` or `input`; the main script prints."
       ],
       "title": "Een oppervlakte schatten met toevallige punten",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": "pandas",
+      "description": "Je kan met pandas een CSV-bestand inlezen uit een bestand of van een webadres, de tabel bekijken, rijen filteren en een kolom samenvatten, een voortschrijdend gemiddelde en een trendlijn in één regel berekenen, en uitleggen welke conclusie de data wel en niet dragen.",
+      "id": "pandas",
+      "objectives": [
+        {
+          "id": "write_read_csv_pandas",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met pd.read_csv een CSV-bestand inlezen uit een bestand of van een webadres, en de tabel bekijken met head, len en describe.",
+          "weight": 1
+        },
+        {
+          "id": "predict_dataframe_ops",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een kleine tabel voorspellen wat een kolombewerking of een filter in pandas oplevert.",
+          "weight": 1
+        },
+        {
+          "id": "write_filter_and_summarise",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met pandas rijen filteren op een voorwaarde en een kolom samenvatten met mean, min, max of sum.",
+          "weight": 1
+        },
+        {
+          "id": "write_rolling_mean",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met rolling(n).mean() een voortschrijdend gemiddelde berekenen en samen met de ruwe reeks tekenen.",
+          "weight": 1
+        },
+        {
+          "id": "write_polyfit_trend",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met np.polyfit de helling en het snijpunt van een trendlijn berekenen en de lijn tekenen.",
+          "weight": 1
+        },
+        {
+          "id": "reason_conclusion",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan voor een onderzoeksvraag uitleggen welke conclusie de data wel en niet dragen.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 4000,
+      "parentId": "echte-data",
+      "teachingTips": [
+        "pandas does in one line what the earlier subgoals wrote as loops; the student now knows what happens inside. `df = pd.read_csv(...)` gives a DataFrame: a table with named columns. Numbers are numbers at once, and an empty cell becomes NaN ('not a number'), which pandas leaves out of a mean. `df[\"ppm\"]` is one column; it calculates as a whole, like a numpy array.",
+        "For `write_read_csv_pandas`: `import pandas as pd` and `df = pd.read_csv(\"co2.csv\")`, or the same with the URL of the source between the quotes. Look first: `df.head()` for the first rows, `len(df)` for the number of rows, `df.describe()` for the smallest, largest and mean of every column. When the question gives a URL, bring the matching data file too, so that the student sees the shape, and ask for the code, never for a value that is only known live.",
+        "For `predict_dataframe_ops`: Show a table of 4 or 5 rows as CSV text and ask what a line gives: `df[\"ppm\"].max()`, `df[\"inflatie\"].mean()`, `len(df[df[\"jaar\"] >= 2000])`. `df[\"jaar\"] >= 2000` is itself a column of True and False; `df[...]` around it keeps the rows where it is True.",
+        "For `write_filter_and_summarise`: Filter the rows with a condition on a column (`be = df[df[\"land\"] == \"BE\"]`, `recent = df[df[\"jaar\"] >= 1996]`) and summarise a column of the result with `.mean()`, `.min()`, `.max()` or `.sum()`. Two conditions are two steps, one filter after the other.",
+        "For `write_rolling_mean`: `df[\"afwijking\"].rolling(10).mean()` is the moving average with a window of 10. It is as long as the column: the first 9 values are NaN, and every average stands at the last year of its window. So `plt.plot(df[\"jaar\"], glad)` works without cutting the years; NaN is not drawn.",
+        "For `write_polyfit_trend`: `a, b = np.polyfit(df[\"jaar\"], df[\"ppm\"], 1)` gives the slope and the intercept of the trend line; the 1 asks for a straight line. Draw it with `plt.plot(df[\"jaar\"], a * df[\"jaar\"] + b)`. A column with NaN gives NaN for a and b: filter the rows or use `df.dropna()` first.",
+        "For `reason_conclusion`: Give a question, what was checked, and the numbers that came out (a slope, two means, a description of the graph), and let the student say which conclusion the data carry and which they do not. Two series that rise together do not prove that one causes the other (CO2 and income). The first year chosen changes the slope. One country is not the world, 12 measurements are not a law, and a trend is not a forecast.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. Every exercise of this subgoal that runs code brings its data file, except a question on `predict_dataframe_ops`, which shows a short CSV text in the question.",
+        "Python: goals 1 to 10. New in this subgoal: `import pandas as pd`, `pd.read_csv(name or URL)`, `df.head()`, `len(df)`, `df.describe()`, `df.dropna()`, a column `df[\"naam\"]` with `.mean()`, `.min()`, `.max()`, `.sum()`, a filter `df[df[\"naam\"] >= waarde]`, `.rolling(n).mean()`, arithmetic on a whole column, and `np.polyfit(x, y, 1)`. No other pandas: no `groupby`, `merge`, `loc`, `iloc`, `apply`, `sort_values`, no `df.plot`, no conditions joined with `&` or `|`, no new columns in the DataFrame. No scipy. Drawing uses the commands of the graphs goal, with columns where it took lists. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "title": "Sneller met pandas: van vraag tot conclusie",
       "type": "goal"
     },
     {
@@ -1542,6 +2351,72 @@
         "Python: only what goals 1 to 3 introduced — `print`, variables, arithmetic, `input` with `int`/`float`, `if`/`elif`/`else`, `and`/`or`/`not`, `for` with `range`, `while`, `+=`/`-=` and turtle. Not seen yet: functions (`def`, `return`), lists and tuples, indexing, `len`, string methods, `break`, `range` with a step, f-strings and `try`/`except`."
       ],
       "title": "Van probleem naar programma",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "recursie",
+      "description": "Je kan een recursieve functie lezen en schrijven: het basisgeval en de recursieve stap aanwijzen, de aanroepen volgen tot het resultaat, voorspellen wat er zonder bereikbaar basisgeval gebeurt, en een lus en een recursie naast elkaar leggen.",
+      "id": "recursie",
+      "objectives": [
+        {
+          "id": "predict_recursive_result",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat een recursieve functie teruggeeft door de aanroepen stap voor stap te volgen.",
+          "weight": 1
+        },
+        {
+          "id": "predict_missing_base_case",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan herkennen wanneer een recursieve functie haar basisgeval nooit bereikt, en voorspellen dat dat een RecursionError geeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_recursive_number",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een recursieve functie op een getal schrijven, met een basisgeval en een stap naar een kleiner getal.",
+          "weight": 1
+        },
+        {
+          "id": "write_recursive_list",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een recursieve functie op een lijst of string schrijven, die het eerste element verwerkt en zichzelf aanroept op de rest.",
+          "weight": 1
+        },
+        {
+          "id": "predict_number_of_calls",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen hoeveel keer een recursieve functie aangeroepen wordt en hoe diep de aanroepen gaan.",
+          "weight": 1
+        },
+        {
+          "id": "reason_recursion_vs_loop",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen hoe een recursie en een lus hetzelfde berekenen, en wat in de recursie de rol van de stopvoorwaarde speelt.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 1000,
+      "parentId": "algoritmische-technieken",
+      "teachingTips": [
+        "A recursive function solves a problem by calling itself on a smaller version of the same problem. It has two parts: a base case that answers at once, and a recursive step that makes the problem smaller and uses the answer of the smaller problem. Name the link with the maths lessons: a sequence defined by its previous term (u(n) = u(n-1) + 3, n! = n · (n-1)!) is a recursive definition, and the function is that definition written down.",
+        "For `predict_recursive_result`: Give a short recursive function and a small argument and ask what it returns. Let the student write the chain of calls down and then up again: `som(3)` waits for `som(2)`, which waits for `som(1)`; the answers come back in the opposite order.",
+        "For `predict_missing_base_case`: Show a function whose base case is missing or is never reached (the step goes from n to n - 2 and jumps over 0, or goes up instead of down) and ask what happens: Python stops with a RecursionError after about a thousand calls. It is the infinite loop of recursion.",
+        "For `write_recursive_number`: Recursion on a whole number that counts down: the factorial, the sum 1 + 2 + ... + n, a power as repeated multiplication, the number of bacteria after n doublings, the balance after n years of interest, and Euclid's greatest common divisor (`ggd(a, b)` is `ggd(b, a % b)`, and `a` when `b` is 0). Give the recursive rule in words or as a formula.",
+        "For `write_recursive_list`: Recursion on a list or a string that gets shorter with a slice: the first element and the rest (`lijst[0]` and `lijst[1:]`). The sum or the largest of a list, the number of times a value occurs, a string in reverse, a palindrome test. The base case is the empty list or string, or one element.",
+        "For `predict_number_of_calls`: Ask how many times the function is called for a given argument, the first call included, and how deep the calls go. For a function with one recursive call both are the same number.",
+        "For `reason_recursion_vs_loop`: Put a loop and a recursion for the same sum side by side and let the student say what plays the role of the loop variable, of the stop condition and of the running total. Everything in this subgoal can be written as a loop too; recursion pays off when the problem itself splits into smaller problems, as in the next subgoals.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: a function that calls itself; nothing else in the language. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "title": "Een functie die zichzelf aanroept",
       "type": "goal"
     },
     {
@@ -1723,6 +2598,56 @@
         "A function that draws with turtle is the legitimate case of a function that does something instead of computing something: it returns nothing and its call stands alone on a line. Create `t` once at the top of the script, use it inside the function, and reuse the 360/n rule from the loops goal. Returning tuples, a bare `return`, recursion and f-strings are out of scope."
       ],
       "title": "Return onder de loep",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "sets",
+      "description": "Je kan een set gebruiken voor unieke waarden: dubbels wegwerken, snel nagaan of een waarde voorkomt, twee verzamelingen vergelijken met doorsnede, unie en verschil, en voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set.",
+      "id": "sets",
+      "objectives": [
+        {
+          "id": "predict_set_result",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat een set bevat na toevoegen, na het omzetten van een lijst met dubbels, of na een bewerking.",
+          "weight": 1
+        },
+        {
+          "id": "write_unique_values",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met een set de dubbels uit gegevens halen en tellen hoeveel verschillende waarden er zijn.",
+          "weight": 1
+        },
+        {
+          "id": "write_set_operations",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan twee sets vergelijken met de doorsnede, de unie en het verschil.",
+          "weight": 1
+        },
+        {
+          "id": "reason_choose_structure",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan voor een probleem kiezen tussen een lijst, een tuple, een dictionary en een set, en die keuze verantwoorden.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 3000,
+      "parentId": "tekst-en-bestanden",
+      "teachingTips": [
+        "A set is a collection in which every value occurs once and which has no order: the set of the maths lessons. Name that link, and the operations with their maths names: intersection (`&`, doorsnede), union (`|`, unie) and difference (`-`, verschil). A set has no index and no slice, and printing it can show the values in any order: never ask for the exact printed order of a set; ask for `sorted(...)` of it or for its length.",
+        "For `predict_set_result`: Give a few lines with a set and ask for `len`, for the result of `in`, or for the sorted content after `add` or after making a set of a list with doubles. Adding a value that is already in the set changes nothing. `{}` is an empty dictionary; an empty set is `set()`.",
+        "For `write_unique_values`: Remove doubles with `set(lijst)`, count how many different values there are with `len(set(lijst))`, and go back to a sorted list with `sorted(...)`. Or build the set in a loop with `add`, cleaning each value first (`strip`, `lower`) so that `Gent` and `gent ` count as one town.",
+        "For `write_set_operations`: Two sets compared: who is in both clubs (`a & b`), in at least one (`a | b`), in the first but not the second (`a - b`). Contexts: the divisors two numbers share, elements in two compounds, products sold in both of two weeks, words two texts have in common. A function gets two lists or sets and returns a set or a sorted list.",
+        "For `reason_choose_structure`: Describe data and what the program must do with it, and let the student choose between a list, a tuple, a dictionary and a set, with the reason. The guide: order or doubles matter, and values change: a list; a fixed group of values that belong together (a point, a date): a tuple; look up a value by a name or key: a dictionary; only whether something occurs, or unique values: a set. Ask for the choice and one sentence of why; several answers can be defended when the reason fits.",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: a set written as `{1, 2, 3}`, `set()` for an empty one, `set(lijst)`, `add`, `remove`, `in`, `len`, a `for` loop over a set, `sorted(s)`, and the operators `&`, `|` and `-`. No `union()`/`intersection()` methods, no `^`, no `discard`, no frozenset. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, writing files, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "title": "Sets en de geschikte datastructuur",
       "type": "goal"
     },
     {
@@ -1911,6 +2836,64 @@
       "type": "goal"
     },
     {
+      "allowChains": true,
+      "contentId": "stringmethodes",
+      "description": "Je kan tekst opschonen, doorzoeken en splitsen met de methodes van een string: voorspellen wat een methode teruggeeft, slordige invoer gelijk maken, een regel in stukken splitsen en weer samenvoegen, en uitleggen waarom een methode de string zelf niet verandert.",
+      "id": "stringmethodes",
+      "objectives": [
+        {
+          "id": "predict_string_method",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat een stringmethode teruggeeft en van welk type dat resultaat is.",
+          "weight": 1
+        },
+        {
+          "id": "write_clean_text",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan slordige tekst opschonen met strip, lower, upper en replace, zodat gelijke waarden ook gelijk geschreven zijn.",
+          "weight": 1
+        },
+        {
+          "id": "write_split_join",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een string in stukken splitsen met split en een lijst van strings samenvoegen met join.",
+          "weight": 1
+        },
+        {
+          "id": "write_count_in_text",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een vraag over een tekst beantwoorden door stringmethodes te combineren met een lus.",
+          "weight": 1
+        },
+        {
+          "id": "reason_string_unchanged",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom een stringmethode de string zelf niet verandert en hoe je het resultaat bewaart.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 1000,
+      "parentId": "tekst-en-bestanden",
+      "teachingTips": [
+        "A string has methods: functions you call on the string itself, with a dot. Every method returns a new value and leaves the string as it was, because a string cannot be changed. The set of this subgoal: `upper`, `lower`, `strip`, `replace`, `count`, `find`, `startswith`, `endswith`, `isdigit`, `split` and `join`. Use no other string methods.",
+        "For `predict_string_method`: Give one or two method calls on a short literal string and ask what they return, and of which type: `count` and `find` give a number (`find` gives -1 when the text is not there), `startswith`, `endswith` and `isdigit` give True or False, `split` gives a list, the others a string. Calls can be chained: `tekst.strip().lower()`.",
+        "For `write_clean_text`: Make sloppy text the same before comparing or counting it: `strip` for spaces and the line end, `lower` or `upper` for capitals, `replace` for a character that must go or change (a comma into a point before `float`, a full stop into nothing). A function gets a string or a list of strings and returns the cleaned version.",
+        "For `write_split_join`: `split()` without an argument cuts at every stretch of spaces; `split(\";\")` cuts at a separator and keeps empty pieces. The pieces are strings: a number among them still needs `int` or `float`. `join` is the way back and is called on the separator: `\", \".join(woorden)`; it wants a list of strings, not of numbers. Typical tasks: a line `Fe;ijzer;55.845` into its three parts, a sentence into words, a list of words into one line.",
+        "For `write_count_in_text`: Answer a question about a text by combining methods with a loop: how many words a sentence has, how often a word occurs regardless of capitals, which words start with a given letter, the longest word, how many characters are digits. For a count per word, use a dictionary as in the dictionaries goal.",
+        "For `reason_string_unchanged`: Show code that calls `naam.upper()` or `regel.strip()` on a line of its own and then prints the variable, and let the student explain why nothing changed and how to repair it: a method returns a new string, so the result must be assigned (`naam = naam.upper()`). Contrast with `lijst.append(x)`, which does change the list.",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. In this subgoal the text is a literal in the code; files come later in this goal.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: the string methods `upper`, `lower`, `strip`, `replace`, `count`, `find`, `startswith`, `endswith`, `isdigit`, `split` and `join`. Already seen on strings: indexing, slicing, `len`, `in`, `+` and a `for` loop over the characters. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, f-strings, sets, writing files, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "title": "Tekst verwerken met stringmethodes",
+      "type": "goal"
+    },
+    {
       "allowChains": false,
       "contentId": "tekenen-turtle",
       "description": "Je kan met de turtle-module een tekening programmeren: een turtle aanmaken, hem bewegen en draaien, de pen en kleur instellen, en condities gebruiken om te bepalen wat er getekend wordt.",
@@ -1962,6 +2945,78 @@
       "type": "goal"
     },
     {
+      "allowChains": false,
+      "contentId": null,
+      "description": "Je kan met tekst en bestanden werken zoals een echt programma dat doet: tekst opschonen en splitsen met stringmethodes, uitvoer netjes opmaken met f-strings, dubbels wegwerken met een set en de geschikte datastructuur kiezen, een tekstbestand regel per regel lezen, resultaten wegschrijven naar een tekst- of CSV-bestand, en fouten opvangen met try en except.",
+      "id": "tekst-en-bestanden",
+      "objectives": [],
+      "optional": false,
+      "order": 13000,
+      "parentId": null,
+      "teachingTips": [],
+      "title": "Tekst, sets en bestanden",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "tekstbestanden",
+      "description": "Je kan een tekstbestand regel per regel lezen en verwerken, en zelf een tekstbestand schrijven: de regels opschonen en omzetten, resultaten wegschrijven met een regeleinde, en voorspellen wat schrijven en toevoegen met een bestaand bestand doen.",
+      "id": "tekstbestanden",
+      "objectives": [
+        {
+          "id": "predict_file_lines",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat een lus over de regels van een tekstbestand oplevert, met het regeleinde en de omzetting naar een getal.",
+          "weight": 1
+        },
+        {
+          "id": "write_read_lines",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een tekstbestand regel per regel lezen en de regels opgeschoond of als getallen in een lijst zetten.",
+          "weight": 1
+        },
+        {
+          "id": "write_process_lines",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de regels van een bestand verwerken met stringmethodes tot een lijst, een dictionary of een set.",
+          "weight": 1
+        },
+        {
+          "id": "write_text_file",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan resultaten naar een tekstbestand schrijven, met op elke regel een regeleinde.",
+          "weight": 1
+        },
+        {
+          "id": "predict_write_mode",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen wat een bestand bevat nadat een programma erin schreef of eraan toevoegde.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 4000,
+      "parentId": "tekst-en-bestanden",
+      "teachingTips": [
+        "A text file is a sequence of lines, and every line ends with a line end, written `\\n` in Python. Reading gives strings; writing wants strings. The students opened a file before (`with open(naam) as bestand:` for JSON and CSV); here they read the lines themselves and write a file for the first time.",
+        "For `predict_file_lines`: Give a small file and a loop over its lines and ask what is printed or what the list contains. The points to see: every line still carries its `\\n` until `strip()` takes it off, a number read from a file is text until `int` or `float` converts it, and an empty line is the empty string after `strip()`.",
+        "For `write_read_lines`: `for regel in bestand:` gives the lines one by one. A function gets the file name and returns a list: the cleaned lines, the numbers as floats, or the lines that meet a condition. Skip empty lines with an `if`. In this subgoal the file has only valid lines; lines that are not a number belong to the subgoal on catching errors.",
+        "For `write_process_lines`: Combine reading with the string methods: split each line of `elementen.txt` at the semicolon into symbol, name and mass (a list of tuples or a dictionary), count the words or the sentences of `waterkringloop.txt`, clean the towns of `bezoekers.txt` and count the different ones with a set or the visitors per town with a dictionary.",
+        "For `write_text_file`: `with open(naam, \"w\") as bestand:` and `bestand.write(tekst)`. `write` takes one string and adds no line end: the `\\n` has to be in the string, and a number goes in through an f-string. Typical: write a list of results one per line, a small report with a title and a total, the cleaned version of a file. The new file gets a name of its own (`rapport.txt`, `steden.txt`); never overwrite the file that was read.",
+        "For `predict_write_mode`: `\"w\"` makes the file new every time and throws the old content away; `\"a\"` adds at the end; no mode, or `\"r\"`, only reads, and then the file must exist. Give a short program that writes in one mode or the other, run once or twice, and ask what the file contains afterwards, or how many lines it has. Include the case of a forgotten `\\n`: everything ends up on one line.",
+        "The files of this goal come from a fixed set of five. Use only these, with exactly these file names and shapes. Each is plain ASCII (no accents). A data file brought with an exercise is an excerpt of 5 to 20 lines in this shape (the full files are in goals/data/13-tekst-en-bestanden): (1) `metingen.txt`, the temperature in °C through a day, one measurement per line, such as `14.2`, `21.3`; on purpose a few lines are not a number (`fout`, `n/a`, `19,9` with a comma, an empty line) and some numbers have a space before or after them; (2) `waterkringloop.txt`, a short text of six lines about the water cycle, in ordinary sentences with capitals, full stops, commas and colons, such as `De zon verwarmt het water van de zee. Het water verdampt en stijgt op als waterdamp.`; (3) `elementen.txt`, chemical elements with symbol, name and atomic mass, separated by a semicolon, without a header line: `H;waterstof;1.008`, `O;zuurstof;15.999`, `Fe;ijzer;55.845`; (4) `bezoekers.txt`, the home town of the visitors of a museum, one per line, typed sloppily: capitals and small letters mixed and spaces before or after the name (`Gent`, ` Brugge`, `gent`, `ANTWERPEN`, `Gent `), so the same town occurs in several spellings; (5) `verkoop.csv`, what a school shop sold in a month, a CSV with a header line: `product,aantal,prijs`, rows like `schrift,42,1.20`, `passer,6,4.90`, `rekenmachine,3,14.50`. Keep the sloppiness in the excerpt: it is what `strip`, `lower` and `try`/`except` are for. No file contains names of people. Vary which file an exercise uses, and alternate the science files (1, 2, 3) with the everyday and economic ones (4, 5).",
+        "Give everything in the question: the text or the values as literals in the code, or one of the data files with its name and shape. Keep inputs small enough to check by hand: a string of at most 60 characters, a list or set of at most 10 values, a file excerpt of at most 20 lines. Alternate contexts from science (measurements, elements, a text about nature), mathematics (numbers typed as text, sets of divisors or multiples) and economics (a price list, a receipt, sales of a shop). The grader and the student's answer contain only code and text, never the output and never the content of a file the program wrote: for a written file, ask for the code, or for what the file contains after the program ran. Every exercise of this subgoal that runs code brings its data file, unless the program only writes. A question that traces reading by hand shows a file of at most 5 lines in the question itself.",
+        "Python: goals 1 to 12, and the earlier subgoals of this goal. New in this subgoal: a `for` loop over the lines of an open file, `bestand.read()` for the whole text as one string, the modes `\"w\"` and `\"a\"` of `open`, `bestand.write(tekst)` and the line end `\\n`. No `readlines`, no `readline`, no `writelines`, no `print(..., file=...)`, no `os` or paths: a file name only. Not seen yet: `break`, `continue`, `range` with a step, list comprehensions, `lambda`, `global`, `try`/`except`. Functions return their result and contain no `print` or `input`; the main script prints. A function may read or write a file whose name it gets as a parameter."
+      ],
+      "title": "Tekstbestanden lezen en schrijven",
+      "type": "goal"
+    },
+    {
       "allowChains": true,
       "contentId": "testen-debuggen",
       "description": "Je kan een programma systematisch testen door verschillende testgevallen uit te proberen, zinvolle testgevallen kiezen inclusief randgevallen, foutmeldingen interpreteren, en fouten opsporen en verbeteren.",
@@ -2006,6 +3061,151 @@
         "Use programs with conditions and loops from earlier subgoals as debugging material. Python: only what goals 1 to 3 introduced — `print`, variables, arithmetic, `input` with `int`/`float`, `if`/`elif`/`else`, `and`/`or`/`not`, `for` with `range`, `while`, `+=`/`-=` and turtle. Not seen yet: functions (`def`, `return`), lists and tuples (so no list of test cases either), indexing, `len`, string methods, `break`, f-strings and `try`/`except`. A test case is a different input on a new run, or a different start value for a variable at the top of the program; to cover several test cases in one exercise, name the values in the question text or run the code inside a `for` loop over a `range`."
       ],
       "title": "Testen en debuggen",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "tijdstap",
+      "description": "Je kan een model schrijven waarin de verandering een snelheid maal een tijdstap is, het verloop tegenover de tijd tekenen, hetzelfde model met een grote en een kleine tijdstap in één figuur vergelijken, het verband leggen met de afgeleide uit de wiskundeles, en uitleggen waarom een kleinere tijdstap nauwkeuriger is maar meer rekenwerk kost.",
+      "id": "tijdstap",
+      "objectives": [
+        {
+          "id": "write_rate_times_dt",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een model schrijven waarin de verandering per stap een snelheid maal de tijdstap dt is, voor een gegeven tijdsduur.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_against_time",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan naast de toestand ook de tijd bijhouden en het verloop tegenover de tijd tekenen.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_compare_dt",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan hetzelfde model met een grote en een kleine tijdstap doorrekenen en beide verlopen in één figuur tekenen.",
+          "weight": 1
+        },
+        {
+          "id": "predict_smaller_dt_result",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor resultaten van hetzelfde model met verschillende tijdstappen voorspellen welk het dichtst bij de werkelijke waarde ligt.",
+          "weight": 1
+        },
+        {
+          "id": "reason_rate_is_derivative",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen hoe de regel nieuw = oud + snelheid × dt samenhangt met de afgeleide uit de wiskundeles: de snelheid is de helling, en een stap volgt de raaklijn.",
+          "weight": 1
+        },
+        {
+          "id": "reason_dt_tradeoff",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom een kleinere tijdstap een nauwkeuriger resultaat geeft en wat dat kost.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 2000,
+      "parentId": "tijdstappen",
+      "teachingTips": [
+        "The rule becomes 'new = old + rate * dt': a rate says how fast the state changes per unit of time (degrees per minute, metres per second, euros per year) and `dt` says how much time one step covers. With `dt = 1` it is the model of the previous subgoal.",
+        "For `write_rate_times_dt`: Use a rate that depends on the state, given in the question: a cup that cools at 0.1 times its temperature difference with the room per minute, a tank that leaks faster when it is fuller. Probe the forgotten `* dt`, which gives the right answer only for dt = 1. The number of steps is the duration divided by dt, as a whole number (`stappen = round(duur / dt)`, 10 minutes with dt = 0.5 is 20 steps), looped with `range(stappen)`; a `while tijd < duur` loop on floats can do one step too many.",
+        "For `write_plot_against_time`: The function keeps the time next to the state (`tijd = tijd + dt`), records both in lists of equal length and returns the two lists; the main script unpacks them and draws `plt.plot(tijden, waarden)`, so that real time is on the horizontal axis instead of the step number.",
+        "For `write_plot_compare_dt`: Run the same model with a large and a small time step and draw both lines in one figure with a label each; the large step gives a line of a few straight pieces that drifts away from the fine one. This is the picture that shows what dt does.",
+        "For `predict_smaller_dt_result`: Within one step the model pretends the rate stays constant. Give the results of the same model for dt = 1, 0.5 and 0.1 and ask which is closest to the truth, or in which direction a large step errs for a cooling cup (it cools too fast: the rate at the start of the step is used for the whole step).",
+        "For `reason_rate_is_derivative`: The rate in the model is what maths class calls the derivative: how fast the state changes at this moment. The step 'new = old + rate * dt' follows the tangent line for a short time dt, as the Newton step of the previous goal followed it to the axis; a rule that gives the rate from the state is a differential equation, and stepping through it this way is Euler's method. The student explains the link in words; they do not differentiate anything.",
+        "For `reason_dt_tradeoff`: A smaller dt follows the changing rate more closely but needs more steps for the same duration: ten times smaller, ten times as many steps. It is the same trade-off as the number of points on a graph and the step of a value table.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Alternate between science (cooling, a leaking or filling tank, a charging battery) and economics (a debt whose interest is added monthly instead of yearly, a stock that is used up at a rate that depends on its size).",
+        "Python: goals 1 to 8. New in this subgoal: nothing in the language. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "title": "De tijdstap",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": null,
+      "description": "Je kan een situatie die in de tijd verandert nabootsen met een model: een toestand en een regel die zegt hoe ze per tijdstap verandert. Daarmee simuleer je groei en afname, kies je een geschikte tijdstap, laat je grootheden elkaar beïnvloeden zoals bij een val of een epidemie, en bereken je een oppervlakte als som van kleine stukjes. Je maakt elk verloop zichtbaar met een grafiek en legt het verband met de wiskundeles: de snelheid van verandering is de afgeleide, de som van stukjes benadert de integraal.",
+      "id": "tijdstappen",
+      "objectives": [],
+      "optional": false,
+      "order": 9000,
+      "parentId": null,
+      "teachingTips": [],
+      "title": "De wereld in tijdstappen",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": "toestand-en-verandering",
+      "description": "Je kan een situatie beschrijven met een toestand en een regel die zegt hoe die per stap verandert, die regel herhalen met een lus, met een vaste of een procentuele verandering, de uitkomst vergelijken met de formule uit de wiskundeles, berekenen na hoeveel stappen een drempel bereikt is, en het verloop tekenen.",
+      "id": "toestand-en-verandering",
+      "objectives": [
+        {
+          "id": "predict_state_after_steps",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een eenvoudig model voorspellen wat de toestand is na één, twee of drie stappen.",
+          "weight": 1
+        },
+        {
+          "id": "write_step_loop",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een functie schrijven die een toestand een gegeven aantal stappen laat veranderen volgens een regel en de eindtoestand teruggeeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_percentage_change",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een model schrijven waarin de verandering per stap een percentage is van de huidige toestand, als groei of als afname.",
+          "weight": 1
+        },
+        {
+          "id": "predict_loop_matches_formula",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke formule uit de wiskundeles hetzelfde resultaat geeft als een lus met een vaste of een procentuele verandering, zoals start * (1 + r) ** n.",
+          "weight": 1
+        },
+        {
+          "id": "write_steps_until_threshold",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met een while-lus berekenen na hoeveel stappen een toestand een drempel bereikt.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_history",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan het verloop van een toestand in een lijst bewaren en tekenen, ook van twee modellen in één figuur.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 1000,
+      "parentId": "tijdstappen",
+      "teachingTips": [
+        "Every model in this goal has the same three parts, and it helps to name them: the state (the numbers that describe the situation now), the rule (how much the state changes in one step) and the loop (repeat the rule). The core line is 'new = old + change': `saldo = saldo + rente + storting`.",
+        "For `predict_state_after_steps`: Trace two or three steps of a small model by hand: a balance of 1000 that gets 10 percent interest and a deposit of 100 per year is 1200 after one year and 1420 after two. State the order inside one step in the question (interest on the old balance, then the deposit).",
+        "For `write_step_loop`: The function takes the start value, the rates and the number of steps as parameters and returns the final state; the change is computed from the current state inside the loop. Probe the change computed once before the loop, which turns growth with interest into a straight line.",
+        "For `write_percentage_change`: A change that is a percentage of the current state gives growth that speeds up or a decrease that slows down: a value that loses 20 percent per year, a substance of which half disappears per step, a population that grows by 3 percent. Probe the percentage taken of the start value instead of the current value. A fixed change of 100 per year and 10 percent per year from 1000 are equal after one step (1100) and then the percentage pulls away (1200 against 1210): growth by a percentage overtakes every fixed amount in the long run.",
+        "For `predict_loop_matches_formula`: A loop that multiplies by the same factor n times gives what the formula from maths class gives: start * (1 + r) ** n for growth by a percentage, start + n * change for a fixed change. Give both and ask whether they print the same value, or which formula belongs to a given loop. It is also the first check of a model: run it on a case whose answer is known. Most models in this goal have no such formula, which is why the loop matters.",
+        "For `write_steps_until_threshold`: When the number of steps is the question, the loop is a `while` with the threshold in its condition and a step counter: how many years until a capital has doubled, until a debt is paid off, until a population passes a limit. Probe a threshold that is never reached (a payment smaller than the interest), which makes the loop endless.",
+        "For `write_plot_history`: The function appends the state to a list at every step, the start value included, and returns the list: n steps give n + 1 values and index i is the state after i steps. `plt.plot(verloop)` draws it against the step number; two models in one figure (a fixed against a percentage change) get a `label=` each and a legend. Axis labels carry the unit of time and of the state.",
+        "State the whole model in the question itself: the start values, the rule for the change per step, every rate and the time step. The student translates and simulates; they do not have to know a formula from physics, biology or economics by heart. Name the link with maths class where it fits — the rate of change is the derivative, a rule that gives the rate from the state is a differential equation, stepping through time with small steps is Euler's method, the sum of narrow pieces approximates the definite integral — as a remark in the question or the feedback, but never make the answer depend on it: no differentiating or integrating by hand, no solving a differential equation with a formula, and only the targets that name the link ask the student to explain it. When a question asks to trace a model by hand, use at most three steps and numbers that stay easy (rates of 10, 20 or 50 percent, halves, round start values). Drawing the result is part of the work in this goal: a model is not finished until its course is on a graph. The grader and the student's answer contain only code and text, never the picture: ask for the code that draws, or for what is drawn (which lists, how many points, which line lies higher), never what the graph 'looks like'. Alternate between economics (a savings plan with deposits, a debt with interest, a machine that loses value, inflation) and science (a population with births and deaths, radioactive decay with a half-life, a medicine that the body breaks down between doses, growth that is slowed as it nears a limit — with that rule given as a formula).",
+        "Python: goals 1 to 8. New in this subgoal: nothing in the language — the accumulator pattern with a rule that depends on the state. A model is a loop on plain numbers: no numpy inside the loop, no scipy, no classes, no dictionaries. `math.exp` and `math.log` have not been introduced — a repeated percentage is written as a multiplication in the loop or as a power (`0.9 ** n`). The function that runs a model returns numbers or lists and contains no `print`, `input` or plotting commands; the main script prints and draws, with the commands of the graphs goal: `plt.plot`, `plt.scatter`, `plt.bar`, `plt.grid()`, `plt.title`, `plt.xlabel`, `plt.ylabel`, `plt.legend()`, `label=`, `color=`, `plt.show()`. A function may be passed as an argument and a function may return two or more values that the main script unpacks. Not seen yet: f-strings, `break`, `range` with a step, `lambda`, recursion, `try`/`except`, list comprehensions, string methods."
+      ],
+      "title": "Een toestand die stap voor stap verandert",
       "type": "goal"
     },
     {
@@ -2146,6 +3346,65 @@
         "From the random module use only `random.randint`, `random.random`, `random.choice` and `random.uniform` — no shuffle, sample, choices or seed. Everything else stays within the earlier goals: no numpy, matplotlib, f-strings, `break`, list comprehensions, dictionaries, sets or string methods. Functions return their result and contain no `print` or `input`, apart from turtle drawing functions; the main script prints."
       ],
       "title": "Toevalswandelingen",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "trendlijn",
+      "description": "Je kan de rechte berekenen die het best door een reeks meetpunten gaat, haar samen met de punten tekenen, uitleggen wat de helling met haar eenheid betekent, en zeggen waarom een voorspelling ver buiten de metingen onzeker is.",
+      "id": "trendlijn",
+      "objectives": [
+        {
+          "id": "predict_line_value",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan met een gegeven helling en snijpunt de waarde van de trendlijn in een punt berekenen, en de afwijking van een meetpunt tot die lijn.",
+          "weight": 1
+        },
+        {
+          "id": "write_trendline",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een functie schrijven die met de kleinste-kwadratenformules de helling en het snijpunt van de trendlijn teruggeeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_trendline",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de meetpunten als puntenwolk tekenen met de trendlijn erdoor.",
+          "weight": 1
+        },
+        {
+          "id": "reason_slope_meaning",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen wat de helling van een trendlijn betekent, met haar eenheid.",
+          "weight": 1
+        },
+        {
+          "id": "reason_extrapolation",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom een voorspelling met de trendlijn ver buiten de metingen onzeker is, en herkennen wanneer een rechte niet bij de punten past.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 3000,
+      "parentId": "echte-data",
+      "teachingTips": [
+        "A trend line is the straight line y = a·x + b that fits a cloud of points best. Name the maths: it is linear regression (lineaire regressie) with the method of least squares (kleinste kwadraten): the line for which the sum of the squared vertical distances to the points is smallest. An exercise that asks to calculate it gives the formulas: a = sum of (x - gem_x)·(y - gem_y) divided by the sum of (x - gem_x)², and b = gem_y - a·gem_x, with gem_x and gem_y the means of the x and the y values.",
+        "For `predict_line_value`: Give a and b in easy numbers and ask for the value of the line at an x, or for the deviation of one measured point: measured value minus value on the line, positive when the point lies above the line.",
+        "For `write_trendline`: The function `trendlijn(xs, ys)` returns `a, b`: the two means first, then one loop over `range(len(xs))` that adds up the numerator and the denominator. The main script unpacks: `a, b = trendlijn(jaren, ppm)`. Probe a numerator built from the last point only, and a b calculated before a.",
+        "For `write_plot_trendline`: Draw the points with `plt.scatter` and the line on top with `plt.plot`, as a list of line values built in a loop (`lijn.append(a * x + b)`) or through its two end points: `plt.plot([x0, x1], [a * x0 + b, a * x1 + b])`.",
+        "For `reason_slope_meaning`: The slope carries a unit, that of y per that of x: °C per year (times 10 for a decade), ppm per year, dollars per year, cm per gram for the spring (how stiff it is). The intercept b is the value at x = 0, which for a year axis is the year 0 and means nothing. Ask the student to say in one sentence what a given slope tells.",
+        "For `reason_extrapolation`: The line describes the measurements in the range where they were taken. A value between the measurements (interpolating) is a fair estimate; a value far outside (extrapolating) assumes that nothing changes: the CO2 curve bends upwards, a spring loaded too far stays stretched, prices do not follow a line. Also probe a line through points that curve: the points lie above the line at both ends and below it in the middle.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. A question that calculates a trend line by hand uses at most 4 points with whole numbers and easy means. Sources that suit a line: `veer.csv`, `co2.csv`, `bbp.csv`, and `temperatuur.csv` from 1975 on.",
+        "Python: goals 1 to 10. New in this subgoal: nothing in the language: a function that returns two values, as in the goal on solving equations. No pandas and no numpy functions that do the work (`np.mean`, `np.polyfit`, `np.convolve`): pandas comes in the last subgoal of this goal. No `statistics` module, no `zip`, no `enumerate`. Drawing uses the commands of the graphs goal. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "title": "Een rechte door de punten: de trendlijn",
       "type": "goal"
     },
     {
@@ -2314,6 +3573,72 @@
       "type": "goal"
     },
     {
+      "allowChains": true,
+      "contentId": "verdeel-en-heers",
+      "description": "Je kan een probleem oplossen door het in helften te verdelen: binair zoeken in een gesorteerde lijst, twee gesorteerde lijsten samenvoegen en daarmee merge sort schrijven, de stappen van een algoritme tellen en tekenen, en uitleggen waarom halveren zoveel sneller is.",
+      "id": "verdeel-en-heers",
+      "objectives": [
+        {
+          "id": "predict_binary_search_steps",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voorspellen welke elementen binair zoeken bekijkt in een gesorteerde lijst, en hoeveel stappen het hoogstens nodig heeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_binary_search",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan binair zoeken schrijven: een functie die in een gesorteerde lijst de index van een waarde teruggeeft.",
+          "weight": 1
+        },
+        {
+          "id": "write_merge",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan twee gesorteerde lijsten samenvoegen tot één gesorteerde lijst.",
+          "weight": 1
+        },
+        {
+          "id": "write_merge_sort",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan merge sort schrijven: de lijst halveren, beide helften recursief sorteren en ze samenvoegen.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_step_counts",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de stappen van twee algoritmes tellen voor lijsten van groeiende lengte en die tellingen tekenen.",
+          "weight": 1
+        },
+        {
+          "id": "reason_divide_and_conquer",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan in een algoritme de stappen verdelen, oplossen en samenvoegen aanwijzen, en uitleggen waarom halveren zo weinig stappen vraagt.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 3000,
+      "parentId": "algoritmische-technieken",
+      "teachingTips": [
+        "Divide and conquer (verdeel en heers) has three steps: divide the problem into smaller parts, solve each part (with the same method, so recursively), and combine the answers. The student has met the idea already: bisection in the goal on solving equations halves an interval at every step. Name the maths: how often you can halve n until 1 is left is the logarithm with base 2 of n.",
+        "For `predict_binary_search_steps`: Give a sorted list of at most 8 numbers and a value to find, and ask which elements are looked at, in order, or how many steps it takes. Fix the convention in the question: the middle is `(links + rechts) // 2`. Also ask the size question: a sorted list of 1000 values needs at most 10 steps, one of a million 20.",
+        "For `write_binary_search`: The function returns the index of the value in a sorted list, or -1. With a loop over two borders `links` and `rechts`, or recursively with the borders as parameters. Probe a border that does not move past the middle (`links = midden` instead of `midden + 1`), which never ends, and the use on a list that is not sorted.",
+        "For `write_merge`: Two sorted lists become one sorted list: compare the two front elements, take the smaller, and when one list is used up add the rest of the other. With two indexes and a `while`, not with `sort` or `sorted`.",
+        "For `write_merge_sort`: A list of 0 or 1 elements is sorted; otherwise sort the left half and the right half (`lijst[:midden]` and `lijst[midden:]`) and merge them. Give the `merge` function, or ask for it first in the same exercise. The function returns a new list. `sort` and `sorted` are not allowed where the exercise is about sorting.",
+        "For `write_plot_step_counts`: A function counts its own steps and returns the count: a linear search and a binary search that return how many elements they looked at, for lists of growing length. The main script collects the counts and draws them against the length with `plt.plot`, two lines with a legend. Ask for the code, or for which line lies above the other and by how much.",
+        "For `reason_divide_and_conquer`: Let the student name the three steps in a given algorithm, or explain why halving wins: looking at every element of a list of a million takes up to a million steps, halving takes 20; sorting by comparing all pairs takes about n² steps, merge sort about n times log n.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words.",
+        "Python: goals 1 to 11. New in this subgoal: nothing in the language: slices, `//`, `while` and a function that calls itself. Drawing uses the commands of the graphs goal, in the main script. Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "title": "Verdeel en heers",
+      "type": "goal"
+    },
+    {
       "allowChains": false,
       "contentId": "vergelijkingen-booleans",
       "description": "Je kan vergelijkingsoperatoren (==, !=, <, >, <=, >=) gebruiken om expressies te schrijven die True of False opleveren, dat resultaat opslaan in een variabele, en voorspellen wat een vergelijking oplevert.",
@@ -2381,6 +3706,123 @@
       "parentId": null,
       "teachingTips": [],
       "title": "Vergelijkingen oplossen door te zoeken",
+      "type": "goal"
+    },
+    {
+      "allowChains": false,
+      "contentId": "vertakkende-recursie",
+      "description": "Je kan een functie schrijven die zichzelf meer dan één keer aanroept, de boom van aanroepen voorspellen en tellen, de torens van Hanoi oplossen, een fractaal tekenen met turtle, en uitleggen waarom het aantal aanroepen zo snel groeit.",
+      "id": "vertakkende-recursie",
+      "objectives": [
+        {
+          "id": "predict_call_tree",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een functie met twee recursieve aanroepen de boom van aanroepen voorspellen en tellen hoeveel aanroepen er zijn.",
+          "weight": 1
+        },
+        {
+          "id": "write_branching_recursion",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een functie schrijven die zichzelf twee keer aanroept, zoals voor Fibonacci of het aantal routes door een rooster.",
+          "weight": 1
+        },
+        {
+          "id": "write_hanoi",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de torens van Hanoi recursief oplossen en het aantal zetten of de lijst van zetten teruggeven.",
+          "weight": 1
+        },
+        {
+          "id": "write_recursive_drawing",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan met turtle een fractaal tekenen met een recursieve functie die een lengte en een diepte krijgt.",
+          "weight": 1
+        },
+        {
+          "id": "reason_exponential_calls",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen waarom het aantal aanroepen van een vertakkende recursie zo snel groeit.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 2000,
+      "parentId": "algoritmische-technieken",
+      "teachingTips": [
+        "When a function calls itself twice, the calls form a tree instead of a chain. That is where recursion does what a simple loop cannot: the towers of Hanoi, a fractal, all routes through a grid. It is also where it gets slow: the tree doubles at every level.",
+        "For `predict_call_tree`: Use the Fibonacci function (`fib(n) = fib(n - 1) + fib(n - 2)`, with `fib(0) = 0` and `fib(1) = 1`) or a function of the same shape, with n at most 5. Ask how many calls are made in total, or how often one particular call such as `fib(2)` occurs. `fib(5)` makes 15 calls, and `fib(2)` is calculated 3 times.",
+        "For `write_branching_recursion`: A function with two recursive calls and one or two base cases: Fibonacci (pairs of rabbits), the number of ways to climb n steps with 1 or 2 at a time, a number in Pascal's triangle (the sum of the two above it), the number of routes through a grid when you only go right or down.",
+        "For `write_hanoi`: Move n discs from one peg to another with a third as help: move n - 1 discs to the helper, the largest disc to the goal, and the n - 1 discs on top of it. Give this rule in the question. The function returns the number of moves, or a list of moves as tuples `(van, naar)`; it does not print. n discs take 2 to the power n, minus 1, moves.",
+        "For `write_recursive_drawing`: A fractal with turtle: a tree (a trunk, then two smaller trees at an angle, and back to where it started) or the Koch curve (a line is four shorter Koch curves). The function takes the length and the depth, and draws a plain line at depth 0. The turtle must end where it began, or the next branch starts in the wrong place: that is the usual bug. Ask for the function, or for how many line pieces a given depth draws.",
+        "For `reason_exponential_calls`: Let the student explain why `fib(30)` takes more than a million calls while its answer needs only 30 additions: every call makes two more, and the same small problems are solved again and again. The count grows like a geometric sequence, not like n. This sets up the subgoal on remembering results; do not ask for that fix here.",
+        "Give everything in the question: the rules of the problem, the formula or the recursive rule when the student needs one, and the data as literal values in the code. No data files in this goal. Keep inputs small enough to follow by hand: a recursion of at most 5 calls deep, a branching recursion with an argument of at most 5, a list of at most 8 values, a table of at most 6 by 6. Alternate contexts from mathematics (sequences, counting routes, powers), science (growth of a population, a fractal, searching in sorted measurements) and economics (change with coins, a budget to spend, cutting a product into pieces that sell). The grader and the student's answer contain only code and text, never a picture or the output: for a drawing or a tree of calls, ask for the code, for a number (how many calls, how many lines) or for a description in words. A turtle drawing never goes deeper than 4 levels in a question.",
+        "Python: goals 1 to 11. New in this subgoal: nothing in the language. Turtle uses the commands of the earlier goals (`forward`, `backward`, `left`, `right`, `penup`, `pendown`, `pencolor`, `turtle.done()`). Not seen yet: f-strings, `break`, `range` with a step, `try`/`except`, string methods (`split`, `join`, ...), list comprehensions, `lambda`, sets, `global`, writing files. No `functools` (`lru_cache`), no `sys.setrecursionlimit`, no `bisect`, no pandas. Functions return their result and contain no `print` or `input`; the main script prints and draws. The one exception is a function that draws with turtle."
+      ],
+      "title": "Recursie die vertakt",
+      "type": "goal"
+    },
+    {
+      "allowChains": true,
+      "contentId": "voortschrijdend-gemiddelde",
+      "description": "Je kan in een meetreeks de trend zichtbaar maken: een voortschrijdend gemiddelde voorspellen en zelf schrijven, de gladde lijn boven de ruwe data tekenen, twee periodes vergelijken, en uitleggen wat de keuze van het venster doet.",
+      "id": "voortschrijdend-gemiddelde",
+      "objectives": [
+        {
+          "id": "predict_moving_average",
+          "kind": "predict",
+          "optional": false,
+          "statement": "Je kan voor een korte lijst en een venster voorspellen welke voortschrijdende gemiddelden je krijgt en hoeveel het er zijn.",
+          "weight": 1
+        },
+        {
+          "id": "write_moving_average",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan een functie schrijven die het voortschrijdend gemiddelde van een lijst berekent voor een gegeven venster.",
+          "weight": 1
+        },
+        {
+          "id": "write_plot_smoothed",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan de ruwe reeks en het voortschrijdend gemiddelde samen tekenen, met de juiste x-waarden bij de kortere lijst.",
+          "weight": 1
+        },
+        {
+          "id": "write_compare_periods",
+          "kind": "apply",
+          "optional": false,
+          "statement": "Je kan het gemiddelde van een kolom over twee periodes berekenen en vergelijken.",
+          "weight": 1
+        },
+        {
+          "id": "reason_window_size",
+          "kind": "reason",
+          "optional": false,
+          "statement": "Je kan uitleggen wat een groter of kleiner venster doet met de gladde lijn, en welk venster bij een vraag past.",
+          "weight": 1
+        }
+      ],
+      "optional": false,
+      "order": 2000,
+      "parentId": "echte-data",
+      "teachingTips": [
+        "A measured series is a trend plus noise: the temperature of one year says little, the mean of ten years says a lot. A moving average (voortschrijdend gemiddelde) replaces the values by the mean of a window of `venster` values in a row; the window slides one place at a time. Name the link with the maths lessons where it helps: it is a mean, taken again and again over a shifting part of the list.",
+        "For `predict_moving_average`: Give a list of 5 to 8 easy numbers and a window of 2, 3 or 4, and ask for the averages or for how many there are: a list of n values gives n - venster + 1 averages, not n.",
+        "For `write_moving_average`: The function `voortschrijdend_gemiddelde(waarden, venster)` returns a new list: for every start `i` in `range(len(waarden) - venster + 1)` the mean of the slice `waarden[i:i + venster]`, with `sum(...) / venster`. Probe a range that runs to `len(waarden)` (the last windows are too short, so the means are wrong) and a division by `len(waarden)`.",
+        "For `write_plot_smoothed`: Draw the raw series and the smooth line in one graph, with a legend. The smooth list is shorter, so it needs its own x values: every average is drawn at the last year of its window, `jaren[venster - 1:]`. `plt.plot(jaren, glad)` with the full list of years is an error: the lists have different lengths.",
+        "For `write_compare_periods`: A second way to see a trend: the mean of a column over two periods, with the rows of each period selected on the year (1951 to 1980 against 1996 to 2025), and the difference between the two. For `temperatuur.csv` the mean of 1951 to 1980 is 0 by definition, which makes a good check.",
+        "For `reason_window_size`: A larger window gives a smoother line with fewer points; a short event (the price peak of 2022, one cold year) is spread out and flattened, and a turn in the trend shows later. A window of 1 is the data itself; a window as long as the list is one number. Ask which window fits a described question, or what changes when the window grows.",
+        "The data of this goal comes from a fixed set of six sources. Use only these, with exactly these file names, column names and URLs. Each is a CSV file: a first line with the column names, then one line per row, a comma between the values, a point as decimal sign, no spaces. A data file brought with an exercise is an excerpt of 8 to 30 rows in this shape, with values of the size given here (the full files are in goals/data/11-echte-data): (1) `temperatuur.csv`, the mean temperature of the world per year, as the difference in °C with the mean of 1951–1980 (NASA), 1880 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/temperatuur.csv — `jaar,afwijking`, rows like `1880,-0.18`, `1965,-0.11`, `1990,0.45`, `2025,1.19`; it jumps up and down by about 0.1 from year to year; (2) `co2.csv`, the CO2 in the air measured on Mauna Loa, in ppm (NOAA), 1959 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/co2.csv — `jaar,ppm`, rows like `1959,315.98`, `1990,354.45`, `2025,427.35`; it rises every year, by about 1 ppm a year around 1960 and 2.5 now; (3) `zeespiegel.csv`, the sea level in mm above the level of 1880, from tide gauges (1880 to 2013) and from satellites (from 1993), https://yvanvds.github.io/AI-tutor-Python/data/zeespiegel.csv — `jaar,peilmeters,satelliet`, with an empty cell where there was no measurement: `1992,161.9,`, `1993,160.1,160.2`, `2014,,221.4`; (4) `inflatie.csv`, how much prices rose per year, in %, in Belgium, the Netherlands, Germany and France (World Bank), 1996 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/inflatie.csv — `land,jaar,inflatie`, rows like `BE,1996,2.08`, `BE,2022,9.60`, `FR,2025,0.94`; the countries are `BE`, `NL`, `DE`, `FR`, mostly between 0 and 3 with a peak in 2022; (5) `bbp.csv`, the income per inhabitant of Belgium per year, in dollars of constant value (World Bank), 1990 to 2025, https://yvanvds.github.io/AI-tutor-Python/data/bbp.csv — `jaar,bbp`, rows like `1990,29610`, `2025,45146`, with a dip in 2009 and in 2020; (6) `veer.csv`, lab measurements on a spring: the mass hung on it in g and how far it stretches in cm, https://yvanvds.github.io/AI-tutor-Python/data/veer.csv — `massa,uitrekking`, 12 rows like `20,0.9`, `120,4.8`, `240,9.7`, close to a straight line with some scatter. Vary which source an exercise uses, and alternate the science sources (1, 2, 3, 6) with the economics ones (4, 5).",
+        "Give every piece of data in the question: a list of at most about 8 values in the code when the student traces or calculates by hand, or a data file from the list of sources brought with the exercise when the code reads a file. Say in one sentence what the data is and in which unit. An exercise never depends on the internet or on a value the student can only know by running code on the full data. Every formula an exercise needs is given in the question; the student needs no statistics from the maths lessons to answer. The grader and the student's answer contain only code and text, never the picture: for a graph, ask for the code or for what is drawn (which lists, how many points, which line lies above the other), never what it 'looks like'. A question that traces a moving average by hand uses a literal list; a question on drawing or on comparing periods may bring a data file, read with the idiom of the previous subgoal.",
+        "Python: goals 1 to 10. New in this subgoal: nothing in the language: slices, `sum`, `len` and a loop over `range(len(...))` from the lists goal, in a function. No pandas and no numpy functions that do the work (`np.mean`, `np.polyfit`, `np.convolve`): pandas comes in the last subgoal of this goal. No `statistics` module, no `zip`, no `enumerate`. Drawing uses the commands of the graphs goal. Not seen yet: f-strings, `break`, `range` with a step, recursion, `try`/`except`, string methods (`split`, `strip`, ...), list comprehensions, `lambda`, sets, writing files. Functions return their result and contain no `print`, `input` or plotting commands; the main script reads the file, prints and draws."
+      ],
+      "title": "Ruis en trend: het voortschrijdend gemiddelde",
       "type": "goal"
     },
     {

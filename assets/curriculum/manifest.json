@@ -5,11 +5,11 @@
       "file": "config.json"
     },
     "content": {
-      "count": 40,
+      "count": 63,
       "file": "content.json"
     },
     "goals": {
-      "count": 48,
+      "count": 76,
       "file": "goals.json"
     },
     "instructions": {
@@ -17,15 +17,15 @@
       "file": "instructions.json"
     },
     "questions": {
-      "count": 2603,
+      "count": 2628,
       "file": "questions.json"
     },
     "translations": {
-      "count": 303,
+      "count": 476,
       "file": "translations.json"
     }
   },
-  "contentVersion": "a62deae5c78a46307f7e9dc337193ef82ec84636667fd78d08f40f301baa52c2",
-  "exportedAt": "2026-12-08T11:52:24.359974Z",
+  "contentVersion": "725145cea9890478f616bfa476345870c1223a35a4aae1c26fc9480190f3ec23",
+  "exportedAt": "2026-12-10T10:31:08.052151Z",
   "format": 1
 }
