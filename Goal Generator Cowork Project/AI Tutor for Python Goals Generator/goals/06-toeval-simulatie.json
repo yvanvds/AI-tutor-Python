@@ -83,10 +83,11 @@
       "optional": false,
       "contentId": null,
       "teachingTips": [
-        "Build every estimate from the same three parts and name them: one experiment, a counter, and the division by the number of repetitions. The function takes the number of repetitions as a parameter and returns the estimate. Vary the experiment: coins and dice, but also a product that is defective with a given chance, a free throw that goes in 70 percent of the time, a seed that germinates.",
-        "For `fix_estimate_bug`: Probe the classic bugs: the counter set to zero inside the loop, the number of repetitions divided by the counter, failures counted instead of successes, and a `return` indented inside the loop so that only one repetition runs.",
-        "For `reason_more_repetitions`: For the repetitions LO, contrast 10 with 10 000 repetitions of the same experiment: with 10 an estimate of 0.3 or 0.7 for a fair coin is normal, with 10 000 it is not. Do not use the terms 'wet van de grote aantallen', variance or standard deviation.",
-        "For `write_frequency_list`: For the frequency list, index a list of counters with the outcome (`tellingen[worp]`, with an unused position 0 for a die) and update with `tellingen[worp] = tellingen[worp] + 1`. The sum of two dice counted this way shows why 7 comes up more often than 2 or 12: there are more ways to throw it.",
+        "Every estimate has the same three parts: one experiment, a counter, and the division by the number of repetitions. The lesson names them, so do not restate or list them in the question: describe the situation and what to estimate, and leave the parts to the student. An estimation function takes the number of repetitions as a parameter and returns the estimate.",
+        "Vary the context from question to question, and pick one that `recent_questions` does not show yet: coins and dice, but also a product that is defective with a given chance, a customer who buys with a given chance, a free throw that goes in 70 percent of the time, a seed that germinates, a patient who reacts to a medicine with a given chance.",
+        "For `write_estimate_chance`: Now and then hand over an estimation function with one classic bug and ask for the corrected function instead of a blank start: the counter set to zero inside the loop, the number of repetitions divided by the counter, failures counted instead of successes, or a `return` indented inside the loop so that only one repetition runs. One bug per question.",
+        "For `predict_estimate_value`: Vary what is asked: around which value an estimate lies; which of a few printed estimates the script cannot give (below 0, above 1, or not a multiple of 0.1 with 10 repetitions); or why an estimate from 10 repetitions strays further than one from 10 000 — with 10 an estimate of 0.3 or 0.7 for a fair coin is normal, with 10 000 it is not. Do not use the terms 'wet van de grote aantallen', variance or standard deviation.",
+        "For `write_frequency_list`: Index a list of counters with the outcome (`tellingen[worp]`, with an unused position 0 for a die) and update with `tellingen[worp] = tellingen[worp] + 1`. For the sum of two dice, throw two dice and add them, never `random.randint(2, 12)`, which makes every sum equally likely; the counts then show why 7 comes up more often than 2 or 12: there are six ways to throw a 7 and one to throw a 2. That insight fits a follow-up, not a main question of its own.",
         "The output of these scripts is random, so never ask for 'the output': ask which results are possible or impossible, around which value an estimate lies, or give the random values that were drawn and ask what happens then. State every rule of the game or situation in the question itself: the student must not need probability theory, and the only chances taken as known are a fair coin (1 in 2) and a fair die (1 in 6).",
         "From the random module use only `random.randint`, `random.random` and `random.choice` — no uniform, shuffle, sample, choices or seed. Everything else stays within the earlier goals: no numpy, f-strings, `break`, list comprehensions, dictionaries, sets or string methods. Functions return their result and contain no `print` or `input`; the main script prints."
       ],
@@ -101,35 +102,14 @@
         },
         {
           "id": "predict_estimate_value",
-          "statement": "Je kan van een script dat de kans op een eenvoudige gebeurtenis schat voorspellen rond welke waarde de uitvoer ligt en dat die bij elke run een beetje verschilt.",
+          "statement": "Je kan van een schattingsscript voorspellen rond welke waarde de uitvoer ligt, en uitleggen waarom die met meer herhalingen dichter bij de echte kans blijft.",
           "kind": "predict",
-          "weight": 1.0,
-          "optional": false
-        },
-        {
-          "id": "reason_more_repetitions",
-          "statement": "Je kan uitleggen waarom een schatting met veel herhalingen betrouwbaarder is dan een met weinig herhalingen.",
-          "kind": "reason",
           "weight": 1.0,
           "optional": false
         },
         {
           "id": "write_frequency_list",
           "statement": "Je kan met een lijst van tellers bijhouden hoe vaak elke uitkomst van een experiment voorkomt.",
-          "kind": "apply",
-          "weight": 1.0,
-          "optional": false
-        },
-        {
-          "id": "reason_model_the_mechanism",
-          "statement": "Je kan uitleggen waarom je de som van twee dobbelstenen naspeelt met twee worpen en niet met één toevalsgetal van 2 tot 12.",
-          "kind": "reason",
-          "weight": 1.0,
-          "optional": false
-        },
-        {
-          "id": "fix_estimate_bug",
-          "statement": "Je kan een fout in een schattingsscript opsporen en verbeteren, zoals een teller die binnen de lus opnieuw op nul gezet wordt of een deling door het verkeerde aantal.",
           "kind": "apply",
           "weight": 1.0,
           "optional": false

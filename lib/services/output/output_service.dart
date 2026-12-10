@@ -65,7 +65,17 @@ class OutputService {
   final ValueNotifier<bool> isRunning = ValueNotifier(false);
   final ValueNotifier<InputRequest?> pendingInputRequest = ValueNotifier(null);
 
+  /// The run in Python; `null` from the moment [run] is called until the
+  /// run reaches the host, while Stop already shows.
   RunHandle? _currentHandle;
+
+  /// Numbers the calls to [run] (#392). A run is set up — its folder made,
+  /// the host started (on the first run of a session that spawns Python) —
+  /// before it reaches the host; [stop] in that window moves this on, and
+  /// the setup, once it completes, sees it is no longer the latest and
+  /// starts nothing.
+  int _runSerial = 0;
+
   final List<StreamSubscription<dynamic>> _runSubs = [];
 
   // Python's `print` calls write() once per argument, once per separator,
@@ -81,6 +91,8 @@ class OutputService {
     String code, {
     RunWorkspace workspace = const ExerciseWorkspace(),
   }) async {
+    final serial = ++_runSerial;
+    _currentHandle = null;
     for (final sub in _runSubs) {
       await sub.cancel();
     }
@@ -102,15 +114,21 @@ class OutputService {
     }
 
     final cwd = await _folderFor(workspace);
+    // Stopped while its folder was made (#392).
+    if (serial != _runSerial) return;
 
     final RunHandle handle;
     try {
       await _pyRunner.start();
+      // Stopped while the host started (#392).
+      if (serial != _runSerial) return;
       // `run` throws synchronously when the host died between `start`
       // resolving and the exec being sent (#7); without the guard that
       // StateError escaped the Run button's tap handler.
       handle = _pyRunner.run(code, cwd: cwd);
     } catch (e) {
+      // The student stopped this run before the host failed to start.
+      if (serial != _runSerial) return;
       _pushLine('[Python host error] $e', isError: true);
       isRunning.value = false;
       return;
@@ -174,7 +192,16 @@ class OutputService {
   Future<void> stop() async {
     pendingInputRequest.value = null;
     final handle = _currentHandle;
-    if (handle == null) return;
+    if (handle == null) {
+      // Stop pressed while the run is still being set up (#392): it ends
+      // here, and never reaches Python. Before, Stop did nothing then and
+      // the code ran anyway.
+      if (!isRunning.value) return;
+      _runSerial++;
+      isRunning.value = false;
+      _pushLine(_localizations().session_output_meta_stopped, isMeta: true);
+      return;
+    }
     final wasRunning = isRunning.value;
     await handle.cancel();
     // Without this the panel is left exactly as blank as it was before Stop

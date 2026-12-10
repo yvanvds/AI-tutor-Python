@@ -83,11 +83,22 @@ void main() {
 
     await _ctrlEnter(tester);
     await pumpUntilFound(tester, find.text('Stop'));
+    // Stop shows at once; the run reaches the host only once its folder is
+    // made (#357) — on the first run of the app over 100 ms. Wait for the
+    // run itself, not for the button (#391).
+    await pumpUntil(
+      tester,
+      () => pyRunner.ran.isNotEmpty,
+      reason: 'the run never reached the Python host',
+    );
     expect(pyRunner.ran, [_code]);
     expect(editor.getText(), _code, reason: 'Ctrl+Enter is not a new line');
 
     // Again during the run: the button is Stop, and the key starts nothing.
+    // A second run would reach the host only after its own folder step, so
+    // the count at the end of the flow is the one that holds it to that.
     await _ctrlEnter(tester);
+    expect(find.text('Stop'), findsOneWidget);
     expect(pyRunner.ran, hasLength(1));
 
     await tester.tap(find.text('Stop'));
@@ -109,7 +120,11 @@ void main() {
       ),
     );
     expect(tester.widget<TextField>(_composerField()).controller!.text, '');
-    expect(pyRunner.ran, hasLength(1), reason: 'the composer ran the code');
+    expect(
+      pyRunner.ran,
+      hasLength(1),
+      reason: 'the composer, or the second Ctrl+Enter, ran the code',
+    );
     expect(editor.getText(), _code);
 
     await harness.dispose(tester);
