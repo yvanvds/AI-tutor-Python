@@ -58,6 +58,8 @@ import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
 import 'package:ai_tutor_python/services/code/code_service.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
+import 'package:ai_tutor_python/services/progress/progress.dart';
+import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/progression/level_up_controller.dart';
 import 'package:ai_tutor_python/services/tutor/active_mcq.dart';
 import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
@@ -568,13 +570,20 @@ void main() {
             goalId: kDemoCurrentSubgoal,
             xpAwarded: kXpPerSubgoal,
           );
+      // The conductor writes it through the app's progress service, which
+      // shows it at once (#387: the student's progress is not polled).
       final id = '${demoStudent.oid}_$kDemoCurrentSubgoal';
-      harness.cosmos['progress'].upsert({
-        ...harness.cosmos['progress'].docs[id]!,
-        'progress': 1.0,
-      });
+      await harness.container
+          .read(progressServiceProvider)
+          .upsert(
+            Progress.fromCosmos({
+              ...harness.cosmos['progress'].docs[id]!,
+              'progress': 1.0,
+            }),
+            recordHistory: false,
+          );
       // The overlay is always mounted; the moment is the controller's
-      // state, set once the next poll of the progress brings the XP.
+      // state, set once the XP reaches it.
       await pumpUntil(
         tester,
         () => harness.container.read(levelUpControllerProvider) != null,

@@ -11,12 +11,20 @@
 // server answers "not modified".
 //
 // The student, in Dutch and in English, reads the lesson and then looks at
-// the Leerpad. Through two of the 5 s rounds of the live polls (her account,
-// her progress) not one request goes to the teacher's data. A five-minute
-// tick — driven here with `debugTickCosmosPolls`, the flow cannot wait five
-// minutes — asks every one of those polls once and brings back a few bytes.
-// Then the teacher edits the lesson on another machine: the next tick
-// brings the new page.
+// the Leerpad. Since #387 an idle student screen sends nothing to Cosmos at
+// all between five-minute ticks: her progress is not polled (only her own
+// app writes it, and every write shows at once), and her account doc and
+// her released reports, which the teacher writes, are polled with the
+// teacher's data. Not one poll runs on a shorter interval, so nothing can
+// go out before the next tick; through 11 s of real time and a minute of
+// 5 s ticks, not one request does. A five-minute tick — driven here with
+// `debugTickCosmosPolls`, the flow cannot wait five minutes — asks every
+// one of those polls once and brings back a few bytes. Then the teacher
+// edits the lesson on another machine: the next tick brings the new page.
+//
+// What the teacher writes on the student's account — the permission to
+// use the school's key, the class — reaches her app at that tick too, and
+// not on the old 5 s: the local-key gate opens into the app.
 //
 // The teacher, on this machine, renames a subgoal in the goal editor: the
 // list next to it has the new name at once, not at the next tick.
@@ -30,8 +38,9 @@
 // again, each with a full first read.
 //
 // The numbers are the payloads of the in-memory Cosmos, not HTTP bytes:
-// headers come on top (~1 KB per request on the wire). The live polls of
-// the student are not part of #381 and keep their 5 s.
+// headers come on top (~1 KB per request on the wire). The teacher's live
+// views of a student (Students page, drawer) keep their 5 s, each tick a
+// change stamp of what they show (#387).
 //
 // Run (all flows, one app process — see app_test.dart):
 //   flutter test integration_test -d windows
@@ -41,6 +50,7 @@
 import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/account/accounts_page.dart';
 import 'package:ai_tutor_python/features/account/detail/student_detail_drawer.dart';
+import 'package:ai_tutor_python/features/auth/local_key_gate_screen.dart';
 import 'package:ai_tutor_python/features/goals/child_pane.dart';
 import 'package:ai_tutor_python/features/goals/editor/goal_form.dart';
 import 'package:ai_tutor_python/features/goals/goals_page.dart';
@@ -48,6 +58,8 @@ import 'package:ai_tutor_python/features/progress/goal_tile.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
 import 'package:ai_tutor_python/features/progress/student_progress_list.dart';
 import 'package:ai_tutor_python/features/session/modes/explain_view.dart';
+import 'package:ai_tutor_python/features/shell/app_shell.dart';
+import 'package:ai_tutor_python/services/account/account_service.dart';
 import 'package:ai_tutor_python/services/content/content.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
 import 'package:ai_tutor_python/services/translation/translation.dart';
@@ -69,8 +81,9 @@ const List<String> kAuthored = [
   'config',
 ];
 
-/// The containers of the live data of a student, which #381 leaves at 5 s:
-/// printed, not asserted.
+/// The containers of the data of a student: her own app writes most of it,
+/// the teacher's live views poll it at 5 s. Printed for a teacher's page;
+/// for an idle student screen nothing is read of them between ticks.
 const List<String> kLive = [
   'accounts',
   'progress',
@@ -143,8 +156,16 @@ class AuthoredReads {
   Iterable<InMemoryCosmos> get _stores =>
       kAuthored.map((c) => harness.cosmos[c]);
 
+  /// Every container the app has a store of: the teacher's data, the
+  /// student's, and any other.
+  Iterable<InMemoryCosmos> get _all => {
+    ...kAuthored,
+    ...kLive,
+    ...harness.cosmos.containerIds,
+  }.map((c) => harness.cosmos[c]);
+
   void reset() {
-    for (final s in [..._stores, ...kLive.map((c) => harness.cosmos[c])]) {
+    for (final s in _all) {
       s
         ..reads = 0
         ..stampReads = 0
@@ -160,6 +181,22 @@ class AuthoredReads {
   /// modified".
   int get fullReads =>
       _stores.fold(0, (sum, s) => sum + s.reads - s.stampReads - s.notModified);
+
+  /// The same over every container (#387).
+  int get allRequests => _all.fold(0, (sum, s) => sum + s.reads);
+  int get allBytes => _all.fold(0, (sum, s) => sum + s.bytesRead);
+  int get allFullReads =>
+      _all.fold(0, (sum, s) => sum + s.reads - s.stampReads - s.notModified);
+
+  /// Every container read since the last [reset], for the record.
+  String get everything => [
+    for (final c in harness.cosmos.containerIds)
+      if (harness.cosmos[c].reads > 0)
+        '$c: ${harness.cosmos[c].reads} req '
+            '(${harness.cosmos[c].stampReads} stamp, '
+            '${harness.cosmos[c].notModified} not modified), '
+            '${harness.cosmos[c].bytesRead} B',
+  ].join('; ');
 
   /// The live polls since the last [reset], for the record.
   String get live => [
@@ -180,19 +217,49 @@ class AuthoredReads {
   ].join('; ');
 }
 
-/// Idle through two rounds of the live polls: nothing of the teacher's data
+/// Idle through two rounds of the 5 s polls: nothing of the teacher's data
 /// ([reads]). Then a five-minute tick: one cheap request per poll, a few
 /// bytes.
+///
+/// On a [student] screen (#387): nothing at all — no poll runs on a shorter
+/// interval than the five minutes, 11 s of real time and a minute of 5 s
+/// ticks send no request to any container, and the five-minute tick is
+/// stamps and "not modified" over every container, under 1 KB.
 Future<void> idleThenTick(
   WidgetTester tester,
   AuthoredReads reads,
-  String where,
-) async {
+  String where, {
+  bool student = false,
+}) async {
   await pumpFor(tester, const Duration(seconds: 2));
   reads.reset();
   await pumpFor(tester, kCosmosPollInterval * 2 + const Duration(seconds: 1));
   debugPrint('#381 $where, live polls in 11 s: ${reads.live}');
   expect(reads.requests, 0, reason: '$where, idle for 11 s: $reads');
+  if (student) {
+    final running = debugRunningPolls();
+    debugPrint('#387 $where, running polls: $running');
+    expect(
+      running.keys.where((i) => i < kCosmosAuthoredPollInterval),
+      isEmpty,
+      reason: '$where: a poll runs more often than every five minutes',
+    );
+    expect(
+      reads.allRequests,
+      0,
+      reason: '$where, idle for 11 s: ${reads.everything}',
+    );
+    for (var i = 0; i < 12; i++) {
+      debugTickCosmosPolls(interval: kCosmosPollInterval);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await pumpFor(tester, const Duration(seconds: 1));
+    expect(
+      reads.allRequests,
+      0,
+      reason: '$where, a minute of 5 s ticks: ${reads.everything}',
+    );
+  }
 
   debugTickCosmosPolls();
   await pumpFor(tester, const Duration(seconds: 1));
@@ -204,6 +271,19 @@ Future<void> idleThenTick(
     reason: '$where: a tick with nothing changed fetched in full: $reads',
   );
   expect(reads.bytes, lessThan(1024), reason: '$where, one tick: $reads');
+  if (student) {
+    debugPrint('#387 $where, one five-minute tick: ${reads.everything}');
+    expect(
+      reads.allFullReads,
+      0,
+      reason: '$where: a tick fetched in full: ${reads.everything}',
+    );
+    expect(
+      reads.allBytes,
+      lessThan(1024),
+      reason: '$where, one tick: ${reads.everything}',
+    );
+  }
 }
 
 void main() {
@@ -216,9 +296,11 @@ void main() {
     final firstCode = english ? kEnglishExampleCode : kLessonExampleCode;
     final editedCode = english ? kEditedEnglishCode : kEditedExampleCode;
 
-    testWidgets('[$language] an idle student reads nothing of the teacher\'s '
-        'data between five-minute ticks, a tick reads next to nothing, and '
-        'an edit elsewhere shows at the next tick', (tester) async {
+    testWidgets('[$language] an idle student screen sends nothing to Cosmos '
+        'between five-minute ticks (#381, #387), a tick reads next to '
+        'nothing, and an edit elsewhere shows at the next tick', (
+      tester,
+    ) async {
       final harness = AppHarness(
         prefs: {'app_locale': language},
         lessonResults: {
@@ -244,7 +326,7 @@ void main() {
       );
 
       Future<void> idle(String where) =>
-          idleThenTick(tester, reads, '[$language] $where');
+          idleThenTick(tester, reads, '[$language] $where', student: true);
 
       // The lesson.
       await tester.tap(find.byTooltip(pathLabel));
@@ -283,6 +365,47 @@ void main() {
       await harness.dispose(tester);
     });
   }
+
+  testWidgets('what the teacher writes on the student\'s account reaches her '
+      'app at the five-minute tick, not on the old 5 s: the school\'s key '
+      'opens the local-key gate, the class follows (#387)', (tester) async {
+    final harness = AppHarness(
+      extraDocs: {
+        'accounts': [
+          {
+            ...accountDoc(studentIdentity),
+            'mayUseGlobalKey': false,
+            'className': '6TEST',
+          },
+        ],
+      },
+    );
+    await harness.boot(tester, waitForShell: false);
+    await pumpUntilFound(tester, find.byType(LocalKeyGateScreen));
+    await pumpFor(tester, const Duration(seconds: 1));
+
+    // The teacher, on the Students page of another machine.
+    final accounts = harness.cosmos['accounts'];
+    accounts.upsert({
+      ...accounts.read(kStudentUid)!,
+      'mayUseGlobalKey': true,
+      'className': '6OTHER',
+    });
+
+    // Not on the old 5 s cadence …
+    await pumpFor(tester, kCosmosPollInterval + const Duration(seconds: 1));
+    expect(find.byType(LocalKeyGateScreen), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
+    expect(harness.container.read(accountServiceProvider)?.className, '6TEST');
+
+    // … but at the five-minute tick.
+    debugTickCosmosPolls();
+    await pumpUntilFound(tester, find.byType(AppShell));
+    expect(find.byType(LocalKeyGateScreen), findsNothing);
+    expect(harness.container.read(accountServiceProvider)?.className, '6OTHER');
+
+    await harness.dispose(tester);
+  });
 
   testWidgets('a subgoal the teacher renames on this machine is renamed in '
       'the list next to the editor at once, not at the next tick', (

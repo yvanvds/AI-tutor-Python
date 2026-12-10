@@ -1120,14 +1120,35 @@ class _OverallProgressBar extends StatelessWidget {
 /// Status dot + "needs attention" badge per CONDUCTOR_POLICY §8.2. Badge
 /// shows the count of unacknowledged strong-signal events for the student;
 /// hidden when zero.
-class _StatusCell extends ConsumerWidget {
+///
+/// The count's poll is made once per student, in the state (#387): the
+/// table rebuilds with the page's polls, and a new subscription starts with
+/// a full fetch.
+class _StatusCell extends ConsumerStatefulWidget {
   const _StatusCell({required this.status, required this.uid});
 
   final StudentStatus status;
   final String uid;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_StatusCell> createState() => _StatusCellState();
+}
+
+class _StatusCellState extends ConsumerState<_StatusCell> {
+  late Stream<int> _strong = _strongOf(widget.uid);
+
+  Stream<int> _strongOf(String uid) =>
+      ref.read(turnHistoryServiceProvider).watchStrongUnacknowledgedFor(uid);
+
+  @override
+  void didUpdateWidget(covariant _StatusCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) _strong = _strongOf(widget.uid);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = widget.status;
     final l = AppLocalizations.of(context);
     final color = switch (status) {
       StudentStatus.active => AppColors.accent2,
@@ -1150,9 +1171,7 @@ class _StatusCell extends ConsumerWidget {
         ),
         const SizedBox(width: 8),
         StreamBuilder<int>(
-          stream: ref
-              .read(turnHistoryServiceProvider)
-              .watchStrongUnacknowledgedFor(uid),
+          stream: _strong,
           builder: (context, snap) {
             final n = snap.data ?? 0;
             if (n <= 0) return const SizedBox.shrink();

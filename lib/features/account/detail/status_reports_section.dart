@@ -7,7 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Collapsible per-subgoal AI status reports for one student.
-class StatusReportsSection extends ConsumerWidget {
+///
+/// The poll is made once, in the state, and again only for another student
+/// (#387): the drawer rebuilds with the Students page behind it, and a new
+/// subscription starts with a full fetch.
+class StatusReportsSection extends ConsumerStatefulWidget {
   const StatusReportsSection({
     super.key,
     required this.uid,
@@ -18,11 +22,29 @@ class StatusReportsSection extends ConsumerWidget {
   final List<Goal> goals;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatusReportsSection> createState() =>
+      _StatusReportsSectionState();
+}
+
+class _StatusReportsSectionState extends ConsumerState<StatusReportsSection> {
+  late Stream<List<StatusReport>> _reports = _reportsOf(widget.uid);
+
+  Stream<List<StatusReport>> _reportsOf(String uid) =>
+      ref.read(reportServiceProvider).watchStatusReportsForUser(uid);
+
+  @override
+  void didUpdateWidget(covariant StatusReportsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) _reports = _reportsOf(widget.uid);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = AppLocalizations.of(context);
+    final goals = widget.goals;
     return StreamBuilder<List<StatusReport>>(
-      stream: ref.read(reportServiceProvider).watchStatusReportsForUser(uid),
+      stream: _reports,
       builder: (context, snap) {
         if (snap.hasError) {
           return _section(

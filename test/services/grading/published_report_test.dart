@@ -16,11 +16,13 @@
 //     student whose report was never released.
 
 import 'package:ai_tutor_python/core/cosmos_client.dart';
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/services/grading/grade_proposal.dart';
 import 'package:ai_tutor_python/services/grading/milestone.dart';
 import 'package:ai_tutor_python/services/grading/published_report.dart';
 import 'package:ai_tutor_python/services/grading/published_report_service.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/in_memory_cosmos.dart';
@@ -318,6 +320,48 @@ void main() {
       );
 
       expect(await f.service.watchForUser('u1').first, isEmpty);
+    });
+
+    test('only the teacher writes it, so it is polled as what the teacher '
+        'authors (#387): an idle tab asks the stamp every five minutes, '
+        'nothing on the 5 s cadence, and a release shows at the next '
+        'tick', () {
+      fakeAsync((async) {
+        final f = _Fixture();
+        final seen = <List<String>>[];
+        final sub = f.service
+            .watchForUser('u1')
+            .listen((all) => seen.add([for (final r in all) r.milestoneId]));
+        async.flushMicrotasks();
+        expect(seen, [<String>[]]);
+        f.store
+          ..reads = 0
+          ..stampReads = 0;
+
+        async.elapse(kCosmosPollInterval * 12);
+        expect(f.store.reads, 0);
+
+        // Released on the teacher's machine: only the doc reaches this one.
+        f.store.upsert(
+          PublishedReport.of(
+            proposal: _signed(),
+            milestone: _milestone(),
+            publishedAt: _released,
+            updatedAt: _released,
+          ).toMap(),
+        );
+        async.elapse(kCosmosPollInterval);
+        expect(seen, [<String>[]], reason: 'not before the tick');
+        async.elapse(kCosmosAuthoredPollInterval - kCosmosPollInterval * 13);
+        expect(seen.last, ['m1']);
+
+        // Idle again: one stamp a tick, no fetch.
+        final reads = f.store.reads;
+        async.elapse(kCosmosAuthoredPollInterval * 3);
+        expect(f.store.reads - reads, 3);
+        expect(f.store.stampReads, 4);
+        sub.cancel();
+      });
     });
   });
 

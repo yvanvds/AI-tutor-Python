@@ -36,13 +36,6 @@ class ReportService {
     return safeCosmos(() => _fetchAll(uid));
   }
 
-  Stream<List<StatusReport>> watchAll() {
-    final uid = _uid;
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchAll(uid))),
-    );
-  }
-
   Future<StatusReport?> getByGoalId(String goalID) {
     final uid = _uid;
     return safeCosmos(() => _fetchOne(uid, goalID));
@@ -56,11 +49,15 @@ class ReportService {
     return safeCosmos(() => _fetchAll(uid));
   }
 
-  Stream<List<StatusReport>> watchStatusReportsForUser(String uid) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchAll(uid))),
-    );
-  }
+  /// One student's status reports, for the teacher's drawer: the student's
+  /// app writes them, so they are polled — fetched again only when the
+  /// stamp of the student's partition moved (#387).
+  Stream<List<StatusReport>> watchStatusReportsForUser(String uid) =>
+      livePollingStream(
+        () => _fetchAll(uid),
+        changeStamp: () =>
+            CosmosChangeStamp.read(_container, partitionKey: uid),
+      );
 
   Future<void> upsert(StatusReport p) async {
     final uid = _uid;

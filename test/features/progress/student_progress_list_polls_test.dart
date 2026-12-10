@@ -90,11 +90,14 @@ void main() {
       reason: 'a rebuild fetched the progress',
     );
 
-    // Another student: their progress, the same goals poll.
+    // Another student: their progress — the change stamp of their
+    // partition and the docs (#387) — and the same goals poll.
+    final stamps = progress.stampReads;
     providers.read(_uid.notifier).state = 'u2';
     await tester.pump();
     await tester.pump();
-    expect(progress.reads, progressReads + 1);
+    expect(progress.reads, progressReads + 2);
+    expect(progress.stampReads, stamps + 1);
     expect(goals.reads, goalReads, reason: 'another uid fetched the goals');
 
     // The poll it kept still follows the goals.

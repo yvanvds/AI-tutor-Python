@@ -34,10 +34,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// subgoal until the student goes back with "Verder", which stays on the
 /// card of the goal in progress meanwhile.
 ///
-/// The polls of the goals and the progress are made once per visit, not per
-/// build (#386): the page rebuilds with every XP change of the 5 s progress
-/// poll, and a new subscription starts with a full fetch — of every goal,
-/// which since #381 is otherwise fetched only when one changed.
+/// The streams of the goals and the progress are made once per visit, not
+/// per build (#386): the page rebuilds with every XP change, and a new
+/// subscription of the goals starts with a full fetch — of every goal, which
+/// since #381 is otherwise fetched only when one changed. The progress is
+/// the student's one copy (#387, `ProgressService.watchAll`): not polled,
+/// patched by the conductor's write, the same the shell's XP reads.
 class LeerpadPage extends ConsumerStatefulWidget {
   const LeerpadPage({super.key});
 

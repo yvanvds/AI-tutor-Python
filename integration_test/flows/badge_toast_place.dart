@@ -42,6 +42,7 @@
 //   flutter test integration_test/flows/badge_toast_place.dart -d windows
 
 import 'package:ai_tutor_python/core/answer_quality.dart';
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/features/chat/widgets/chat_header.dart';
 import 'package:ai_tutor_python/features/chat/widgets/composer_continue.dart';
@@ -260,15 +261,22 @@ Future<void> _click(WidgetTester tester, TestGesture mouse, Offset at) async {
   await tester.pump();
 }
 
-/// The teacher gives [id] once, as the Students page writes it (#221): the
-/// student's app brings it with the next poll of the account doc.
+/// The teacher gives [id] once, as the Students page writes it (#221) — a
+/// new `_etag` on the account doc — and the student's app brings it with
+/// the next five-minute poll of that doc (#387), which
+/// `debugTickCosmosPolls` stands in for.
 void _teacherGives(AppHarness harness, String id) {
-  final doc = harness.cosmos['accounts'].docs[kStudentUid]!;
-  // A new map: the seeded one is typed by its literal.
-  doc['badges'] = <String, dynamic>{
-    ...(doc['badges'] as Map).cast<String, dynamic>(),
-    id: _given(),
-  };
+  final accounts = harness.cosmos['accounts'];
+  final doc = accounts.docs[kStudentUid]!;
+  accounts.upsert({
+    ...doc,
+    // A new map: the seeded one is typed by its literal.
+    'badges': <String, dynamic>{
+      ...(doc['badges'] as Map).cast<String, dynamic>(),
+      id: _given(),
+    },
+  });
+  debugTickCosmosPolls();
 }
 
 // ---- The learning path (#280) ---------------------------------------------

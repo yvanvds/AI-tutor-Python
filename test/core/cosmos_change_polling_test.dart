@@ -365,6 +365,91 @@ void main() {
     });
   });
 
+  group('the live cadence (#387)', () {
+    test('CosmosChangeStamp.readAcross adds up one _ts per doc over every '
+        'partition, and moves with an edit, an add and a delete', () async {
+      final store = InMemoryCosmos([
+        {'id': 'u1_s1', 'uid': 'u1'},
+        {'id': 'u2_s1', 'uid': 'u2'},
+      ]);
+      final before = await CosmosChangeStamp.readAcross(store.container);
+      expect(before.count, 2);
+      final ts = [for (final k in store.docs.keys) store.read(k)!['_ts']];
+      expect(before.newest, ts.reduce((a, b) => a > b ? a : b));
+      expect(before.sum, ts.reduce((a, b) => a + b));
+      expect(store.stampReads, 1);
+
+      store.upsert({'id': 'u1_s1', 'uid': 'u1', 'x': 1});
+      final edited = await CosmosChangeStamp.readAcross(store.container);
+      expect(edited, isNot(before));
+      store.upsert({'id': 'u3_s1', 'uid': 'u3'});
+      final added = await CosmosChangeStamp.readAcross(store.container);
+      expect(added.count, 3);
+      store.delete('u3_s1');
+      expect(await CosmosChangeStamp.readAcross(store.container), edited);
+    });
+
+    test('a write the clock calls recent: one more fetch at the next tick, '
+        'then none while nothing moves — not one at every tick for five '
+        'minutes', () {
+      fakeAsync((async) {
+        final clock = async.getClock(DateTime.utc(2026, 12, 10, 10));
+        // Cosmos' `_ts`: the second of the write, by the server's clock —
+        // here the same as this machine's.
+        int second() => clock.now().millisecondsSinceEpoch ~/ 1000;
+        var writes = 1;
+        var writtenAt = second();
+        var fetches = 0;
+        final sub = pollingStream<int>(
+          () async => ++fetches,
+          changeStamp: () async => CosmosChangeStamp(
+            count: 1,
+            newest: writtenAt,
+            sum: writtenAt + writes,
+          ),
+          clock: clock.now,
+        ).listen((_) {});
+        async.flushMicrotasks();
+        expect(fetches, 1);
+
+        // The stamp holds: one tick to confirm, then nothing.
+        async.elapse(kCosmosPollInterval);
+        expect(fetches, 2, reason: 'the write may share its second');
+        async.elapse(kCosmosPollInterval * 12);
+        expect(fetches, 2, reason: 'a minute idle on the 5 s cadence');
+
+        writes++;
+        writtenAt = second();
+        async.elapse(kCosmosPollInterval);
+        expect(fetches, 3);
+        async.elapse(kCosmosPollInterval);
+        expect(fetches, 4, reason: 'confirmed once');
+        async.elapse(kCosmosPollInterval * 12);
+        expect(fetches, 4);
+        sub.cancel();
+      });
+    });
+
+    test('debugRunningPolls counts the running polls per interval, until '
+        'they are cancelled', () {
+      fakeAsync((async) {
+        final before = debugRunningPolls();
+        int on(Duration interval) =>
+            (debugRunningPolls()[interval] ?? 0) - (before[interval] ?? 0);
+        final live = pollingStream<int>(() async => 1).listen((_) {});
+        final authored = _stampedPoll(InMemoryCosmos()).stream.listen((_) {});
+        async.flushMicrotasks();
+        expect(on(kCosmosPollInterval), 1);
+        expect(on(_interval), 1);
+        live.cancel();
+        authored.cancel();
+        async.flushMicrotasks();
+        expect(on(kCosmosPollInterval), 0);
+        expect(on(_interval), 0);
+      });
+    });
+  });
+
   test('debugTickCosmosPolls ticks the polls of its interval, with their '
       'stamp', () {
     fakeAsync((async) {

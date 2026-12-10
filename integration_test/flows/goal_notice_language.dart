@@ -237,8 +237,9 @@ void main() {
       findsNothing,
     );
 
-    // The XP of the finished subgoal reaches the level on the next progress
-    // poll: level 2, and the card names the concept in English.
+    // The XP of the finished subgoal reaches the level from the conductor's
+    // own write (#387: not polled): level 2, and the card names the concept
+    // in English.
     Finder inLevelUp(Finder finder) =>
         find.descendant(of: find.byType(LevelUpOverlay), matching: finder);
     await pumpUntil(

@@ -12,7 +12,8 @@
 //     again, and the trophy case shows "Received 2×" under "From your
 //     teacher";
 //   - with the app open, a badge the teacher gives arrives with the next
-//     poll of the account doc (5 s);
+//     poll of the account doc — every five minutes since #387, with
+//     `If-None-Match`; `debugTickCosmosPolls` stands in for the wait;
 //   - a badge the teacher gives between the student's app reading the doc
 //     and writing a graded answer back is not overwritten (#223): the write
 //     goes with `If-Match` on the doc's `_etag`, meets the teacher's, reads
@@ -28,6 +29,7 @@
 
 import 'dart:convert';
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/account/accounts_page.dart';
 import 'package:ai_tutor_python/features/account/detail/student_detail_drawer.dart';
 import 'package:ai_tutor_python/features/badges/prijzenkast_page.dart';
@@ -254,16 +256,22 @@ void main() {
     );
 
     // A poll later: nothing announced again.
+    debugTickCosmosPolls();
     final settle = DateTime.now().add(const Duration(seconds: 6));
     while (DateTime.now().isBefore(settle)) {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(_toast(), findsNothing);
 
-    // The teacher gives another one while the app is open: the next poll
-    // brings it.
-    final doc = harness.cosmos['accounts'].docs[kStudentUid]!;
-    (doc['badges'] as Map)['teacher:goodQuestion'] = _given(1);
+    // The teacher gives another one while the app is open (a write: a new
+    // `_etag`): the next poll brings it.
+    final accounts = harness.cosmos['accounts'];
+    final doc = accounts.docs[kStudentUid]!;
+    accounts.upsert({
+      ...doc,
+      'badges': {...(doc['badges'] as Map), 'teacher:goodQuestion': _given(1)},
+    });
+    debugTickCosmosPolls();
     await pumpUntilFound(
       tester,
       _inToast(find.text('Good question!')),
@@ -363,7 +371,8 @@ void main() {
       'earnedAt': '2026-09-01T10:00:00.000Z',
     });
 
-    // So the student's app announces it on a poll, and marks it seen.
+    // So the student's app announces it — its own write brought the doc
+    // back with the badge on it — and marks it seen.
     await pumpUntilFound(
       tester,
       _inToast(find.text('Helping hand')),

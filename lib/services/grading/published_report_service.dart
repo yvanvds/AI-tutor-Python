@@ -46,39 +46,47 @@ class PublishedReportService {
         return doc == null ? null : PublishedReport.fromCosmos(doc);
       });
 
+  /// What [refreshCosmosPolls] is told after a release on this machine
+  /// (#387).
+  static const String _topic = 'reports';
+
   /// Every published report of one student, newest report date first — the
   /// student's own read (#151).
   ///
   /// Single-partition: this is the query the container was partitioned by
   /// `/uid` for, so a student's tab reads their own partition and nothing
-  /// else. Polled like every other student-facing stream, so a report
-  /// released while the tab is open appears on the next tick instead of on
-  /// the next launch.
+  /// else. Only the teacher writes it — a release is a few times a year — so
+  /// it is polled as what the teacher authors (#387): every
+  /// `kCosmosAuthoredPollInterval`, fetched only when the change stamp of
+  /// the student's partition moved. A report released while the tab is open
+  /// appears within those five minutes, instead of on the next launch.
   ///
   /// Only published docs exist here at all (an unreleased milestone has none
   /// — see [publish]), so "what this student may read" needs no filter.
-  Stream<List<PublishedReport>> watchForUser(String uid) => safeCosmosStream(
-    pollingStream(
-      () => safeCosmos(() async {
-        final docs = await _container.query(
-          'SELECT * FROM c WHERE c.uid = @uid',
-          parameters: {'@uid': uid},
-          partitionKey: uid,
-        );
-        return docs.map(PublishedReport.fromCosmos).toList()..sort((a, b) {
-          // Newest report moment first; the rest of the ordering only has
-          // to be stable, so two milestones due the same day don't swap
-          // places on every poll.
-          final byDue = b.dueAt.compareTo(a.dueAt);
-          if (byDue != 0) return byDue;
-          final byPublished = b.publishedAt.compareTo(a.publishedAt);
-          return byPublished != 0
-              ? byPublished
-              : a.milestoneId.compareTo(b.milestoneId);
-        });
-      }),
-    ),
-  );
+  Stream<List<PublishedReport>> watchForUser(String uid) =>
+      authoredPollingStream(
+        () async {
+          final docs = await _container.query(
+            'SELECT * FROM c WHERE c.uid = @uid',
+            parameters: {'@uid': uid},
+            partitionKey: uid,
+          );
+          return docs.map(PublishedReport.fromCosmos).toList()..sort((a, b) {
+            // Newest report moment first; the rest of the ordering only has
+            // to be stable, so two milestones due the same day don't swap
+            // places on every poll.
+            final byDue = b.dueAt.compareTo(a.dueAt);
+            if (byDue != 0) return byDue;
+            final byPublished = b.publishedAt.compareTo(a.publishedAt);
+            return byPublished != 0
+                ? byPublished
+                : a.milestoneId.compareTo(b.milestoneId);
+          });
+        },
+        changeStamp: () =>
+            CosmosChangeStamp.read(_container, partitionKey: uid),
+        topic: _topic,
+      );
 
   /// Every published report of one milestone, across students.
   ///
@@ -165,6 +173,7 @@ class PublishedReportService {
     await safeCosmos(
       () => _container.upsert(fresh.toMap(), partitionKey: fresh.uid),
     );
+    refreshCosmosPolls(_topic);
     return fresh;
   }
 }

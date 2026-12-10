@@ -38,6 +38,27 @@ class SignalEventsSection extends ConsumerStatefulWidget {
 class _SignalEventsSectionState extends ConsumerState<SignalEventsSection> {
   bool _ackBusy = false;
 
+  // The polls are made once, and again only for another student (#387): the
+  // drawer rebuilds with the Students page behind it, and a new
+  // subscription starts with a full fetch.
+  late Stream<int> _strong = _strongOf(widget.uid);
+  late Stream<List<PersistedTurnRecord>> _events = _eventsOf(widget.uid);
+
+  Stream<int> _strongOf(String uid) =>
+      ref.read(turnHistoryServiceProvider).watchStrongUnacknowledgedFor(uid);
+
+  Stream<List<PersistedTurnRecord>> _eventsOf(String uid) =>
+      ref.read(turnHistoryServiceProvider).watchEventsFor(uid);
+
+  @override
+  void didUpdateWidget(covariant SignalEventsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) {
+      _strong = _strongOf(widget.uid);
+      _events = _eventsOf(widget.uid);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -56,9 +77,7 @@ class _SignalEventsSectionState extends ConsumerState<SignalEventsSection> {
                 ),
               ),
               StreamBuilder<int>(
-                stream: ref
-                    .read(turnHistoryServiceProvider)
-                    .watchStrongUnacknowledgedFor(widget.uid),
+                stream: _strong,
                 builder: (context, snap) {
                   final n = snap.data ?? 0;
                   return TextButton(
@@ -77,9 +96,7 @@ class _SignalEventsSectionState extends ConsumerState<SignalEventsSection> {
           ),
           const SizedBox(height: 6),
           StreamBuilder<List<PersistedTurnRecord>>(
-            stream: ref
-                .read(turnHistoryServiceProvider)
-                .watchEventsFor(widget.uid),
+            stream: _events,
             builder: (context, snap) {
               final records = snap.data ?? const <PersistedTurnRecord>[];
               if (snap.connectionState == ConnectionState.waiting &&

@@ -19,6 +19,7 @@
 // The same page in the real Windows app, reached through the real sidebar,
 // is `integration_test/flows/my_reports_tab.dart`.
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/features/my_reports/my_reports_page.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
@@ -238,16 +239,24 @@ void main() {
   });
 
   testWidgets('a report released while the tab is open appears on the next '
-      'poll, without listening to the stream twice', (tester) async {
+      'five-minute poll, without listening to the stream twice', (
+    tester,
+  ) async {
     await mount(tester);
     expect(find.byKey(const Key('my-reports-empty')), findsOneWidget);
 
-    // The teacher presses Release in the next room.
+    // The teacher presses Release in the next room: only the teacher writes
+    // a report, so it is polled with the teacher's data (#387) — not on
+    // the 5 s of before …
     reports.upsert(_reportDoc());
     for (var i = 0; i < 70; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    expect(find.byKey(const Key('my-reports-card-m1')), findsNothing);
 
+    // … but at the five-minute tick.
+    await tester.pump(kCosmosAuthoredPollInterval);
+    await tester.pump();
     expect(find.byKey(const Key('my-reports-empty')), findsNothing);
     expect(find.byKey(const Key('my-reports-card-m1')), findsOneWidget);
     expect(tester.takeException(), isNull);

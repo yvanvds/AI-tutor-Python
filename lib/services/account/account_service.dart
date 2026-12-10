@@ -12,12 +12,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'account.dart';
 
+/// The signed-in user's account doc, and the writes to accounts.
+///
+/// Who writes the doc decides how this app follows it (#387). The student's
+/// own app writes most of it — the calibration and the oefening counter
+/// after each graded answer, the badges, the streak, the target goal — and
+/// sets [state] from each of those writes at once, without a read. What the
+/// teacher writes on it — the API key permission (`mayUseGlobalKey`), the
+/// class, a badge — is rare, and is read every
+/// [kCosmosAuthoredPollInterval] with `If-None-Match`: a tick that finds the
+/// doc as it was brings back no body.
 class AccountService extends Notifier<Account?> {
   AccountService({CosmosContainer? container}) : _containerOverride = container;
 
   final CosmosContainer? _containerOverride;
 
-  StreamSubscription<Account?>? _accountSub;
+  StreamSubscription<({Account? account, int ownWrites})>? _accountSub;
+
+  /// The profile create of a first sign-in that failed is tried again after
+  /// this long (#7), until it works: not a poll of the doc.
+  static const Duration ensureProfileRetry = kCosmosPollInterval;
+  Timer? _ensureProfileTimer;
+
+  bool _disposed = false;
+
+  /// This app's writes to the signed-in user's doc that landed, counted so
+  /// a poll that read the doc before one of them does not put the older doc
+  /// back over it (#387).
+  int _ownWrites = 0;
+
+  /// The `_etag` the last of those writes left on the doc, when Cosmos said:
+  /// the poll asks with it, so a doc nobody else wrote since is a "not
+  /// modified" and not the whole doc again (#387).
+  String? _ownEtag;
+
+  /// Whose doc [state] is: set with every sign-in and sign-out, so a write
+  /// can tell its own doc without asking [ref] — which an instance made
+  /// outside a provider, as the tests make the teacher's app, does not
+  /// have.
+  String? _signedInUid;
 
   CosmosContainer get _container =>
       _containerOverride ?? CosmosPaths.accounts();
@@ -29,7 +62,11 @@ class AccountService extends Notifier<Account?> {
       (_, identity) => _onAuthChanged(identity),
       fireImmediately: true,
     );
-    ref.onDispose(() => _accountSub?.cancel());
+    ref.onDispose(() {
+      _disposed = true;
+      _accountSub?.cancel();
+      _ensureProfileTimer?.cancel();
+    });
     return null;
   }
 
@@ -38,8 +75,11 @@ class AccountService extends Notifier<Account?> {
   // --- AUTH-DRIVEN LIFECYCLE ----------------------------------------------
 
   void _onAuthChanged(AccountIdentity? identity) {
+    _signedInUid = identity?.oid;
     _accountSub?.cancel();
     _accountSub = null;
+    _ensureProfileTimer?.cancel();
+    _ensureProfileTimer = null;
 
     if (identity == null) {
       state = null;
@@ -48,12 +88,16 @@ class AccountService extends Notifier<Account?> {
 
     unawaited(_ensureProfileGuarded(identity));
 
-    _accountSub = watchAccount(identity.oid).listen((account) {
+    _accountSub = _watchAccount(identity.oid).listen((read) {
+      // Read before one of this app's own writes landed: [state] has the
+      // newer doc already.
+      if (read.ownWrites != _ownWrites) return;
+      final account = read.account;
       state = account;
       // First sign-in with Cosmos unreachable (#7): the profile create
       // failed, so the account doc never appears and `main.dart` would sit
-      // on its spinner forever. Retry the create on every poll that still
-      // comes back empty.
+      // on its spinner forever. Retry the create when the first read comes
+      // back empty; a retry that fails again schedules the next.
       if (account == null && _ensureProfileFailed) {
         unawaited(_ensureProfileGuarded(identity));
       }
@@ -72,6 +116,14 @@ class AccountService extends Notifier<Account?> {
     } catch (e) {
       debugPrint('AccountService: ensureProfile failed, will retry: $e');
       _ensureProfileFailed = true;
+      // The doc's own poll is five minutes apart and says nothing while the
+      // doc is still missing (#387): the retry keeps its own time.
+      _ensureProfileTimer?.cancel();
+      _ensureProfileTimer = Timer(ensureProfileRetry, () {
+        _ensureProfileTimer = null;
+        if (_disposed || currentUid != identity.oid) return;
+        unawaited(_ensureProfileGuarded(identity));
+      });
     } finally {
       _ensureProfileInFlight = false;
     }
@@ -102,9 +154,48 @@ class AccountService extends Notifier<Account?> {
     return getAccount(uid);
   }
 
-  Stream<Account?> watchAccount(String uid) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchAccount(uid))),
+  /// The account doc of [uid]: read now, then every
+  /// [kCosmosAuthoredPollInterval] with `If-None-Match` (#387) — what the
+  /// teacher writes on it is rare, and what this app writes it knows
+  /// already.
+  Stream<Account?> watchAccount(String uid) =>
+      _watchAccount(uid).map((read) => read.account);
+
+  /// [watchAccount], each doc with the count of this app's own writes when
+  /// it was read. Once the poll has a doc, and one of those writes landed
+  /// since, it asks with the `_etag` that write left: the doc as this app
+  /// wrote it — the doc as it read it for the write, with its changes — is
+  /// newer than the one the poll read, so "not modified" means nobody else
+  /// wrote it since.
+  Stream<({Account? account, int ownWrites})> _watchAccount(String uid) {
+    var atRead = _ownWrites;
+    // This app's own writes the poll's ETag already covers.
+    var covered = _ownWrites;
+    return authoredPollingRead<({Account? account, int ownWrites})>(
+      (etag) {
+        atRead = _ownWrites;
+        final own = _ownEtag;
+        final ask =
+            etag != null &&
+                uid == _signedInUid &&
+                covered != atRead &&
+                own != null
+            ? own
+            : etag;
+        return _container.readIfNoneMatch(
+          uid,
+          partitionKey: uid,
+          ifNoneMatch: ask,
+        );
+      },
+      (doc) {
+        covered = atRead;
+        return (
+          account: doc == null ? null : Account.fromMap(doc),
+          ownWrites: atRead,
+        );
+      },
+      topic: 'account/$uid',
     );
   }
 
@@ -114,11 +205,10 @@ class AccountService extends Notifier<Account?> {
     return watchAccount(uid);
   }
 
-  Stream<bool> watchMayUseGlobalKey(String uid) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchMayUseGlobalKey(uid))),
-    );
-  }
+  /// Whether [uid] may use the school's key: what the teacher sets, so on
+  /// the cadence of [watchAccount] (#387).
+  Stream<bool> watchMayUseGlobalKey(String uid) =>
+      watchAccount(uid).map((account) => account?.mayUseGlobalKey ?? false);
 
   Stream<bool> watchMyMayUseGlobalKey() {
     final uid = currentUid;
@@ -126,9 +216,12 @@ class AccountService extends Notifier<Account?> {
     return watchMayUseGlobalKey(uid);
   }
 
-  Stream<List<Account>> streamAllAccounts() {
-    return safeCosmosStream(pollingStream(() => safeCosmos(_fetchAllAccounts)));
-  }
+  /// Every account, for the teacher's pages: fetched again only when the
+  /// stamp across every partition moved (#387).
+  Stream<List<Account>> streamAllAccounts() => livePollingStream(
+    _fetchAllAccounts,
+    changeStamp: () => CosmosChangeStamp.readAcross(_container),
+  );
 
   Future<List<Account>> getAllAccounts() => safeCosmos(_fetchAllAccounts);
 
@@ -160,7 +253,10 @@ class AccountService extends Notifier<Account?> {
       'createdAt': existing?['createdAt'] ?? nowIso,
       'updatedAt': nowIso,
     };
-    await safeCosmos(() => _container.upsert(doc, partitionKey: uid));
+    final stored = await safeCosmos(
+      () => _container.upsert(doc, partitionKey: uid),
+    );
+    _wroteOwn(uid, doc, etag: stored['_etag']);
   }
 
   Future<void> setTargetGoal({required String targetGoal}) async {
@@ -245,7 +341,8 @@ class AccountService extends Notifier<Account?> {
   /// The teacher gives student [uid] the badge [badgeId] once more (#221):
   /// its `count` goes up by one on the student's account doc, with `earnedAt`
   /// now and `awardedBy: teacher`; every other badge and field stays
-  /// (`addTeacherAward`). The student's app announces it on its next poll.
+  /// (`addTeacherAward`). The student's app announces it at the next tick
+  /// of its account poll, within [kCosmosAuthoredPollInterval] (#387).
   /// Returns the new count; `null` when the student has no account doc.
   /// Throws when Cosmos does not answer.
   Future<int?> awardTeacherBadge({
@@ -357,7 +454,10 @@ class AccountService extends Notifier<Account?> {
         // The client replays a replace whose answer got lost; when the first
         // one did land, the replay meets this write's own etag. The doc is
         // then what this write sent: done, not to be applied twice.
-        if (sent != null && _sameFields(doc, sent)) return;
+        if (sent != null && _sameFields(doc, sent)) {
+          _wroteOwn(uid, doc, etag: doc['_etag']);
+          return;
+        }
         final set = changes(doc);
         if (set.isEmpty) return;
         final etag = doc['_etag'];
@@ -365,7 +465,7 @@ class AccountService extends Notifier<Account?> {
         doc['updatedAt'] = DateTime.now().toUtc().toIso8601String();
         sent = doc;
         try {
-          await safeCosmos(
+          final stored = await safeCosmos(
             () => _container.replace(
               uid,
               doc,
@@ -373,6 +473,7 @@ class AccountService extends Notifier<Account?> {
               ifMatch: etag is String ? etag : null,
             ),
           );
+          _wroteOwn(uid, doc, etag: stored['_etag']);
           return;
         } on CosmosException catch (e) {
           if (!e.isPreconditionFailed || attempt >= maxPatchAttempts) {
@@ -389,25 +490,24 @@ class AccountService extends Notifier<Account?> {
     return run;
   }
 
+  /// After a write of [doc] to [uid]'s account: when that is the signed-in
+  /// user, [state] is that doc at once (#387) — the XP after an oefening,
+  /// a badge, the streak — not five minutes later. [doc] is the whole doc
+  /// as written: the doc as read for the write, with the changes on it;
+  /// [etag] the `_etag` Cosmos gave it, if it said.
+  void _wroteOwn(String uid, Map<String, Object?> doc, {Object? etag}) {
+    if (_disposed || uid != _signedInUid) return;
+    _ownWrites++;
+    _ownEtag = etag is String ? etag : null;
+    state = Account.fromMap(Map<String, dynamic>.of(doc));
+  }
+
   /// Whether [a] and [b] hold the same fields, Cosmos' own (`_etag`, `_ts`…)
   /// aside.
   static bool _sameFields(Map<String, dynamic> a, Map<String, dynamic> b) {
     Map<String, dynamic> own(Map<String, dynamic> d) =>
         Map.of(d)..removeWhere((k, _) => k.startsWith('_'));
     return const DeepCollectionEquality().equals(own(a), own(b));
-  }
-
-  Future<Account?> _fetchAccount(String uid) async {
-    final doc = await _container.read(uid, partitionKey: uid);
-    if (doc == null) return null;
-    return Account.fromMap(doc);
-  }
-
-  Future<bool> _fetchMayUseGlobalKey(String uid) async {
-    final doc = await _container.read(uid, partitionKey: uid);
-    if (doc == null) return false;
-    final v = doc['mayUseGlobalKey'];
-    return v is bool ? v : false;
   }
 
   Future<List<Account>> _fetchAllAccounts() async {

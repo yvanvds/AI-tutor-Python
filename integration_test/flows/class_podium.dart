@@ -276,8 +276,8 @@ void main() {
     );
     final tile = find.byKey(const ValueKey('badge-tile-podium:s2'));
     // There at once, the moment the notice is gone (#236) — not only once
-    // the next poll of the account doc (5 s) brings the medal written a
-    // moment ago.
+    // the next poll of the account doc (every five minutes since #387)
+    // brings the medal written a moment ago.
     expect(
       find.descendant(of: tile, matching: find.text('Silver: Variables')),
       findsOneWidget,

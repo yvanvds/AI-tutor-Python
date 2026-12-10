@@ -98,7 +98,7 @@ class InMemoryCosmos {
   int reads = 0;
 
   /// How many of [reads] were a poll's change stamp
-  /// (`CosmosChangeStamp.sql`, #381).
+  /// (`CosmosChangeStamp.sql`, #381; `CosmosChangeStamp.acrossSql`, #387).
   int stampReads = 0;
 
   /// How many of [reads] were a read with `If-None-Match` answered "not
@@ -313,7 +313,9 @@ class _InMemoryContainer implements CosmosContainer, CosmosConditionalReader {
     bool crossPartition = false,
   }) async {
     _store.reads++;
-    if (sql == CosmosChangeStamp.sql) _store.stampReads++;
+    if (sql == CosmosChangeStamp.sql || sql == CosmosChangeStamp.acrossSql) {
+      _store.stampReads++;
+    }
     return _store._handOut(
       _store.query(
         sql,
@@ -396,6 +398,9 @@ class InMemoryCosmosClient implements CosmosClient {
   static const Map<String, String> _partitionedBy = {
     'translations': 'language',
   };
+
+  /// Every container the app or a seed has touched so far.
+  Iterable<String> get containerIds => List.unmodifiable(_containers.keys);
 
   /// The store behind [containerId], e.g. `cosmos['goals'].docs`.
   InMemoryCosmos operator [](String containerId) =>

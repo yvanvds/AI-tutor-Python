@@ -15,9 +15,12 @@
 //     reasoning above the fold, the breakdown folded away below them. That
 //     ordering is the issue, and a widget test cannot see the page's real
 //     layout;
-//   - the page holds still through a Cosmos poll (5 s) with the breakdown
-//     open, and survives leaving the tab and coming back — `pollingStream`
-//     is single-subscription, so a second listen would throw;
+//   - the page holds still through a Cosmos poll with the breakdown open,
+//     and survives leaving the tab and coming back — `pollingStream` is
+//     single-subscription, so a second listen would throw;
+//   - only the teacher writes a report, so the student's app asks for them
+//     every five minutes, not every 5 s (#387): a release shows at that
+//     tick (`debugTickCosmosPolls` stands in for the five minutes);
 //   - who gets the entry: a teacher does not. They are never graded, so the
 //     page would be empty for them next to the class-wide "Reports" they
 //     actually want — which a real run is the only thing that shows. (The
@@ -204,9 +207,12 @@ void main() {
     // the student page never claims them.
     expect(find.textContaining('Demonstrated at hard'), findsNothing);
 
-    // Hold still through a Cosmos poll with the breakdown open (#128): the
-    // 5 s tick re-emits the same reports and must not fold the page back up
-    // or listen to the stream a second time.
+    // Hold still through a Cosmos poll with the breakdown open (#128): a
+    // tick that fetches the same reports again must not fold the page back
+    // up or listen to the stream a second time. A refresh fetches past the
+    // stamp, as a release on this machine would.
+    refreshCosmosPolls('reports');
+    debugTickCosmosPolls();
     final deadline = DateTime.now().add(
       kCosmosPollInterval + const Duration(seconds: 1),
     );
@@ -240,7 +246,7 @@ void main() {
   });
 
   testWidgets('nothing released yet is an empty state, and a release while '
-      'the tab is open arrives on the poll', (tester) async {
+      'the tab is open arrives on the five-minute poll', (tester) async {
     final harness = AppHarness();
     await harness.boot(tester);
 
@@ -260,6 +266,16 @@ void main() {
         justification: kFirstPeriod,
       ),
     );
+    // Not on the old 5 s cadence …
+    final quiet = DateTime.now().add(
+      kCosmosPollInterval + const Duration(seconds: 1),
+    );
+    while (DateTime.now().isBefore(quiet)) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('my-reports-card-m1')), findsNothing);
+    // … but at the five-minute tick.
+    debugTickCosmosPolls();
     await pumpUntilFound(tester, find.byKey(const Key('my-reports-card-m1')));
     expect(find.byKey(const Key('my-reports-empty')), findsNothing);
     expect(find.text(kFirstPeriod), findsOneWidget);

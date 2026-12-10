@@ -100,9 +100,11 @@ final sectionProvider = StateProvider<Section>((_) => Section.session);
 /// ambient rim. autoDispose so a stream isn't held open after the active
 /// child goal changes.
 ///
-/// Polled only while someone is signed in (#345): [ambientProgressProvider]
-/// lives as long as the app and keeps this one alive after the sign-out,
-/// when the screens that read it are gone.
+/// From the student's one copy of their progress (#387,
+/// `ProgressService.watchAll`): no read of its own, no timer; the
+/// conductor's write moves it. Only while someone is signed in (#345):
+/// [ambientProgressProvider] lives as long as the app and keeps this one
+/// alive after the sign-out, when the screens that read it are gone.
 final _progressByGoalIdStreamProvider = StreamProvider.autoDispose
     .family<Progress?, String>((ref, goalId) {
       if (!ref.watch(signedInProvider)) return Stream.value(null);
@@ -189,7 +191,8 @@ XpState _xpBreakdown({required int oefeningCount, required int masteryXp}) {
 }
 
 /// The mastery part of the XP: `progress × kXpPerSubgoal` summed over the
-/// non-optional subgoals, re-emitted on every progress poll.
+/// non-optional subgoals, again after every write of the student's progress
+/// (#387, `ProgressService.watchAll`: read once, no poll).
 ///
 /// A stream put together, not an `async*` body with `await for` (#345): a
 /// generator that waits in `await for` hears that it was cancelled only at
@@ -197,10 +200,10 @@ XpState _xpBreakdown({required int oefeningCount, required int masteryXp}) {
 /// sign-out — never brings one. The poll went on after every sign-out. Here
 /// the sign-out cancels the poll with the rest.
 final masteryXpProvider = StreamProvider<int>((ref) {
-  // Only react to sign-in/sign-out, not to every poll-driven re-emission of
-  // the account doc — Account has no `==` override, so each 5 s
-  // accountServiceProvider tick is a "new" object and would otherwise
-  // tear this provider down and flash the XP pill back to 0.
+  // Only react to sign-in/sign-out, not to every new account doc — Account
+  // has no `==` override, so each write or poll of the doc is a "new" object
+  // and would otherwise tear this provider down and flash the XP pill back
+  // to 0.
   final signedIn = ref.watch(accountServiceProvider.select((a) => a != null));
   if (!signedIn) return Stream.value(0);
   final goals = ref.watch(goalsServiceProvider);
@@ -223,7 +226,8 @@ final masteryXpProvider = StreamProvider<int>((ref) {
 });
 
 /// The signed-in student's `oefeningCount` (#217); 0 when signed out. An
-/// int, so the account doc's 5 s poll only passes on a real change.
+/// int, so a new account doc only passes on a real change. It moves with
+/// the conductor's write of the graded answer, at once (#387).
 final oefeningCountProvider = Provider<int>(
   (ref) =>
       ref.watch(accountServiceProvider.select((a) => a?.oefeningCount ?? 0)),
@@ -231,8 +235,8 @@ final oefeningCountProvider = Provider<int>(
 
 /// XP and level: [oefeningCountProvider] × [kXpPerOefening] plus
 /// [masteryXpProvider]. Loading until the mastery part has its first value;
-/// after that a new count or a progress poll recomputes it in place, so the
-/// pill never drops back to its default in between.
+/// after that a new count or a progress write recomputes it in place, so
+/// the pill never drops back to its default in between.
 final xpStateProvider = Provider<AsyncValue<XpState>>((ref) {
   final oefeningCount = ref.watch(oefeningCountProvider);
   return ref

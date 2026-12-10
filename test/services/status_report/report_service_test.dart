@@ -97,30 +97,6 @@ void main() {
     );
   });
 
-  group('watchAll', () {
-    setUp(() => currentUser.value = _identity());
-
-    test('exposes a stream backed by the same fetch as getAll', () async {
-      when(
-        () => container.query(
-          any<String>(),
-          parameters: any<Map<String, Object?>>(named: 'parameters'),
-          partitionKey: any<Object?>(named: 'partitionKey'),
-        ),
-      ).thenAnswer((_) async => <Map<String, dynamic>>[]);
-
-      final first = await build().watchAll().first;
-      expect(first, isEmpty);
-      verify(
-        () => container.query(
-          any<String>(),
-          parameters: {'@uid': _uid},
-          partitionKey: _uid,
-        ),
-      ).called(greaterThanOrEqualTo(1));
-    });
-  });
-
   group('getByGoalId', () {
     setUp(() => currentUser.value = _identity());
 
