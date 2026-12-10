@@ -85,7 +85,7 @@ Je kan met de random-module toeval in een programma brengen en daarmee experimen
 - **Toevalsgetallen maken** (`toevalsgetallen`)
   - LOs: `recall_random_ranges`, `predict_possible_outputs`, `write_random_value`, `write_event_with_chance`, `predict_two_calls_differ`, `write_random_function`
 - **Een kans schatten door te herhalen** (`kans-schatten`)
-  - LOs: `write_estimate_chance`, `predict_estimate_value`, `reason_more_repetitions`, `write_frequency_list`, `reason_model_the_mechanism`, `fix_estimate_bug`
+  - LOs: `write_estimate_chance`, `predict_estimate_value`, `write_frequency_list`
 - **Een oppervlakte schatten met toevallige punten** (`oppervlakte-schatten`)
   - LOs: `write_random_point`, `predict_point_is_hit`, `write_region_condition`, `write_area_estimate`, `reason_share_is_area`
 - **Toevalswandelingen** (`toevalswandeling`)

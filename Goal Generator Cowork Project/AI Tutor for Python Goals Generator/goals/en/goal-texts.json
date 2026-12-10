@@ -1127,28 +1127,13 @@
         },
         {
           "id": "predict_estimate_value",
-          "nl": "Je kan van een script dat de kans op een eenvoudige gebeurtenis schat voorspellen rond welke waarde de uitvoer ligt en dat die bij elke run een beetje verschilt.",
-          "en": "You can predict roughly which value a script that estimates the probability of a simple event outputs, and that the output differs a little on every run."
-        },
-        {
-          "id": "reason_more_repetitions",
-          "nl": "Je kan uitleggen waarom een schatting met veel herhalingen betrouwbaarder is dan een met weinig herhalingen.",
-          "en": "You can explain why an estimate with many repetitions is more reliable than one with few repetitions."
+          "nl": "Je kan van een schattingsscript voorspellen rond welke waarde de uitvoer ligt, en uitleggen waarom die met meer herhalingen dichter bij de echte kans blijft.",
+          "en": "You can predict around which value the output of an estimation script lies, and explain why it stays closer to the real probability with more repetitions."
         },
         {
           "id": "write_frequency_list",
           "nl": "Je kan met een lijst van tellers bijhouden hoe vaak elke uitkomst van een experiment voorkomt.",
           "en": "You can use a list of counters to keep track of how often each outcome of an experiment occurs."
-        },
-        {
-          "id": "reason_model_the_mechanism",
-          "nl": "Je kan uitleggen waarom je de som van twee dobbelstenen naspeelt met twee worpen en niet met één toevalsgetal van 2 tot 12.",
-          "en": "You can explain why you act out the sum of two dice with two rolls and not with one random number from 2 to 12."
-        },
-        {
-          "id": "fix_estimate_bug",
-          "nl": "Je kan een fout in een schattingsscript opsporen en verbeteren, zoals een teller die binnen de lus opnieuw op nul gezet wordt of een deling door het verkeerde aantal.",
-          "en": "You can find and fix an error in an estimation script, such as a counter that is set back to zero inside the loop or a division by the wrong number."
         }
       ]
     },
