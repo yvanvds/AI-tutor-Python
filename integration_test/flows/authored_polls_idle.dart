@@ -21,6 +21,14 @@
 // The teacher, on this machine, renames a subgoal in the goal editor: the
 // list next to it has the new name at once, not at the next tick.
 //
+// The teacher's pages keep their polls too (#386): with a student's drawer
+// open on the Students page, idle, nothing of the teacher's data is read
+// between ticks — the goal list in the drawer used to fetch every goal
+// again on each round of the drawer's 5 s progress poll. In the goal
+// editor, a click on the subgoal that is already open reads nothing of the
+// goals; it used to start the polls of the subgoal list and of the editor
+// again, each with a full first read.
+//
 // The numbers are the payloads of the in-memory Cosmos, not HTTP bytes:
 // headers come on top (~1 KB per request on the wire). The live polls of
 // the student are not part of #381 and keep their 5 s.
@@ -31,10 +39,14 @@
 //   flutter test integration_test/flows/authored_polls_idle.dart -d windows
 
 import 'package:ai_tutor_python/core/cosmos_safety.dart';
+import 'package:ai_tutor_python/features/account/accounts_page.dart';
+import 'package:ai_tutor_python/features/account/detail/student_detail_drawer.dart';
 import 'package:ai_tutor_python/features/goals/child_pane.dart';
 import 'package:ai_tutor_python/features/goals/editor/goal_form.dart';
 import 'package:ai_tutor_python/features/goals/goals_page.dart';
+import 'package:ai_tutor_python/features/progress/goal_tile.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
+import 'package:ai_tutor_python/features/progress/student_progress_list.dart';
 import 'package:ai_tutor_python/features/session/modes/explain_view.dart';
 import 'package:ai_tutor_python/services/content/content.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
@@ -85,6 +97,33 @@ Map<String, dynamic> englishLesson(String code) => Translation.content(
     Content(id: 's1', title: 'Print', body: kLessonBody),
   ),
 ).toMap();
+
+/// The school's classes and trajecten (#218, #355), which the teacher's
+/// pages poll: with the docs there, a tick asks whether they changed and
+/// gets "not modified". The seed has neither, and a read of a doc that is
+/// not there is a 404 at every tick — nothing comes back, but it is not a
+/// "not modified" either.
+final List<Map<String, dynamic>> kSchoolConfig = [
+  {
+    'id': 'classes',
+    'type': 'config',
+    'classes': [
+      {'name': '6TEST', 'lessons': <Object>[], 'trajectId': 'standaard'},
+    ],
+  },
+  {
+    'id': 'trajecten',
+    'type': 'config',
+    'defaultTrajectId': 'standaard',
+    'trajecten': [
+      {
+        'id': 'standaard',
+        'name': 'Standaard',
+        'rootGoalIds': ['r1'],
+      },
+    ],
+  },
+];
 
 /// Pumps frames for [duration] of real time.
 Future<void> pumpFor(WidgetTester tester, Duration duration) async {
@@ -141,6 +180,32 @@ class AuthoredReads {
   ].join('; ');
 }
 
+/// Idle through two rounds of the live polls: nothing of the teacher's data
+/// ([reads]). Then a five-minute tick: one cheap request per poll, a few
+/// bytes.
+Future<void> idleThenTick(
+  WidgetTester tester,
+  AuthoredReads reads,
+  String where,
+) async {
+  await pumpFor(tester, const Duration(seconds: 2));
+  reads.reset();
+  await pumpFor(tester, kCosmosPollInterval * 2 + const Duration(seconds: 1));
+  debugPrint('#381 $where, live polls in 11 s: ${reads.live}');
+  expect(reads.requests, 0, reason: '$where, idle for 11 s: $reads');
+
+  debugTickCosmosPolls();
+  await pumpFor(tester, const Duration(seconds: 1));
+  debugPrint('#381 $where, one five-minute tick: $reads');
+  expect(reads.requests, greaterThan(0), reason: 'no poll ticked');
+  expect(
+    reads.fullReads,
+    0,
+    reason: '$where: a tick with nothing changed fetched in full: $reads',
+  );
+  expect(reads.bytes, lessThan(1024), reason: '$where, one tick: $reads');
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -178,34 +243,8 @@ void main() {
         reason: 'the lesson page with "$code" never loaded',
       );
 
-      /// Idle through two rounds of the live polls: nothing of the
-      /// teacher's data. Then a five-minute tick: one cheap request per
-      /// poll, a few bytes.
-      Future<void> idle(String where) async {
-        await pumpFor(tester, const Duration(seconds: 2));
-        reads.reset();
-        await pumpFor(
-          tester,
-          kCosmosPollInterval * 2 + const Duration(seconds: 1),
-        );
-        debugPrint(
-          '#381 [$language] $where, live polls in 11 s: ${reads.live}',
-        );
-        expect(reads.requests, 0, reason: '$where, idle for 11 s: $reads');
-
-        debugTickCosmosPolls();
-        await pumpFor(tester, const Duration(seconds: 1));
-        debugPrint('#381 [$language] $where, one five-minute tick: $reads');
-        expect(reads.requests, greaterThan(0), reason: 'no poll ticked');
-        expect(
-          reads.fullReads,
-          0,
-          reason:
-              '$where: a tick with nothing changed fetched in full: '
-              '$reads',
-        );
-        expect(reads.bytes, lessThan(1024), reason: '$where, one tick: $reads');
-      }
+      Future<void> idle(String where) =>
+          idleThenTick(tester, reads, '[$language] $where');
 
       // The lesson.
       await tester.tap(find.byTooltip(pathLabel));
@@ -281,6 +320,85 @@ void main() {
       timeout: const Duration(seconds: 3),
     );
     expect(harness.cosmos['goals'].read('s1')!['title'], 'Printing things');
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('a student drawer the teacher leaves open reads nothing of the '
+      'teacher\'s data between five-minute ticks (#386)', (tester) async {
+    final harness = AppHarness(
+      identity: teacherIdentity,
+      extraDocs: {
+        'accounts': [
+          {...accountDoc(studentIdentity), 'className': '6TEST'},
+        ],
+        'config': kSchoolConfig,
+      },
+    );
+    await harness.boot(tester);
+    final reads = AuthoredReads(harness);
+
+    await tester.tap(find.byTooltip('Students'));
+    await pumpUntilFound(tester, find.byType(AccountsPage));
+    await pumpUntilFound(tester, find.text('Sam Student'));
+    await tester.tap(find.text('Sam Student'));
+    final drawer = find.byType(StudentDetailDrawer);
+    await pumpUntilEndDrawerOpen(tester, drawer);
+    // The goal list in the drawer, with every goal.
+    await pumpUntilFound(
+      tester,
+      find.descendant(
+        of: find.byType(StudentProgressList),
+        matching: find.byType(GoalTile),
+      ),
+    );
+
+    await idleThenTick(tester, reads, 'the student drawer');
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('a click on the subgoal open in the goal editor reads nothing '
+      'of the goals, and the open editor idles like any page (#386)', (
+    tester,
+  ) async {
+    final harness = AppHarness(
+      identity: teacherIdentity,
+      extraDocs: {'config': kSchoolConfig},
+    );
+    await harness.boot(tester);
+    final reads = AuthoredReads(harness);
+
+    await tester.tap(find.byTooltip('Goals'));
+    await pumpUntilFound(tester, find.byType(GoalsPage));
+    final printRow = find.descendant(
+      of: find.byType(ChildPane),
+      matching: find.text('Print'),
+    );
+    await pumpUntilFound(tester, printRow);
+    await tester.tap(printRow);
+    await pumpUntil(
+      tester,
+      () =>
+          find.byType(GoalForm).evaluate().isNotEmpty &&
+          tester.widget<GoalForm>(find.byType(GoalForm)).goal.id == 's1',
+      reason: 'the goal editor never opened on "Print"',
+    );
+    await pumpFor(tester, const Duration(seconds: 2));
+
+    reads.reset();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(printRow);
+      await pumpFor(tester, const Duration(milliseconds: 500));
+    }
+    expect(
+      harness.cosmos['goals'].reads,
+      0,
+      reason: 'a click on the open subgoal read the goals: $reads',
+    );
+    expect(tester.widget<GoalForm>(find.byType(GoalForm)).goal.id, 's1');
+
+    await idleThenTick(tester, reads, 'the goal editor');
 
     await harness.dispose(tester);
   });

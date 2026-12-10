@@ -21,13 +21,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// passed milestone produced nothing until the teacher opened every drawer
 /// in the class one by one. It now lives on the Reports page, so sign-off
 /// happens in exactly one place.
-class StudentDetailDrawer extends ConsumerWidget {
+///
+/// The polls of the goals and of the student's progress are made once, in
+/// the state, and the progress poll again only for another student (#386):
+/// the drawer rebuilds with the Students page behind it, and a new
+/// subscription starts with a full fetch — of every goal, which since #381
+/// is otherwise fetched only when one changed.
+class StudentDetailDrawer extends ConsumerStatefulWidget {
   const StudentDetailDrawer({super.key, required this.account});
 
   final Account account;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudentDetailDrawer> createState() =>
+      _StudentDetailDrawerState();
+}
+
+class _StudentDetailDrawerState extends ConsumerState<StudentDetailDrawer> {
+  late final Stream<List<Goal>> _goals = ref
+      .read(goalsServiceProvider)
+      .streamAllGoals();
+  late Stream<List<Progress>> _progress = _progressFor(widget.account.uid);
+
+  Stream<List<Progress>> _progressFor(String uid) =>
+      ref.read(progressServiceProvider).watchProgressForUser(uid);
+
+  @override
+  void didUpdateWidget(covariant StudentDetailDrawer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.account.uid != widget.account.uid) {
+      _progress = _progressFor(widget.account.uid);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final account = widget.account;
     final theme = Theme.of(context);
     final mediaWidth = MediaQuery.of(context).size.width;
     final width = (mediaWidth * 0.45).clamp(380.0, 720.0);
@@ -42,13 +71,11 @@ class StudentDetailDrawer extends ConsumerWidget {
             const Divider(height: 1),
             Expanded(
               child: StreamBuilder<List<Goal>>(
-                stream: ref.read(goalsServiceProvider).streamAllGoals(),
+                stream: _goals,
                 builder: (context, goalsSnap) {
                   final goals = goalsSnap.data ?? const <Goal>[];
                   return StreamBuilder<List<Progress>>(
-                    stream: ref
-                        .read(progressServiceProvider)
-                        .watchProgressForUser(account.uid),
+                    stream: _progress,
                     builder: (context, progSnap) {
                       final progress = progSnap.data ?? const <Progress>[];
                       return ListView(

@@ -14,8 +14,9 @@ class ChildPane extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedRoot = ref.watch(goalSelectionProvider).editorSelectedRoot;
-    final selectedRootId = selectedRoot?.id;
+    final selectedRootId = ref.watch(
+      goalSelectionProvider.select((s) => s.editorSelectedRoot?.id),
+    );
 
     if (selectedRootId == null) {
       return Center(
@@ -25,20 +26,38 @@ class ChildPane extends ConsumerWidget {
       );
     }
 
-    return _buildList(
-      context,
-      selectedRootId,
-      ref.read(goalsServiceProvider).streamChildren(selectedRootId),
-      ref,
-    );
+    return _ChildList(rootId: selectedRootId);
+  }
+}
+
+/// The subgoals of the root [rootId], polled from the state: made once, and
+/// again only for another root (#386). A rebuild — a click on a subgoal,
+/// which changes the goal selection — no longer starts a new poll, whose
+/// first fetch is a full one.
+class _ChildList extends ConsumerStatefulWidget {
+  const _ChildList({required this.rootId});
+
+  final String rootId;
+
+  @override
+  ConsumerState<_ChildList> createState() => _ChildListState();
+}
+
+class _ChildListState extends ConsumerState<_ChildList> {
+  late Stream<List<Goal>> _children = _poll(widget.rootId);
+
+  Stream<List<Goal>> _poll(String rootId) =>
+      ref.read(goalsServiceProvider).streamChildren(rootId);
+
+  @override
+  void didUpdateWidget(covariant _ChildList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.rootId != widget.rootId) _children = _poll(widget.rootId);
   }
 
-  Widget _buildList(
-    BuildContext context,
-    String selectedRootId,
-    Stream<List<Goal>> childrenAsync,
-    WidgetRef ref,
-  ) {
+  @override
+  Widget build(BuildContext context) {
+    final selectedRootId = widget.rootId;
     final l = AppLocalizations.of(context);
     return Column(
       children: [
@@ -52,7 +71,7 @@ class ChildPane extends ConsumerWidget {
         ),
         Expanded(
           child: StreamBuilder<List<Goal>>(
-            stream: childrenAsync,
+            stream: _children,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
