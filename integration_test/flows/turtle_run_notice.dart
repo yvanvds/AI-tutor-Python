@@ -59,6 +59,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Run'));
     await pumpUntilFound(tester, find.text('Stop'));
+    // Stop shows at once; the run reaches the host once its folder is made
+    // (#357). Stop is pressed on the run itself, not on its setup (#391).
+    await pumpUntil(
+      tester,
+      () => pyRunner.ran.length == 1,
+      reason: 'the run never reached the Python host',
+    );
     expect(_inPanel('turtle window'), findsNothing);
     await tester.tap(find.text('Stop'));
     await pumpUntilFound(tester, _inPanel('Stopped.'));
@@ -70,6 +77,13 @@ void main() {
     await tester.tap(find.text('Run'));
 
     await pumpUntilFound(tester, _inPanel('A turtle window is open.'));
+    // The notice is written before the run's folder is made; the run
+    // reaches the host after it (#391).
+    await pumpUntil(
+      tester,
+      () => pyRunner.ran.length == 2,
+      reason: 'the turtle run never reached the Python host',
+    );
     expect(_inPanel('press Stop, to finish the run'), findsOneWidget);
     // Still running: turtle.done() blocks until the window is closed, so the
     // notice has to be readable while the run sits there.
