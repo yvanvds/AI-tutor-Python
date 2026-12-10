@@ -12,7 +12,9 @@
 // A milestone whose report date has passed while no report has been
 // generated for it is flagged in the list (#148) — that silent pass is what
 // prompted the Reports page. The flag reads the `grade_proposals` container,
-// so it clears as soon as the first student's report is computed.
+// so it clears as soon as the first student's report is computed: at once
+// when that is on this machine, at the next five-minute tick when the
+// teacher's evaluation tooling writes it (#389).
 //
 // A milestone belongs to a traject (#356): the list shows the milestones of
 // the werktraject, and the editor the root goals of the werktraject, in its

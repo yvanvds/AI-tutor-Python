@@ -45,11 +45,12 @@ const Duration kCosmosPollInterval = Duration(seconds: 5);
 /// goals, translations, milestones and the `config` docs (`global`,
 /// `classes`, `trajecten`); since #387 also what the teacher writes for one
 /// student: the fields of the account (the API key, the class, a badge) and
-/// the published reports. It changes a few times a week, so another
-/// machine's edit may take this long to show; an edit shows at once on the
-/// machine that made it, because the service calls [refreshCosmosPolls]
-/// after the write. Each tick asks only whether anything changed
-/// ([authoredPollingStream], [authoredPollingRead]).
+/// the published reports; since #389 the grade proposals, which the Reports
+/// page and the teacher's evaluation tooling write. It changes a few times
+/// a week, so another machine's edit may take this long to show; an edit
+/// shows at once on the machine that made it, because the service calls
+/// [refreshCosmosPolls] after the write. Each tick asks only whether
+/// anything changed ([authoredPollingStream], [authoredPollingRead]).
 const Duration kCosmosAuthoredPollInterval = Duration(minutes: 5);
 
 /// One-shot guard. On 401/403 routes to the recovery screen and rethrows;

@@ -2,8 +2,11 @@
 // the number from beliefs + milestone, M_start from the stored history,
 // the reliability counts, the frozen signed-off doc, the justification
 // round trip (only in-window reports reach the model; the stored text is
-// the model's, the stored number is not), and sign-off.
+// the model's, the stored number is not), and sign-off. And the poll of the
+// Milestones page (#389): what the teacher writes, so every five minutes,
+// and at once after a write on this machine.
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/core/evidence_provenance.dart';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/services/chat/chat_notice.dart';
@@ -19,6 +22,7 @@ import 'package:ai_tutor_python/services/student_state/lo_beliefs_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_history_service.dart';
 import 'package:ai_tutor_python/services/supervision/supervision_source.dart';
 import 'package:ai_tutor_python/services/tutor/openai_connector.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/in_memory_cosmos.dart';
@@ -948,5 +952,98 @@ void main() {
     expect(stored.adjustedGrade, 61);
     expect(stored.signedOffAt, _now);
     expect(stored.proposal, draft.proposal);
+  });
+
+  // The nudge on the Milestones page (#148) reads which milestones have a
+  // proposal. Only the teacher writes proposals — the Reports page and the
+  // teacher's evaluation tooling — so it is polled as what the teacher
+  // authors (#389), not every 5 s across every student's partition.
+  group('watchMilestoneIdsWithProposals', () {
+    /// A proposal as the teacher's evaluation tooling writes it, from
+    /// another machine: straight into the container.
+    Map<String, dynamic> fromTooling(String uid, String milestoneId) =>
+        GradeProposal(
+          uid: uid,
+          milestoneId: milestoneId,
+          formulaVersion: '1.1.3',
+          computedAt: _now,
+          k: 1,
+          u: 0.5,
+          d: 0.5,
+          mEnd: 80,
+          proposal: 80,
+          coreTotal: 2,
+          coreCounted: 2,
+          extensionTotal: 2,
+          extensionMastered: 1,
+          masteredTotal: 3,
+          hardCount: 0,
+          staleLoCount: 0,
+          neverProbedCount: 0,
+          supervisedTurns: 0,
+          homeTurns: 0,
+        ).toMap();
+
+    test('an idle page asks only the stamp across every partition, every '
+        'five minutes, and a proposal the tooling writes shows at the next '
+        'tick', () {
+      fakeAsync((async) {
+        final f = _Fixture(proposals: [fromTooling('other', 'm0')]);
+        final seen = <Set<String>>[];
+        final sub = f.service().watchMilestoneIdsWithProposals().listen(
+          seen.add,
+        );
+        async.flushMicrotasks();
+        expect(seen, [
+          {'m0'},
+        ]);
+        f.proposals
+          ..reads = 0
+          ..stampReads = 0;
+
+        // A minute of the old 5 s cadence: not one request.
+        async.elapse(kCosmosPollInterval * 12);
+        expect(f.proposals.reads, 0);
+
+        // The tooling writes Sam's proposal for m1, on another machine.
+        f.proposals.upsert(fromTooling(_student, 'm1'));
+        async.elapse(kCosmosPollInterval);
+        expect(seen, hasLength(1), reason: 'not before the tick');
+        async.elapse(kCosmosAuthoredPollInterval - kCosmosPollInterval * 13);
+        expect(seen.last, {'m0', 'm1'});
+        expect(f.proposals.reads, 2, reason: 'the stamp, then the fetch');
+        expect(f.proposals.stampReads, 1);
+
+        // Idle again: one stamp a tick, nothing fetched, nothing emitted.
+        async.elapse(kCosmosAuthoredPollInterval * 3);
+        expect(f.proposals.reads, 5);
+        expect(f.proposals.stampReads, 4);
+        expect(seen, hasLength(2));
+        sub.cancel();
+      });
+    });
+
+    test('a report computed on this machine flags its milestone as reported '
+        'at once, not at the next tick', () {
+      fakeAsync((async) {
+        final f = _Fixture(
+          beliefs: [_belief('s1', 'a', alpha: 5, beta: 1, at: fresh)],
+        );
+        final svc = f.service();
+        final seen = <Set<String>>[];
+        final sub = svc.watchMilestoneIdsWithProposals().listen(seen.add);
+        async.flushMicrotasks();
+        expect(seen, [<String>{}]);
+
+        svc.compute(uid: _student, milestone: _milestone());
+        async.flushMicrotasks();
+        expect(f.proposals.docs.keys, ['${_student}_m1']);
+        expect(seen, hasLength(1), reason: 'after the settle, not before');
+
+        async.elapse(kCosmosRefreshSettle);
+        expect(seen.last, {'m1'});
+        sub.cancel();
+      });
+    });
   });
 }

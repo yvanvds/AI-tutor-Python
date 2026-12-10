@@ -37,6 +37,13 @@
 // goals; it used to start the polls of the subgoal list and of the editor
 // again, each with a full first read.
 //
+// The grade proposals are the teacher's data too (#389): only the Reports
+// page and the teacher's evaluation tooling write them. The Milestones page,
+// which flags an overdue milestone without reports, read every student's
+// proposals every 5 s; now it idles like the other teacher's pages. A
+// report the tooling writes clears the flag at the next five-minute tick, a
+// report computed on this machine at once.
+//
 // The numbers are the payloads of the in-memory Cosmos, not HTTP bytes:
 // headers come on top (~1 KB per request on the wire). The teacher's live
 // views of a student (Students page, drawer) keep their 5 s, each tick a
@@ -48,12 +55,14 @@
 //   flutter test integration_test/flows/authored_polls_idle.dart -d windows
 
 import 'package:ai_tutor_python/core/cosmos_safety.dart';
+import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/features/account/accounts_page.dart';
 import 'package:ai_tutor_python/features/account/detail/student_detail_drawer.dart';
 import 'package:ai_tutor_python/features/auth/local_key_gate_screen.dart';
 import 'package:ai_tutor_python/features/goals/child_pane.dart';
 import 'package:ai_tutor_python/features/goals/editor/goal_form.dart';
 import 'package:ai_tutor_python/features/goals/goals_page.dart';
+import 'package:ai_tutor_python/features/milestones/milestones_page.dart';
 import 'package:ai_tutor_python/features/progress/goal_tile.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
 import 'package:ai_tutor_python/features/progress/student_progress_list.dart';
@@ -61,6 +70,9 @@ import 'package:ai_tutor_python/features/session/modes/explain_view.dart';
 import 'package:ai_tutor_python/features/shell/app_shell.dart';
 import 'package:ai_tutor_python/services/account/account_service.dart';
 import 'package:ai_tutor_python/services/content/content.dart';
+import 'package:ai_tutor_python/services/grading/grade_proposal.dart';
+import 'package:ai_tutor_python/services/grading/grade_proposal_service.dart';
+import 'package:ai_tutor_python/services/grading/milestone.dart';
 import 'package:ai_tutor_python/services/lesson/lesson_code_runner.dart';
 import 'package:ai_tutor_python/services/translation/translation.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +83,9 @@ import '../../test/helpers/in_memory_cosmos.dart';
 import '../harness/app_harness.dart';
 import '../harness/seed.dart';
 
-/// The containers of the data the teacher writes.
+/// The containers of the data the teacher writes. The grade proposals
+/// (#389): the Reports page and the teacher's evaluation tooling write them,
+/// never a student's app.
 const List<String> kAuthored = [
   'content',
   'goals',
@@ -79,6 +93,7 @@ const List<String> kAuthored = [
   'translations',
   'milestones',
   'config',
+  'grade_proposals',
 ];
 
 /// The containers of the data of a student: her own app writes most of it,
@@ -91,7 +106,6 @@ const List<String> kLive = [
   'status_reports',
   'lo_beliefs',
   'turn_history',
-  'grade_proposals',
   'reports',
   'questions',
   'podium',
@@ -137,6 +151,42 @@ final List<Map<String, dynamic>> kSchoolConfig = [
     ],
   },
 ];
+
+/// A milestone whose report date went by two days ago (#148).
+Map<String, dynamic> overdueMilestone(String id) => Milestone(
+  id: id,
+  title: 'Rapport $id',
+  periodStart: DateTime.now().subtract(const Duration(days: 60)),
+  dueAt: DateTime.now().subtract(const Duration(days: 2)),
+  expectedDifficulty: QuestionDifficulty.medium,
+  subgoalIds: const ['s1', 's2'],
+  coreLoKeys: {Milestone.loKey('s1', 'lo-print')},
+).toMap();
+
+/// A report as the teacher's evaluation tooling writes it (#389): straight
+/// into `grade_proposals`, from another machine.
+Map<String, dynamic> toolingProposal(String uid, String milestoneId) =>
+    GradeProposal(
+      uid: uid,
+      milestoneId: milestoneId,
+      formulaVersion: '1.1.3',
+      computedAt: DateTime.now().toUtc(),
+      k: 1,
+      u: 0,
+      d: 0.5,
+      mEnd: 62,
+      proposal: 62,
+      coreTotal: 1,
+      coreCounted: 1,
+      extensionTotal: 1,
+      extensionMastered: 0,
+      masteredTotal: 1,
+      hardCount: 0,
+      staleLoCount: 0,
+      neverProbedCount: 1,
+      supervisedTurns: 0,
+      homeTurns: 0,
+    ).toMap();
 
 /// Pumps frames for [duration] of real time.
 Future<void> pumpFor(WidgetTester tester, Duration duration) async {
@@ -522,6 +572,70 @@ void main() {
     expect(tester.widget<GoalForm>(find.byType(GoalForm)).goal.id, 's1');
 
     await idleThenTick(tester, reads, 'the goal editor');
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('the Milestones page reads nothing of the grade proposals '
+      'between five-minute ticks; a report the evaluation tooling writes '
+      'clears the overdue flag at the next tick, one computed on this '
+      'machine at once (#389)', (tester) async {
+    final harness = AppHarness(
+      identity: teacherIdentity,
+      extraDocs: {
+        'accounts': [
+          {...accountDoc(studentIdentity), 'className': '6TEST'},
+        ],
+        'config': kSchoolConfig,
+        'milestones': [overdueMilestone('m1'), overdueMilestone('m2')],
+        // An earlier milestone's report, so the stamp has docs to add up.
+        'grade_proposals': [toolingProposal(kStudentUid, 'm0')],
+      },
+    );
+    await harness.boot(tester);
+    final reads = AuthoredReads(harness);
+    final proposals = harness.cosmos['grade_proposals'];
+
+    await tester.tap(find.byTooltip('Milestones'));
+    await pumpUntilFound(tester, find.byType(MilestonesPage));
+    final flagM1 = find.byKey(const Key('milestone-overdue-m1'));
+    final flagM2 = find.byKey(const Key('milestone-overdue-m2'));
+    await pumpUntilFound(tester, flagM1);
+    await pumpUntilFound(tester, flagM2);
+
+    // Idle: not one request to `grade_proposals` in 11 s, and the
+    // five-minute tick asks its stamp and nothing more.
+    await idleThenTick(tester, reads, 'the Milestones page');
+    expect(
+      proposals.reads,
+      1,
+      reason: 'grade_proposals, one five-minute tick: $reads',
+    );
+    expect(proposals.stampReads, 1, reason: 'only the stamp: $reads');
+
+    // The tooling writes Sam's report for m1, on another machine: not on
+    // the old 5 s cadence, at the next five-minute tick.
+    proposals.upsert(toolingProposal(kStudentUid, 'm1'));
+    await pumpFor(tester, kCosmosPollInterval + const Duration(seconds: 1));
+    expect(flagM1, findsOneWidget, reason: 'fetched before the tick');
+    debugTickCosmosPolls();
+    await pumpUntilGone(tester, flagM1, timeout: const Duration(seconds: 3));
+    expect(flagM2, findsOneWidget);
+
+    // On this machine the teacher computes Sam's report for m2. The Reports
+    // page does that, and it is never on screen with this one, so the test
+    // calls the service the Reports page calls.
+    await harness.container
+        .read(gradeProposalServiceProvider)
+        .compute(
+          uid: kStudentUid,
+          milestone: Milestone.fromCosmos(
+            harness.cosmos['milestones'].read('m2')!,
+          ),
+        );
+    expect(proposals.docs.keys, contains('${kStudentUid}_m2'));
+    // Well within a second, where the next tick is five minutes away.
+    await pumpUntilGone(tester, flagM2, timeout: const Duration(seconds: 3));
 
     await harness.dispose(tester);
   });

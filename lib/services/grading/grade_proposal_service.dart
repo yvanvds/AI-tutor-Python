@@ -95,6 +95,9 @@ class GradeProposalService {
   CosmosContainer get _container =>
       _containerOverride ?? CosmosPaths.gradeProposals();
 
+  /// What [refreshCosmosPolls] is told after a proposal is stored (#389).
+  static const String _topic = 'grade_proposals';
+
   // ---- stored proposals ----------------------------------------------------
 
   Future<GradeProposal?> getStored(String uid, String milestoneId) =>
@@ -105,20 +108,6 @@ class GradeProposalService {
         );
         return doc == null ? null : GradeProposal.fromCosmos(doc);
       });
-
-  /// Every stored proposal of one student, any milestone.
-  Stream<List<GradeProposal>> watchForUser(String uid) => safeCosmosStream(
-    pollingStream(
-      () => safeCosmos(() async {
-        final docs = await _container.query(
-          'SELECT * FROM c WHERE c.uid = @uid',
-          parameters: {'@uid': uid},
-          partitionKey: uid,
-        );
-        return docs.map(GradeProposal.fromCosmos).toList();
-      }),
-    ),
-  );
 
   /// Every stored proposal for one milestone, across students (#148).
   ///
@@ -139,7 +128,26 @@ class GradeProposalService {
   /// Milestone ids that already have at least one stored proposal (#148).
   /// The Milestones page flags an overdue milestone that has none — the
   /// silent pass that prompted the issue.
-  Future<Set<String>> milestoneIdsWithProposals() => safeCosmos(() async {
+  Future<Set<String>> milestoneIdsWithProposals() =>
+      safeCosmos(_fetchMilestoneIds);
+
+  /// [milestoneIdsWithProposals], for the Milestones page (#389).
+  ///
+  /// Only the teacher writes proposals: the Reports page on the teacher's
+  /// machine and the teacher's own evaluation tooling, never a student's
+  /// app. So it is polled as what the teacher authors: every
+  /// `kCosmosAuthoredPollInterval`, fetched again only when the stamp
+  /// across every student's partition moved ([CosmosChangeStamp.readAcross]
+  /// — the gateway serves no aggregate across partitions), and at once
+  /// after a proposal is stored on this machine ([_save]). A proposal the
+  /// tooling writes shows at the next tick.
+  Stream<Set<String>> watchMilestoneIdsWithProposals() => authoredPollingStream(
+    _fetchMilestoneIds,
+    changeStamp: () => CosmosChangeStamp.readAcross(_container),
+    topic: _topic,
+  );
+
+  Future<Set<String>> _fetchMilestoneIds() async {
     final docs = await _container.query(
       'SELECT c.milestoneId FROM c',
       crossPartition: true,
@@ -148,13 +156,15 @@ class GradeProposalService {
       for (final doc in docs)
         if (doc['milestoneId'] is String) doc['milestoneId'] as String,
     };
-  });
+  }
 
-  Stream<Set<String>> watchMilestoneIdsWithProposals() =>
-      safeCosmosStream(pollingStream(milestoneIdsWithProposals));
-
-  Future<void> _save(GradeProposal p) =>
-      safeCosmos(() => _container.upsert(p.toMap(), partitionKey: p.uid));
+  /// Stores [p]; the polls of the proposals on this machine fetch at once
+  /// (#389), so a report computed or signed off here flags its milestone as
+  /// reported without waiting for the next tick.
+  Future<void> _save(GradeProposal p) async {
+    await safeCosmos(() => _container.upsert(p.toMap(), partitionKey: p.uid));
+    refreshCosmosPolls(_topic);
+  }
 
   // ---- 1. the number ---------------------------------------------------------
 
