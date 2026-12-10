@@ -109,9 +109,12 @@ class BankChoice {
   /// grade by. The teacher sees those on the Questions page. Nor a question
   /// with two options that look the same in a tile (#254,
   /// `MultipleChoice.hasLookAlikeOptions`): a fresh one would have had them
-  /// merged, or been asked again.
+  /// merged, or been asked again. Nor, of any type, a question a grading
+  /// called wrong or unclear itself (#374, `questionFlawedCount`): it leaves
+  /// the bank as a doubted key does, and the teacher sees it there too.
   static bool servable(BankQuestion q) {
     if (q.toChatResponse() == null) return false;
+    if (q.questionFlawedCount > 0) return false;
     if (!q.isMultipleChoice) return true;
     final key = q.correctOption;
     return key != null &&

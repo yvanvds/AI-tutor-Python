@@ -200,13 +200,16 @@ void main() {
       async.flushMicrotasks();
       expect(config.reads, 1, reason: 'the first poll, right away');
       expect(container.read(globalConfigServiceProvider)?.model, 'gpt-5');
-      async.elapse(kCosmosPollInterval * 2);
+      // Every five minutes, and with the ETag (#381): nothing changed, so
+      // nothing came back.
+      async.elapse(kCosmosAuthoredPollInterval * 2);
       expect(config.reads, 3);
+      expect(config.notModified, 2);
 
       auth.signOut();
       async.elapse(Duration.zero);
       final atSignOut = config.reads;
-      async.elapse(kCosmosPollInterval * 4);
+      async.elapse(kCosmosAuthoredPollInterval * 4);
       expect(
         config.reads,
         atSignOut,
@@ -218,7 +221,7 @@ void main() {
       async.elapse(Duration.zero);
       expect(config.reads, atSignOut + 1);
       expect(container.read(globalConfigServiceProvider)?.model, 'gpt-5');
-      async.elapse(kCosmosPollInterval);
+      async.elapse(kCosmosAuthoredPollInterval);
       expect(config.reads, atSignOut + 2);
 
       container.dispose();

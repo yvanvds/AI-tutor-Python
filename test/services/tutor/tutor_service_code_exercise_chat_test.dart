@@ -216,7 +216,6 @@ CodeFeedback _codeGrade({
 }) => CodeFeedback(
   type: 'code_feedback',
   prompt: 'Goed zo.',
-  suggestion: '',
   quality: quality,
   followUp: followUp,
 );

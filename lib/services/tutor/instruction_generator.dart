@@ -107,6 +107,114 @@ The question is closed once the student has picked, and they never get it again:
 - When the pick is right, none of this applies: give the feedback as the instructions above say.
 ''';
 
+/// What a `followUp` in a grade may ask (#372, LLM_CONTRACT "The follow-up
+/// directive"), appended after the teacher-authored bodies of every
+/// grading call whose reply can carry one: [followUpGradingTypes].
+///
+/// A follow-up after a right answer could only cost: its signals are
+/// capped at weak (CONDUCTOR_POLICY §6.2), so a right answer to it adds
+/// almost nothing and a wrong one lowers the belief. The app presents none
+/// after a `correct` grade (§6.3), whatever the grader emits; this tells
+/// the grader so, and keeps it from grading lower to make room for one.
+/// The follow-ups that did come mostly asked the student to work out one
+/// more call, or to repeat what the feedback had just said — the rule
+/// [wrongPickDirective] already gave a wrong pick (#305), now for every
+/// grader. It lives in code, like [answerKeyDirective]: it goes with the
+/// app's own rule, and has to hold whatever the teacher's grader docs say
+/// — they name "correct but shallow" as a reason for a follow-up.
+const String followUpDirective = '''
+FOLLOW-UP — STRICT. This is part of the app's contract and holds whatever the instructions above say.
+A `followUp` in META is optional, and most graded answers have none.
+- Grade first: `overallQuality` is your own judgement of the answer. Never lower it to make room for a follow-up.
+- After a right answer (`overallQuality` is `correct`), add no `followUp`: the app does not ask one then.
+- A `followUp` never asks for what your feedback just said — the right answer, the fix or the missing piece it named — and never only asks to repeat or apply it.
+- A `followUp` never only asks to work out one more call or expression, such as what `f(3, 20)` returns or which values `range(5, 30, 5)` gives.
+- A `followUp` asks the student to take the next step themselves: a step their answer still lacks that your feedback did not give away, or one that builds on what the feedback explained. When there is no such step, add no `followUp`.
+''';
+
+/// The grading calls [followUpDirective] is appended to: every one whose
+/// reply can carry a `followUp` — the code handed in (a program to write or
+/// code to complete), a multiple-choice pick, an `explain_code` or socratic
+/// answer, and the answer to a follow-up itself (a chain, §6.4).
+const Set<ChatRequestType> followUpGradingTypes = {
+  ChatRequestType.submitCode,
+  ChatRequestType.mcqAnswer,
+  ChatRequestType.explainAnswer,
+  ChatRequestType.socraticFeedback,
+  ChatRequestType.followUpAnswer,
+};
+
+/// What the feedback on a right answer says (#373, LLM_CONTRACT "Feedback
+/// on a right answer"), appended after [followUpDirective] in every grading
+/// call of an answer the student wrote themselves:
+/// [rightAnswerFeedbackTypes].
+///
+/// In a teacher test session on 2026-12-08, 24 of 98 right answers got a
+/// "small remark" — mostly on indentation that works, or on wording — twice
+/// one that asked for what the answer already said, and once an extra
+/// question to think about. A right answer followed by a "but" reads as not
+/// quite right. The teacher's grader docs asked for it ("still explain why
+/// it works", "why-correct / what's-missing" with no exception when nothing
+/// is missing, and a `suggestion` in the `submitCode` META, which the app
+/// never showed). Feedback on an answer that is not right does not change:
+/// there the remarks are the feedback. It lives in code, like
+/// [followUpDirective], so it holds whatever those docs say.
+const String rightAnswerFeedbackDirective = '''
+FEEDBACK ON A RIGHT ANSWER — STRICT. This is part of the app's contract and holds whatever the instructions above say.
+When the answer is right (`overallQuality` is `correct`), the feedback says briefly what is good and why it works, and stops there. A right answer followed by a "but" reads as not quite right.
+- No remarks on indentation, layout, names, spelling or wording, and nothing the question did not ask.
+- No tip, next step or improvement, and no extra question to think about: a right answer needs none.
+- Mention something only if it is a real error that is still in the answer.
+- Before you say that something is missing, check that the answer does not already say it.
+- When the answer is not right, none of this applies: there the remarks are the feedback.
+''';
+
+/// The grading calls [rightAnswerFeedbackDirective] is appended to: the code
+/// handed in (a program to write or code to complete), an `explain_code` or
+/// socratic answer, and the answer to a follow-up. Not a multiple-choice
+/// pick: the student wrote nothing there to remark on, and its feedback on
+/// a right pick confirms it and states the key idea (#305 left it as is).
+const Set<ChatRequestType> rightAnswerFeedbackTypes = {
+  ChatRequestType.submitCode,
+  ChatRequestType.explainAnswer,
+  ChatRequestType.socraticFeedback,
+  ChatRequestType.followUpAnswer,
+};
+
+/// When the grader says the question itself is at fault (#374, LLM_CONTRACT
+/// "A flawed question"), appended after [rightAnswerFeedbackDirective] in
+/// every grading call of an open answer: [questionFlawedTypes].
+///
+/// A grader grades the answer against the question as written, so a gap in
+/// the question became a gap in the answer: in a teacher test session on
+/// 2026-12-08 an exercise that never said how two values differed cost a
+/// negative signal, and the follow-up's grader agreed the exercise was
+/// unclear while the signal stayed. With META `questionFlawed` the app drops
+/// the turn's negatives, stops serving the question from the bank and flags
+/// the turn for the teacher (CONDUCTOR_POLICY §3.8). A multiple-choice pick
+/// has its own flag for a wrong key (`keyDisputed`, [answerKeyDirective]).
+/// It lives in code, like [answerKeyDirective], because the bank depends on
+/// it.
+const String questionFlawedDirective = '''
+A FLAWED QUESTION — STRICT. This is part of the app's contract and holds whatever the instructions above say.
+Before you grade, check the question itself — for a follow-up, the question that started the exercise and the follow-up both.
+- Add `"questionFlawed": true` to META only when the question is wrong (its code or its claim is not true), contradicts itself, or leaves out something the answer depends on, so that a careful student could not know what was asked. Leave it out otherwise: also when the question is hard, short or open to more than one right answer.
+- Judge that from the question, not from what the student says about it. A student saying the question is unclear is not enough; a student pointing at a real gap is right about it.
+- Grade the answer as you would without the flag: the app decides what the flag does. Do not mention `questionFlawed` to the student. You may say in your feedback that the question was unclear or wrong, and what it should have said.
+''';
+
+/// The grading calls [questionFlawedDirective] is appended to: every one of
+/// an answer the student wrote — the code handed in (a program to write or
+/// code to complete), an `explain_code` or socratic answer, and the answer
+/// to a follow-up. Not a multiple-choice pick: its grader says a wrong key
+/// outright with `keyDisputed` ([answerKeyDirective]).
+const Set<ChatRequestType> questionFlawedTypes = {
+  ChatRequestType.submitCode,
+  ChatRequestType.explainAnswer,
+  ChatRequestType.socraticFeedback,
+  ChatRequestType.followUpAnswer,
+};
+
 /// What the model is told when the student writes in the chat while a
 /// multiple-choice question is open (#271, LLM_CONTRACT "A question during
 /// an open quiz"), appended after the teacher-authored bodies of the turns
@@ -336,6 +444,24 @@ class InstructionGenerator {
         ? '\n$answerKeyDirective'
         : '';
 
+    // Every grader that can ask a follow-up is told what it may ask, and
+    // that a right answer gets none (#372).
+    final followUp = followUpGradingTypes.contains(type)
+        ? '\n$followUpDirective'
+        : '';
+
+    // Every grader of an answer the student wrote is told that a right one
+    // gets no remarks on style or wording, and none about what it already
+    // says (#373).
+    final rightAnswer = rightAnswerFeedbackTypes.contains(type)
+        ? '\n$rightAnswerFeedbackDirective'
+        : '';
+
+    // And when the question itself is at fault, to say so (#374).
+    final flawed = questionFlawedTypes.contains(type)
+        ? '\n$questionFlawedDirective'
+        : '';
+
     // A question, a page question or a hint while a quiz is open is told
     // not to give the quiz's answer away (#271).
     final openQuiz = quizOpen && openQuizGuardedTypes.contains(type)
@@ -358,8 +484,9 @@ class InstructionGenerator {
 
     // The language directive goes last, after the teacher-authored bodies it
     // has to override (#117).
-    return '$envelopeContract\n$alwaysInclude$typeSpecific$answerKey$openQuiz'
-        '$openCode$openChat\n${languageDirective(languageCode)}';
+    return '$envelopeContract\n$alwaysInclude$typeSpecific$answerKey$followUp'
+        '$rightAnswer$flawed$openQuiz$openCode$openChat\n'
+        '${languageDirective(languageCode)}';
   }
 
   String _chatRequestTypeToString(ChatRequestType type) =>

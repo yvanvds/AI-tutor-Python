@@ -122,8 +122,10 @@ class QuestionBankService {
   /// the answer count on that doc as they would on a served question,
   /// whatever the answer.
   ///
-  /// [pickedOption], [feedback], [quality] and [keyDisputed] as for
-  /// [recordAnswer]. Never throws.
+  /// [pickedOption], [feedback], [quality], [keyDisputed] and
+  /// [questionFlawed] as for [recordAnswer]. A question its grader called
+  /// flawed is not stored, even when the answer was correct (#374): it
+  /// would only be left out of serving. Never throws.
   Future<void> recordFirstAnswer(
     BankQuestion question, {
     required bool correct,
@@ -131,6 +133,7 @@ class QuestionBankService {
     String? feedback,
     AnswerQuality? quality,
     bool keyDisputed = false,
+    bool questionFlawed = false,
   }) => _queue('recordFirstAnswer ${question.id}', () async {
     void count(Map<String, dynamic> doc) {
       _countAsk(doc, question.createdAt);
@@ -141,6 +144,7 @@ class QuestionBankService {
         feedback: feedback,
         quality: quality,
         keyDisputed: keyDisputed,
+        questionFlawed: questionFlawed,
       );
     }
 
@@ -149,7 +153,7 @@ class QuestionBankService {
       partitionKey: question.subgoalId,
     );
     if (existing == null) {
-      if (!correct) return;
+      if (!correct || questionFlawed) return;
       final doc = question.toMap();
       count(doc);
       try {
@@ -169,8 +173,12 @@ class QuestionBankService {
   /// with its [quality] the first time that option is picked — a later text
   /// never replaces it. [keyDisputed]: the grader said the answer key itself
   /// is wrong (#198); counted in `keyDisputedCount`, the last time in
-  /// `keyDisputedAt`. An answer that leaves the question with too few
-  /// correct ([hidesItself]) hides it (#215).
+  /// `keyDisputedAt`. [questionFlawed]: the grader said the question
+  /// itself is wrong, contradicts itself or leaves out what the answer
+  /// depends on (#374); counted in `questionFlawedCount`, the last time in
+  /// `questionFlawedAt` — the bank no longer serves it. An answer that
+  /// leaves the question with too few correct ([hidesItself]) hides it
+  /// (#215).
   ///
   /// A question the bank no longer has is left alone. Never throws.
   Future<void> recordAnswer({
@@ -181,6 +189,7 @@ class QuestionBankService {
     String? feedback,
     AnswerQuality? quality,
     bool keyDisputed = false,
+    bool questionFlawed = false,
   }) => _queue('recordAnswer $questionId', () async {
     await _modify(
       questionId,
@@ -192,8 +201,23 @@ class QuestionBankService {
         feedback: feedback,
         quality: quality,
         keyDisputed: keyDisputed,
+        questionFlawed: questionFlawed,
       ),
     );
+  });
+
+  /// The grader of a follow-up called the question [questionId] that
+  /// started the chain flawed (#374): counted in `questionFlawedCount`, the
+  /// last time in `questionFlawedAt`, so the bank no longer serves it. No
+  /// answer is counted: the follow-up is not one to this question, whose
+  /// own answer was counted already.
+  ///
+  /// A question the bank does not have is left alone. Never throws.
+  Future<void> recordQuestionFlawed({
+    required String questionId,
+    required String subgoalId,
+  }) => _queue('recordQuestionFlawed $questionId', () async {
+    await _modify(questionId, subgoalId, _countFlaw);
   });
 
   /// The questions of [subgoalId] the tutor may serve (#186): the active
@@ -277,6 +301,11 @@ class QuestionBankService {
 
   /// One more graded answer on [doc] (see [recordAnswer]), and the hide it
   /// may bring (#215).
+  void _countFlaw(Map<String, dynamic> doc) {
+    doc['questionFlawedCount'] = _count(doc['questionFlawedCount']) + 1;
+    doc['questionFlawedAt'] = _now().toIso8601String();
+  }
+
   void _countAnswer(
     Map<String, dynamic> doc, {
     required bool correct,
@@ -284,6 +313,7 @@ class QuestionBankService {
     String? feedback,
     AnswerQuality? quality,
     bool keyDisputed = false,
+    bool questionFlawed = false,
   }) {
     final answered = _count(doc['answeredCount']) + 1;
     final right = _count(doc['correctCount']) + (correct ? 1 : 0);
@@ -293,6 +323,7 @@ class QuestionBankService {
       doc['keyDisputedCount'] = _count(doc['keyDisputedCount']) + 1;
       doc['keyDisputedAt'] = _now().toIso8601String();
     }
+    if (questionFlawed) _countFlaw(doc);
     if (doc['status'] != BankQuestionStatus.hidden.name &&
         doc['keptByTeacher'] != true &&
         hidesItself(answered: answered, correct: right)) {

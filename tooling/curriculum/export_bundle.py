@@ -29,8 +29,11 @@ field never leaves until someone adds it here. On top of that:
     and `rootGoalIds`) and `defaultTrajectId`. A database without
     `trajecten` exports none; the stand-alone app then follows every root
     goal in `order`, and with it the bundle's default traject;
-  - `questions`: only `status: active`, without `createdByUid`, the counters
-    and the hide history;
+  - `questions`: only `status: active`, none a grading called flawed
+    (`questionFlawedCount`, #374) and none whose answer key a grading
+    called wrong (`keyDisputedCount`, #198, #384): the app does not serve
+    those, and the counters that say so stay home. Without `createdByUid`,
+    the counters and the hide history;
   - no field whose name looks like a key, secret or password ever leaves,
     whatever the list says and however deep it sits (`_is_key_like`); nor a
     string value that looks like a key (`_looks_like_secret`). Either one
@@ -114,7 +117,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     }),
     # `BankQuestion.toMap` without who got it first (`createdByUid`), the
     # counters (`askedCount`, `answeredCount`, `correctCount`, `lastAskedAt`,
-    # `keyDisputedCount`, `keyDisputedAt`) and the hide history (`hiddenBy`,
+    # `keyDisputedCount`, `keyDisputedAt`, `questionFlawedCount`,
+    # `questionFlawedAt`) and the hide history (`hiddenBy`,
     # `hiddenAt`, `keptByTeacher`): those are about our students.
     "questions": frozenset({
         "id", "type", "subgoalId", "rootGoalId", "targetLOIds", "questionType",
@@ -263,6 +267,18 @@ def read_live(source) -> dict[str, list[dict]]:
                 continue
             # Checked here as well: the query is not the only gate.
             if container == "questions" and doc.get("status") != "active":
+                continue
+            # A question a grading called wrong or unclear itself (#374) is
+            # not served in the app; its counter does not leave, so the
+            # stand-alone app would serve it. It stays home.
+            if container == "questions" and doc.get("questionFlawedCount"):
+                continue
+            # Nor a question whose answer key a grading called wrong (#198,
+            # #384): `graderDisagreesWithKey` keeps it out of serving, but
+            # when the kept `optionFeedback` agrees with the key (the
+            # dispute came on a pick of another wrong option) only the
+            # counter says so, and the counter does not leave.
+            if container == "questions" and doc.get("keyDisputedCount"):
                 continue
             docs.append(clean(container, doc))
         out[container] = sorted(docs, key=_sort_key(container))

@@ -324,11 +324,49 @@ enum SignalDropReason {
   incidentalNegative('incidental negative'),
 
   /// A neutral on an earlier subgoal's LO: not written at all (#204).
-  incidentalNeutral('incidental neutral');
+  incidentalNeutral('incidental neutral'),
+
+  /// A signal of a multiple-choice pick of the answer key, which the grader
+  /// said is wrong (#374, [QuestionFault.keyPicked]): the student chose
+  /// what the question meant.
+  keyPicked('disputed key picked'),
+
+  /// A negative on a question the grader said is itself wrong, contradicts
+  /// itself or leaves out what the answer depends on (#374,
+  /// [QuestionFault.questionFlawed]).
+  questionFlawed('flawed question');
 
   const SignalDropReason(this.label);
 
   final String label;
+}
+
+/// What was wrong with the question itself, as the grading said (#374,
+/// CONDUCTOR_POLICY §3.8). The student is not held to it: the signals it
+/// covers are dropped ([covers]), and an answer that was not right is no
+/// attempt (§2.3) and stays out of the calibration window (§5).
+enum QuestionFault {
+  /// A multiple-choice pick of the answer key, which the grader of the pick
+  /// said is wrong (`keyDisputed`, #198): the question had no right option,
+  /// or one its author got wrong too. No signal of the pick counts.
+  keyPicked(SignalDropReason.keyPicked),
+
+  /// The grader of an open answer said the question itself is wrong,
+  /// contradicts itself or leaves out what the answer depends on (META
+  /// `questionFlawed`). Its negatives do not count; a positive does, as
+  /// what the answer showed all the same.
+  questionFlawed(SignalDropReason.questionFlawed);
+
+  const QuestionFault(this.dropReason);
+
+  /// What a signal this fault drops is recorded with (#228).
+  final SignalDropReason dropReason;
+
+  /// Whether [signal] does not count because of this fault.
+  bool covers(GradedSignal signal) => switch (this) {
+    QuestionFault.keyPicked => true,
+    QuestionFault.questionFlawed => signal.kind == LoSignalKind.negative,
+  };
 }
 
 /// A grader signal that did not count, and why (#228).
@@ -409,6 +447,12 @@ class GradedAnswer {
   /// drops and hands them all on in [TurnOutcome.droppedSignals].
   final List<DroppedSignal> droppedSignals;
 
+  /// What the grading said was wrong with the question itself (#374,
+  /// CONDUCTOR_POLICY §3.8); `null` for an ordinary answer. The signals it
+  /// [QuestionFault.covers] stay in [signals] — they are the grader's, and
+  /// on the turn record — but the conductor drops them.
+  final QuestionFault? questionFault;
+
   const GradedAnswer({
     required this.overallQuality,
     required this.signals,
@@ -420,7 +464,15 @@ class GradedAnswer {
     this.fromAnswerKey = false,
     this.lostTargetSignals = const [],
     this.droppedSignals = const [],
+    this.questionFault,
   });
+
+  /// An answer that was not right to a question with a fault (#374): it is
+  /// no attempt on its LO (§2.3), stays out of the calibration window (§5),
+  /// raises no number in the session bar and keeps a recheck's LO in play
+  /// for this session. A right one counts there as usual.
+  bool get notRightOnFaultyQuestion =>
+      questionFault != null && overallQuality != AnswerQuality.correct;
 }
 
 class ConductorDeps {
@@ -644,7 +696,9 @@ class Conductor {
   /// a follow-up (#326). A follow-up on it that is not right raises its
   /// segment with a reason that says this right answer keeps counting
   /// (#361, §4.5). Only the display reads it. Any answer that is no
-  /// follow-up starts a new chain, as for [_partialOwnQuestion].
+  /// follow-up starts a new chain, as for [_partialOwnQuestion]. Since #372
+  /// the TutorService presents no follow-up after a right answer (§6.3),
+  /// so in the app no follow-up comes once this is set.
   ({String subgoalId, String loId})? _rightOwnQuestion;
 
   /// Called on session entry / when the active subgoal changes externally.
@@ -1922,7 +1976,11 @@ class Conductor {
     // attempt: one question on older material, where a miss says
     // "forgotten" rather than "too hard", never notch-dropped itself, on an
     // LO of an earlier subgoal that this session's planning does not ask.
-    if (targetLo != null && !plan.isOffSubgoal) {
+    // Nor is an answer that was not right to a question with a fault
+    // (#374): the miss was the question's.
+    if (targetLo != null &&
+        !plan.isOffSubgoal &&
+        !answer.notRightOnFaultyQuestion) {
       final key = _attemptKey(subgoal.id, targetLo.id);
       if (answer.overallQuality == AnswerQuality.correct) {
         _attemptsWithoutCorrect.remove(key);
@@ -1994,7 +2052,15 @@ class Conductor {
     final thinCheck = plan.recheck?.rule == RecheckRule.thin;
     final returned = plan.isOffSubgoal && !answer.isFollowUp && !thinCheck;
     final answeredRight = answer.overallQuality == AnswerQuality.correct;
+    // #374: the question itself was wrong. What its fault covers — every
+    // signal of a pick of a disputed key, the negatives of a flawed
+    // question — counts for nothing: no weight, no clock, no own question.
+    final fault = answer.questionFault;
     for (final sig in answer.signals) {
+      if (fault != null && fault.covers(sig)) {
+        _dropSignal(sig, fault.dropReason, dropped);
+        continue;
+      }
       final String signalSubgoalId;
       final LearningObjective? lo;
       var isCrossSubgoal = false;
@@ -2346,7 +2412,9 @@ class Conductor {
     // comes in this session. Not right: back at the next session — the doc
     // says so (`returnWrongAt`), and this session leaves it alone.
     if (plan.isOffSubgoal && !answer.isFollowUp && targetLo != null) {
-      if (!answeredRight) {
+      // A miss on a question with a fault (#374) was the question's: the LO
+      // stays in play this session.
+      if (!answeredRight && !answer.notRightOnFaultyQuestion) {
         _missedThisSession.add('${offSubgoal!.id}/${targetLo.id}');
       }
       final recheck = plan.recheck;
@@ -2535,9 +2603,15 @@ class Conductor {
     // recheck gate its own answers (`levelWeightedAccuracy`). #280 (§1.6):
     // nor an answer on a subgoal the student picked back up — a strong
     // student must not climb on old material, nor one stuck on an LO sink,
-    // and find that in the goal in progress.
+    // and find that in the goal in progress. #374: nor an answer that was
+    // not right to a question with a fault — the level was not too high,
+    // the question was wrong.
     final cal = _deps.getCalibration();
-    final updatedCal = answer.isFollowUp || plan.isOffSubgoal || plan.selfChosen
+    final updatedCal =
+        answer.isFollowUp ||
+            plan.isOffSubgoal ||
+            plan.selfChosen ||
+            answer.notRightOnFaultyQuestion
         ? cal
         : _updateCalibration(
             current: cal,
@@ -2555,11 +2629,14 @@ class Conductor {
     // a question on it — or a follow-up on it — not answered right, or a
     // negative on it from a question about another LO. A follow-up has a
     // reason of its own, which says too whether the question it follows
-    // counted as right and keeps counting (#361).
+    // counted as right and keeps counting (#361). What a question's fault
+    // dropped (#374) did nothing to an LO, and raises nothing.
     if (advanced) {
       await _publishActiveLoDisplay(calibration: calibrationAfter);
     } else {
-      final askedLoId = plan.isOffSubgoal ? null : targetLo?.id;
+      final askedLoId = plan.isOffSubgoal || answer.notRightOnFaultyQuestion
+          ? null
+          : targetLo?.id;
       final rightOwn = _rightOwnQuestion;
       final askedRise = !answer.isFollowUp
           ? LoDisplayRise.notRight
@@ -2570,7 +2647,9 @@ class Conductor {
           : LoDisplayRise.followUp;
       final turnRises = <String, LoDisplayRise>{
         for (final sig in answer.signals)
-          if (sig.subgoalId == subgoal.id && sig.kind == LoSignalKind.negative)
+          if (sig.subgoalId == subgoal.id &&
+              sig.kind == LoSignalKind.negative &&
+              !(fault?.covers(sig) ?? false))
             sig.loId: sig.loId == askedLoId
                 ? askedRise
                 : LoDisplayRise.otherQuestion,
@@ -2681,13 +2760,18 @@ class Conductor {
     Map<String, String> excluded = const {},
   }) async {
     if (answer.transferLOs.isEmpty) return const [];
+    // A pick of an answer key the grader called wrong gives nothing (#374,
+    // §3.8): no signal, so no credit sideways either.
+    final keyPicked = answer.questionFault == QuestionFault.keyPicked;
     if (answer.isFollowUp ||
         answer.hadFallback ||
+        keyPicked ||
         answer.overallQuality != AnswerQuality.correct) {
       _deps.recordDebugEvent('conductor.transfer_skipped', {
         'count': answer.transferLOs.length,
         'isFollowUp': answer.isFollowUp,
         'hadFallback': answer.hadFallback,
+        if (keyPicked) 'keyPicked': true,
         'overallQuality': answer.overallQuality.name,
       });
       return const [];

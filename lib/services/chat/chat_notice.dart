@@ -118,6 +118,16 @@ enum ChatNoticeKind {
   /// with a button that goes back to the question.
   pageQuestionNotAnAnswer,
 
+  /// The student picked the answer key of a multiple-choice question, and
+  /// the grader said that key is wrong (#374, CONDUCTOR_POLICY §3.8): the
+  /// question had a mistake, and the pick does not count.
+  disputedKeyPicked,
+
+  /// The grader said the question itself is wrong, contradicts itself or
+  /// leaves out what the answer depends on (#374, CONDUCTOR_POLICY §3.8):
+  /// what was not right in the answer does not count against the student.
+  questionFlawed,
+
   /// Verbatim text authored elsewhere (an LLM `error` reply, an unknown
   /// exception's `toString()`). `args[0]` is the text.
   raw,

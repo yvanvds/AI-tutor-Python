@@ -57,11 +57,15 @@ class ClassesService extends Notifier<ClassList?> {
   static const String _pk = CosmosPartitions.config;
   static const String _docId = CosmosDocId.classes;
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'config/classes';
+
   final CosmosContainer? _containerOverride;
 
   CosmosContainer get _container => _containerOverride ?? CosmosPaths.config();
 
-  /// Polled while someone is signed in, like `config/global` (#345).
+  /// Polled while someone is signed in, like `config/global` (#345): every
+  /// `kCosmosAuthoredPollInterval`, with `If-None-Match` (#381).
   @override
   ClassList? build() {
     if (!ref.watch(signedInProvider)) return null;
@@ -70,9 +74,9 @@ class ClassesService extends Notifier<ClassList?> {
     return null;
   }
 
-  /// Every poll reads a new list; only one that differs is news. Without
-  /// this the Students page would rebuild its whole table every 5 s for an
-  /// unchanged class list.
+  /// Every fetch reads a new list; only one that differs is news. Without
+  /// this the Students page would rebuild its whole table for an unchanged
+  /// class list, e.g. after a save on this machine (#381).
   @override
   bool updateShouldNotify(ClassList? previous, ClassList? next) =>
       previous != next;
@@ -84,8 +88,15 @@ class ClassesService extends Notifier<ClassList?> {
   /// One read of the list, now.
   Future<ClassList> getClasses() => safeCosmos(_fetchOnce);
 
-  Stream<ClassList> watchClasses() =>
-      safeCosmosStream(pollingStream(() => safeCosmos(_fetchOnce)));
+  Stream<ClassList> watchClasses() => authoredPollingRead(
+    (etag) => _container.readIfNoneMatch(
+      _docId,
+      partitionKey: _pk,
+      ifNoneMatch: etag,
+    ),
+    (doc) => doc == null ? ClassList.empty : ClassList.fromDoc(doc),
+    topic: _topic,
+  );
 
   /// Adds a class called [name] (trimmed), without lessons.
   ///
@@ -225,10 +236,11 @@ class ClassesService extends Notifier<ClassList?> {
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
       };
       await _container.upsert(doc, partitionKey: _pk);
-      // The poll would get here within `kCosmosPollInterval`; publishing now
-      // means the page shows the change on the next frame.
+      // The poll would get here within `kCosmosAuthoredPollInterval`;
+      // publishing now means the page shows the change on the next frame.
       state = next;
     });
+    refreshCosmosPolls(_topic);
   }
 
   Future<ClassList> _fetchOnce() => readOnce(container: _container);

@@ -24,6 +24,8 @@ PersistedTurnRecord _record({
   bool selfChosen = false,
   String? activeSubgoalId,
   bool keyDisputed = false,
+  bool keyPicked = false,
+  bool questionFlawed = false,
   DateTime? askedAt,
   List<TurnLoStatus> loStatusAfter = const [],
   TurnSelectionReason? selectionReason,
@@ -31,6 +33,8 @@ PersistedTurnRecord _record({
 }) => PersistedTurnRecord(
   blockedPastes: blockedPastes,
   keyDisputed: keyDisputed,
+  keyPicked: keyPicked,
+  questionFlawed: questionFlawed,
   askedAt: askedAt,
   clientVersion: clientVersion,
   usage: usage,
@@ -445,6 +449,48 @@ void main() {
       final back = PersistedTurnRecord.fromCosmos(map);
       expect(back.keyDisputed, isTrue);
       expect(back.askedAt, asked);
+    });
+
+    test('#374: a picked disputed key and a flawed question are written '
+        'and read back; an ordinary turn writes neither — nor did any doc '
+        'from before the fields', () {
+      final plain = _record().toMap(uid: 'u1');
+      expect(plain.containsKey('keyPicked'), isFalse);
+      expect(plain.containsKey('questionFlawed'), isFalse);
+      final old = PersistedTurnRecord.fromCosmos(plain);
+      expect((old.keyPicked, old.questionFlawed), (false, false));
+
+      final picked = _record(
+        keyDisputed: true,
+        keyPicked: true,
+      ).toMap(uid: 'u1');
+      expect(picked['keyPicked'], isTrue);
+      expect(PersistedTurnRecord.fromCosmos(picked).keyPicked, isTrue);
+      final flawed = _record(questionFlawed: true).toMap(uid: 'u1');
+      expect(flawed['questionFlawed'], isTrue);
+      expect(PersistedTurnRecord.fromCosmos(flawed).questionFlawed, isTrue);
+      // Only a JSON true.
+      expect(
+        PersistedTurnRecord.fromCosmos({...plain, 'questionFlawed': 'true'})
+            .questionFlawed,
+        isFalse,
+      );
+    });
+
+    test('#374: a flawed question is an audit event for the teacher, and '
+        'round-trips with its details', () {
+      final e = TurnSignalEvent.of(
+        TurnSignalEventKind.questionFlawed,
+        details: {
+          'questionId': 's1_abc',
+          'followUp': true,
+          'chainStartId': 't0',
+        },
+      );
+      expect(e.severity, TurnSignalEventSeverity.audit);
+      final back = TurnSignalEvent.tryFromJson(e.toJson())!;
+      expect(back.kind, TurnSignalEventKind.questionFlawed);
+      expect(back.details['chainStartId'], 't0');
     });
 
     test('an askedAt that is not a date reads back null', () {

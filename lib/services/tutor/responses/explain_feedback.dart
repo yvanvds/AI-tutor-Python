@@ -11,6 +11,14 @@ class ExplainFeedback implements ChatResponse {
   final List<TransferLoRef> transferLOs;
   final FollowUp? followUp;
 
+  /// META's `questionFlawed` (#374, LLM_CONTRACT "A flawed question"): the
+  /// grader said the question itself is wrong, contradicts itself or leaves
+  /// out what the answer depends on. Only `true` counts.
+  ///
+  /// A message to the app, not part of the conversation: [toJson] leaves it
+  /// out, so it is not on the exercise's history a later call reads.
+  final bool questionFlawed;
+
   ExplainFeedback({
     required this.type,
     required this.quality,
@@ -18,6 +26,7 @@ class ExplainFeedback implements ChatResponse {
     this.loSignals = const [],
     this.transferLOs = const [],
     this.followUp,
+    this.questionFlawed = false,
   });
 
   factory ExplainFeedback.fromMap(Map<String, dynamic> map) {
@@ -28,6 +37,7 @@ class ExplainFeedback implements ChatResponse {
       loSignals: parseLoSignals(map['loSignals']),
       transferLOs: parseTransferLOs(map['transferLOs']),
       followUp: FollowUp.tryParse(map['followUp']),
+      questionFlawed: map['questionFlawed'] == true,
     );
   }
 

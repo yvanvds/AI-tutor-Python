@@ -6,6 +6,7 @@
 // GoalsService / ContentService / TranslationService on in-memory Cosmos,
 // with the editor selection set the way a click on a subgoal row sets it.
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/goals/editor/edit_goal_panel.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
 import 'package:ai_tutor_python/services/content/content.dart';
@@ -158,7 +159,7 @@ void main() {
     expect(badge(TranslationStatus.current), findsOneWidget);
 
     content.upsert({...content['s1']!, 'body': '<p>Anders.</p>'});
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(kCosmosAuthoredPollInterval);
     await tester.pump();
     await tester.pump();
 

@@ -211,7 +211,8 @@ teacher-authored bodies and before the output-language directive:
   reaches the next student under other letters. "Right" is what the grader
   finds right — with a wrong key, what is actually right, still without a
   word about a key. A `followUp` does not ask for the answer the feedback
-  just gave. A right pick's feedback is unchanged, and so are code
+  just gave — since #372 a rule for every grader (see "The follow-up
+  directive"). A right pick's feedback is unchanged, and so are code
   exercises, hints and follow-ups on code: there a nudge still holds.
 
 The directive lives in code, like the envelope contract, not in the
@@ -270,10 +271,163 @@ counts):
   as before; `McqFeedback.toJson` leaves the field out, so it is not on the
   exercise's history a later call on the exercise reads. The TEXT is held
   to the directive: no word about the key.
+- **A pick of the disputed key does not count** (#374). When the student
+  picked the very option the key names, they chose what the question
+  meant, and the question had no right option, or one its author got
+  wrong too: the turn carries `QuestionFault.keyPicked`, the conductor
+  drops every signal of it (conductor policy 3.8), the record says
+  `keyPicked`, and the student is told in a notice that the question had a
+  mistake and the answer does not count — the app's notice, not the
+  grader's TEXT. A pick of another option is the student's own, and
+  counts as graded.
 
 The field is optional and additive: a grader that never sets it changes
 nothing, and a reply that sets it on a right key costs one question the
-bank stops serving — the teacher sees why and can look.
+bank stops serving and, if the student picked the key, one pick that does
+not count — the teacher sees why and can look.
+
+### The follow-up directive (#372)
+
+Every grading call whose reply can carry a `followUp` — `submit_code`
+(a program to write or code to complete), `mcq_answer`, `explain_answer`,
+`socratic_feedback` and `follow_up_answer` (`followUpGradingTypes`) —
+gets `followUpDirective` from `lib/services/tutor/instruction_generator.dart`,
+appended by `InstructionGenerator` after the teacher-authored bodies (and
+after the answer-key directive on a pick) and before the output-language
+directive:
+
+- grade first: `overallQuality` is the grader's own judgement, never
+  lowered to make room for a follow-up;
+- after a right answer (`overallQuality` is `correct`) no `followUp`:
+  the app does not ask one then;
+- a `followUp` never asks for what the feedback just said — the right
+  answer, the fix or the missing piece it named — and never only asks to
+  repeat or apply it;
+- a `followUp` never only asks to work out one more call or expression
+  (what `f(3, 20)` returns, which values `range(5, 30, 5)` gives);
+- a `followUp` asks the student to take the next step themselves: a
+  step their answer still lacks that the feedback did not give away, or
+  one that builds on what the feedback explained. Without such a step,
+  no `followUp`.
+
+Why: a follow-up after a right answer can only cost — its signals are
+capped at weak (conductor policy 6.2), so a right answer to it adds almost
+nothing and a wrong one lowers the belief. In a teacher test session on
+2026-12-08, 16 of 85 right answers still got one, nearly all asking to
+work out one more call or to repeat the feedback; after a partly right
+answer, too, the follow-up often only asked to apply the fix the feedback
+had named. The rule against asking for what the feedback just gave was
+only in `wrongPickDirective` (#305), for a wrong pick; it now holds for
+every grader, and the wrong-pick directive keeps its own line.
+
+The directive lives in code, like the answer-key directive: it goes with
+the app's own rule and has to hold whatever the teacher-editable grader
+docs say — they name "correct but shallow" as a reason for a follow-up.
+The app does not rely on it alone: whatever the grader emits, a `correct`
+grade presents no follow-up (conductor policy 6.3, condition 7).
+
+### Feedback on a right answer (#373)
+
+Every grading call of an answer the student wrote themselves —
+`submit_code` (a program to write or code to complete), `explain_answer`,
+`socratic_feedback` and `follow_up_answer` (`rightAnswerFeedbackTypes`) —
+gets `rightAnswerFeedbackDirective` from
+`lib/services/tutor/instruction_generator.dart`, appended by
+`InstructionGenerator` right after the follow-up directive and before the
+output-language directive. When the answer is right (`overallQuality` is
+`correct`), the feedback says briefly what is good and why it works, and
+stops there:
+
+- no remarks on indentation, layout, names, spelling or wording, and
+  nothing the question did not ask;
+- no tip, next step or improvement, and no extra question to think about;
+- something is mentioned only if it is a real error still in the answer;
+- before saying something is missing, the grader checks that the answer
+  does not already say it.
+
+Feedback on an answer that is not right does not change: there the
+remarks are the feedback. A multiple-choice pick does not get the
+directive: the student wrote nothing there to remark on, and the feedback
+on a right pick confirms it and states the key idea (#305 left it as is).
+
+Why: in a teacher test session on 2026-12-08, 24 of 98 right answers got
+a "small remark" ("Klein detail", "Kleine nuance") — mostly on indentation
+that works or on wording, twice asking for what the answer already said,
+once an extra question to think about. A right answer followed by a "but"
+reads as not quite right; at `hard` it reads as nitpicking. The
+teacher-editable grader docs asked for it: `submitCode` "still explain why
+it works", `explainAnswer` and `socraticFeedback` a "why-correct /
+what's-missing" text with no exception when nothing is missing.
+
+`code_feedback` has no `suggestion` any more (#373). The `submitCode` doc
+asked for one in META — "next step to improve or think about" — which the
+app parsed but never showed, so it only pushed the grader to find something
+to improve. `CodeFeedback` no longer reads it, and the reply on the
+exercise's history (what the model reads next) leaves it out; a reply that
+still carries one parses as before. The `submitCode` doc in
+`instructions-export.md` drops the field; the live docs change when the
+teacher imports it.
+
+The directive lives in code, like the follow-up directive, so it holds
+whatever the teacher-editable grader docs say.
+
+### A flawed question (#374)
+
+A grader grades the answer against the question as it was written, so a
+gap in the question becomes a gap in the answer. In a teacher test session
+on 2026-12-08 an exercise that never said how two values differed cost a
+negative signal; the follow-up's grader agreed the exercise was unclear,
+and the signal stayed. The grader of an answer the student wrote can now
+say so in a field of its own.
+
+Every grading call of an answer the student wrote — `submit_code`,
+`explain_answer`, `socratic_feedback` and `follow_up_answer`
+(`questionFlawedTypes`, the same calls as the right-answer directive) —
+gets `questionFlawedDirective` from
+`lib/services/tutor/instruction_generator.dart`, appended right after the
+right-answer directive and before the output-language directive:
+
+- check the question itself before grading — on a follow-up, the
+  question that started the exercise and the follow-up both;
+- add `"questionFlawed": true` to META only when the question is wrong
+  (its code or its claim is not true), contradicts itself, or leaves out
+  something the answer depends on, so that a careful student could not
+  know what was asked; not when it is merely hard, short or open to more
+  than one right answer;
+- judge that from the question, not from what the student says about it;
+- grade the answer as without the flag, never mention the field to the
+  student — the feedback may say the question was unclear or wrong.
+
+A multiple-choice pick does not get it: its grader says a wrong key
+outright with `keyDisputed` ("A disputed key").
+
+What the app does with it (`CodeFeedback`, `ExplainFeedback` and
+`SocraticFeedback.questionFlawed`, only a JSON `true` counts; the reply on
+the exercise's history leaves it out):
+
+- **No negative counts** (`QuestionFault.questionFlawed`, conductor
+  policy 3.8): the conductor drops the turn's negatives — a positive still
+  counts, as what the answer showed all the same. An answer that was not
+  right is no attempt and stays out of the calibration window; the
+  student is told in a notice that the exercise had a mistake and what
+  was not right does not count against them.
+- **On the record**: `questionFlawed` on `turn_history`, and a
+  `questionFlawed` event (audit) for the teacher with the question's bank
+  id. On a follow-up the flaw may be the question's that started the
+  chain, whose own signals were already applied: the event names that
+  question (`questionId`) and its turn (`chainStartId`), with
+  `followUp: true`, and the evaluation draft lists it for the teacher to
+  mark (`markeer`, #342).
+- **The bank** counts it on the question (`questionFlawedCount`, the last
+  time in `questionFlawedAt`) — on a follow-up, on the question that
+  started the chain — and no longer serves it (conductor policy 2.7); a
+  new question its first grader calls flawed is not stored. The Questions
+  page warns the teacher.
+
+The field is optional and additive, and lives in code for the same reason
+as the answer-key directive: the bank and the belief update depend on it.
+A grader that sets it on a sound question costs one question the bank
+stops serving and the negatives of one answer — the teacher sees why.
 
 ### Conversation history (#184)
 
@@ -599,10 +753,11 @@ META also carries code.
 ```
 
 `followUp` is optional / nullable. The grader emits it when it
-judges the previous answer would benefit from a deepening or
-edge-case probe — typically because the answer was correct but
-shallow, or wrong in an instructive way that dialogue would
-clarify. Most graded turns omit it.
+judges the previous answer would benefit from a next step the student
+takes themselves — an answer that was partly right or wrong in an
+instructive way that dialogue would clarify. Never after a `correct`
+answer (#372): the app presents none then, and the grader is told so
+("The follow-up directive"). Most graded turns omit it.
 
 `transferLOs` is optional (#101); absent or empty means "nothing to
 report". It lists the goal-scope LOs from *other* subgoals of the root
@@ -616,6 +771,13 @@ the grader of a pick found the answer key it was told (`correct_option`)
 wrong, whichever option was picked; absent otherwise. For the app, never
 for the student — see "A disputed key".
 
+`questionFlawed` is optional and on the grade of an answer the student
+wrote — `code_feedback`, `explain_feedback`, `socratic_feedback` (also a
+follow-up's grade) — only (#374): `true` when the question itself is
+wrong, contradicts itself or leaves out what the answer depends on;
+absent otherwise. For the app, never for the student — see "A flawed
+question".
+
 ### Field semantics
 
 **`overallQuality`** — coarse single-question verdict. Functions as a
@@ -627,17 +789,20 @@ downstream decision, not part of the contract.
 **`feedbackText`** — one message for the student, in the language they
 picked in Options (#117; see "Output language" below). Same role as
 the existing `prompt`/`feedback` text. Granular per-LO feedback is for
-the conductor's eyes only; the student gets one readable message.
+the conductor's eyes only; the student gets one readable message. On a
+right answer it says what is good and why, and stops (#373, "Feedback on
+a right answer").
 
 **`followUp`** — optional. When present, contains a `question` (the
 text the conductor will show the student verbatim, in the student's
 language) and a
 `rationale` (for debugging and teacher visibility, not shown to the
 student). The grader emits this when continuing the dialogue would
-deepen understanding more than a fresh probe would. Whether the
-conductor actually presents it depends on conductor-side conditions
-(see conductor policy section 6.3): default depth limit is 1, raised
-to 2 when the subgoal's `allowChains` flag is `true`.
+deepen understanding more than a fresh probe would, within the
+follow-up directive (#372). Whether the conductor actually presents it
+depends on conductor-side conditions (see conductor policy section
+6.3): default depth limit is 1, raised to 2 when the subgoal's
+`allowChains` flag is `true`, and never after a `correct` grade.
 
 **`loSignals`** — the array that updates belief. Always present,
 possibly empty.
@@ -682,7 +847,8 @@ field, per conductor policy section 6), the LLM is invoked again
 with the follow-up question and the student's answer. The grading
 contract is the same shape as for primary probes — same
 `overallQuality`, `feedbackText`, `loSignals`, and an optional
-nested `followUp` if chains are allowed.
+nested `followUp` if chains are allowed and the follow-up's answer was
+not right (#372; the call carries the follow-up directive too).
 
 Inputs (`QuestionFormatter.followUpAnswer`): `follow_up_question`, the
 answer, `chain_depth`, `follow_up_rationale` when the grader gave one,
@@ -799,6 +965,15 @@ answer was just graded.
   conductor shows it to the student verbatim. Whether to present it
   is a conductor-side decision (policy section 6.3); the contract
   just provides the question.
+- **No follow-up after a right answer, and one asks for the next step**
+  (#372). Every grader that can emit `followUp` carries the follow-up
+  directive, in code; the conductor presents none after a `correct`
+  grade, whatever the grader emits.
+- **Feedback on a right answer says what is good and why, and stops**
+  (#373). Every grader of an answer the student wrote carries the
+  right-answer directive, in code: no remarks on style or wording, no tip
+  or extra question, nothing called missing that the answer already says.
+  `code_feedback` has no `suggestion`.
 - **Follow-up answer grading reuses the primary grading shape**
   with two semantic differences: signals are treated as
   `medium`-difficulty for weight calculation, and the conductor
@@ -816,7 +991,13 @@ answer was just graded.
 - **A wrong key is also said outright** (#198): `keyDisputed` in the
   `mcq_feedback` META, whatever the pick — the grade cannot show a wrong
   key when the pick is another wrong option. The bank treats it as a
-  contradiction; the student never sees it.
+  contradiction; the student never sees it. A pick of that key does not
+  count (#374).
+- **A broken question does not count against the student** (#374). The
+  grader of an answer the student wrote says a wrong, self-contradictory
+  or incomplete question with `questionFlawed`, by a directive in code;
+  the conductor drops the turn's negatives, the bank stops serving the
+  question, and the teacher sees it.
 
 ## What this contract deliberately does not do
 

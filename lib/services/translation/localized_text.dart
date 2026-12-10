@@ -197,8 +197,8 @@ LocalizedContent localizedContent(
 /// in the app language, as [localizedContent] gives it. `null` while the
 /// lesson is not in the cache.
 ///
-/// It notifies only when the text shown changes: the 5 s polls of `content`
-/// and `translations` hand back fresh objects each time, but
+/// It notifies only when the text shown changes: the polls of `content` and
+/// `translations` hand back fresh objects on every fetch, but
 /// [LocalizedContent] compares by value, so a poll that changes neither the
 /// Dutch lesson nor its translation does not reach a listener.
 final localizedContentProvider = Provider.autoDispose

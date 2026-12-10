@@ -2629,6 +2629,19 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get drawer_signals_kind_questionFlawed => 'Vraag met een fout';
+
+  @override
+  String drawer_signals_questionFlawed_detail(String id) {
+    return 'vraag $id: wat niet juist was, telde niet';
+  }
+
+  @override
+  String drawer_signals_questionFlawed_followUp_detail(String id) {
+    return 'gezien in een vervolgvraag op vraag $id: die vraag telde wel, kijk ze na';
+  }
+
+  @override
   String get drawer_statusReports_title => 'Statusrapporten';
 
   @override
@@ -3039,6 +3052,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Dit was een vraag over de uitleg, dus het telt niet als antwoord op je oefening. Antwoord bij de vraag zelf.';
 
   @override
+  String get chat_notice_disputedKeyPicked =>
+      'Er zat een fout in deze vraag, dus je antwoord telt niet mee.';
+
+  @override
+  String get chat_notice_questionFlawed =>
+      'Er zat een fout in deze opdracht, dus wat niet juist was, telt niet tegen je.';
+
+  @override
   String get chat_notice_toQuestion_button => 'Naar de vraag';
 
   @override
@@ -3182,6 +3203,18 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get questions_noKey =>
       'Geen antwoordsleutel: het model noemde de juiste optie niet.';
+
+  @override
+  String questions_questionFlawed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De beoordeling vond de vraag zelf $count keer fout of onduidelijk.',
+      one: 'De beoordeling vond de vraag zelf één keer fout of onduidelijk.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get questions_answerKey_tooltip => 'Antwoordsleutel';

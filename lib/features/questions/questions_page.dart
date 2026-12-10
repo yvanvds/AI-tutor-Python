@@ -950,7 +950,8 @@ class _QuestionCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (q.graderDisagreesWithKey ||
+            if (q.questionFlawedCount > 0 ||
+                q.graderDisagreesWithKey ||
                 (q.isMultipleChoice && q.correctOption == null)) ...[
               const SizedBox(height: AppSpacing.s),
               Row(
@@ -963,9 +964,12 @@ class _QuestionCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
-                      // The grader saying outright that the key is wrong
-                      // (#198) is the stronger of the two warnings.
-                      !q.graderDisagreesWithKey
+                      // A grading that called the question itself wrong or
+                      // unclear (#374) says the most; then the grader
+                      // saying outright that the key is wrong (#198).
+                      q.questionFlawedCount > 0
+                          ? l.questions_questionFlawed(q.questionFlawedCount)
+                          : !q.graderDisagreesWithKey
                           ? l.questions_noKey
                           : q.keyDisputedCount > 0
                           ? l.questions_keyDisputed(q.keyDisputedCount)

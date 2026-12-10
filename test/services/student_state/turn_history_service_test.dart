@@ -157,13 +157,14 @@ void main() {
 
   test('listSince reads the records of one student on every subgoal from a '
       'moment on, audit records included, oldest first, with what the '
-      'no-progress check reads (#229)', () async {
+      'no-progress check reads (#229, #385)', () async {
     Map<String, dynamic> doc(
       String id,
       String turnAt, {
       String uid = 'u1',
       String subgoalId = 's1',
       String questionType = 'completeCodeQuestion',
+      Map<String, dynamic> extra = const {},
     }) => {
       'id': id,
       'type': 'turn_history',
@@ -183,10 +184,16 @@ void main() {
       'signalEvents': [
         {'kind': 'noProgress', 'severity': 'strong'},
       ],
+      ...extra,
     };
     store = InMemoryCosmos([
-      doc('late', '2026-10-02T11:00:00.000Z'),
-      doc('early', '2026-10-02T09:30:00.000Z', subgoalId: 's0'),
+      doc('late', '2026-10-02T11:00:00.000Z', extra: {'questionFlawed': true}),
+      doc(
+        'early',
+        '2026-10-02T09:30:00.000Z',
+        subgoalId: 's0',
+        extra: {'keyDisputed': true, 'keyPicked': true},
+      ),
       doc('audit', '2026-10-02T10:00:00.000Z', questionType: ''),
       doc('before', '2026-10-02T08:59:00.000Z'),
       doc('other-student', '2026-10-02T10:00:00.000Z', uid: 'u2'),
@@ -209,6 +216,11 @@ void main() {
     expect(r.loStatusAfter.single.mastered, isTrue);
     expect(r.subgoalAdvanced, isTrue);
     expect(r.signalEvents.single.kind, TurnSignalEventKind.noProgress);
+    // Whether the question had a fault (#374): such an answer is not read.
+    expect(r.questionFlawed, isTrue);
+    expect(r.keyPicked, isFalse);
+    expect(records.first.keyPicked, isTrue);
+    expect(records.first.questionFlawed, isFalse);
   });
 
   // #342: the evaluation tooling marks an oefening as not counting with a

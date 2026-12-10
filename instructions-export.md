@@ -3,7 +3,7 @@
 ## 00 restrictions
 
 Be creative when generating exercises. Avoid cliche contents.
-Actual text (prompt, feedback, followUp, suggestion) and code should be in dutch.
+Actual text (prompt, feedback, followUp) and code should be in dutch.
 
 ## 01 Errors
 
@@ -1000,7 +1000,6 @@ Brief Dutch explanation of correctness or errors. One short paragraph.
 {
   "type": "code_feedback",
   "overallQuality": "wrong | partial | correct",
-  "suggestion": "next step to improve or think about, in Dutch",
   "loSignals": [
     {
       "subgoalId": "<id from goal scope>",

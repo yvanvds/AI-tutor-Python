@@ -30,6 +30,9 @@
 //     before that rule is fetched again once);
 //   - `keyDisputedCount`, `keyDisputedAt`: how often the grader of a pick
 //     said the answer key itself is wrong, and the last time (#198);
+//   - `questionFlawedCount`, `questionFlawedAt`: how often the grader of an
+//     answer said the question itself is wrong, contradicts itself or
+//     leaves out what the answer depends on, and the last time (#374);
 //   - `status` (`active` | `hidden`); for a hidden one `hiddenBy` (`teacher`
 //     | `auto`, #215 — absent on a question hidden before #215, which was
 //     the teacher) and `hiddenAt`; `keptByTeacher`: the teacher showed it
@@ -153,6 +156,8 @@ class BankQuestion {
     this.optionFeedback = const [],
     this.keyDisputedCount = 0,
     this.keyDisputedAt,
+    this.questionFlawedCount = 0,
+    this.questionFlawedAt,
     this.status = BankQuestionStatus.active,
     this.hiddenBy,
     this.hiddenAt,
@@ -187,6 +192,15 @@ class BankQuestion {
 
   /// The last time one did; `null` when none ever has.
   final DateTime? keyDisputedAt;
+
+  /// How many gradings said the question itself is wrong, contradicts
+  /// itself or leaves out what the answer depends on (#374, META
+  /// `questionFlawed`). From the first one the bank no longer serves it, as
+  /// with a disputed key, and the Questions page says why.
+  final int questionFlawedCount;
+
+  /// The last time one did; `null` when none ever has.
+  final DateTime? questionFlawedAt;
   final BankQuestionStatus status;
 
   /// Who hid it, as the doc says; `null` on an active question and on one
@@ -456,6 +470,9 @@ class BankQuestion {
     if (keyDisputedCount > 0) 'keyDisputedCount': keyDisputedCount,
     if (keyDisputedAt != null)
       'keyDisputedAt': keyDisputedAt!.toUtc().toIso8601String(),
+    if (questionFlawedCount > 0) 'questionFlawedCount': questionFlawedCount,
+    if (questionFlawedAt != null)
+      'questionFlawedAt': questionFlawedAt!.toUtc().toIso8601String(),
     'status': status.name,
     if (hiddenBy != null) 'hiddenBy': hiddenBy!.name,
     if (hiddenAt != null) 'hiddenAt': hiddenAt!.toUtc().toIso8601String(),
@@ -509,6 +526,8 @@ class BankQuestion {
       ],
       keyDisputedCount: count(doc['keyDisputedCount']),
       keyDisputedAt: date(doc['keyDisputedAt']),
+      questionFlawedCount: count(doc['questionFlawedCount']),
+      questionFlawedAt: date(doc['questionFlawedAt']),
       status: doc['status'] == BankQuestionStatus.hidden.name
           ? BankQuestionStatus.hidden
           : BankQuestionStatus.active,

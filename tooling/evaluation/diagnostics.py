@@ -321,6 +321,62 @@ def lost_oefeningen(turns: list[dict], goals: dict, milestone_subgoals: set[str]
     }
 
 
+# ---- a question with a fault (#374) --------------------------------------------
+
+
+def _chain_start(turn: dict, before: list[dict]) -> str | None:
+    """The `turn_history` id of the question a follow-up [turn] was chained
+    to (#374): the app writes it on the `questionFlawed` event
+    (`chainStartId`); without it, the last turn before that is no follow-up."""
+    for e in turn.get("signalEvents") or []:
+        if isinstance(e, dict) and e.get("kind") == "questionFlawed":
+            cid = (e.get("details") or {}).get("chainStartId")
+            if isinstance(cid, str) and cid:
+                return cid
+    for t in reversed(before):
+        if not t.get("isFollowUp"):
+            return t.get("id")
+    return None
+
+
+def flawed_oefeningen(turns: list[dict]) -> list[dict]:
+    """The oefeningen whose question the grader said was at fault (#374),
+    oldest first, for the teacher to look at and, where the question that
+    started it still counted, to mark with `markeer` (#342):
+
+    - `kind` `sleutel`: the student picked the answer key the grader called
+      wrong (`keyPicked` with `keyDisputed`); none of its signals counted;
+    - `kind` `vraag`: the grader called the question itself wrong,
+      self-contradictory or missing what the answer depends on
+      (`questionFlawed`); its negatives did not count, its positives did.
+
+    `mark` is the id to give `markeer`: the turn itself, or for a follow-up
+    the question that started the chain (`follow_up`), whose own signals
+    counted as they were. `excluded` says whether that one is marked already."""
+    ordered = sorted(turns, key=lambda t: t.get("turnAt") or "")
+    by_id = {t.get("id"): t for t in ordered}
+    out = []
+    for i, t in enumerate(ordered):
+        picked = t.get("keyPicked") is True and t.get("keyDisputed") is True
+        if not picked and t.get("questionFlawed") is not True:
+            continue
+        follow_up = bool(t.get("isFollowUp"))
+        mark = _chain_start(t, ordered[:i]) if follow_up else t.get("id")
+        out.append(
+            {
+                "id": t.get("id"),
+                "at": t.get("turnAt"),
+                "subgoal": t.get("subgoalId"),
+                "kind": "sleutel" if picked else "vraag",
+                "quality": t.get("overallQuality"),
+                "follow_up": follow_up,
+                "mark": mark,
+                "excluded": mark is not None and is_excluded(by_id.get(mark) or {}),
+            }
+        )
+    return out
+
+
 # ---- blocked pastes (#334) ---------------------------------------------------
 
 
@@ -370,6 +426,8 @@ DROP_NL = {
     "outsideActiveRoot": "buiten het actieve hoofddoel",
     "incidentalNegative": "negatief van opzij",
     "incidentalNeutral": "neutraal van opzij",
+    "keyPicked": "de sleutel gekozen die fout is",
+    "questionFlawed": "fout in de vraag",
 }
 SESSION_START_NL = {
     "startup": "opstart",

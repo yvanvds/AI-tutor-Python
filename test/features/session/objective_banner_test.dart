@@ -131,7 +131,7 @@ void main() {
     expect(find.textContaining('Dutch'), findsNothing);
 
     store.upsert(_english(), partitionKey: 'en');
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     for (var i = 0; i < 4; i++) {
       await tester.pump();
     }

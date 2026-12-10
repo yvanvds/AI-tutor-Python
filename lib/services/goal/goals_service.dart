@@ -16,31 +16,42 @@ class GoalsService {
   static const String _pk = CosmosPartitions.goal;
   static const Uuid _uuid = Uuid();
 
+  /// What [refreshCosmosPolls] is told after a write (#381).
+  static const String _topic = 'goals';
+
   final CosmosContainer? _containerOverride;
 
   CosmosContainer get _container => _containerOverride ?? CosmosPaths.goals();
 
   // --- STREAMS -------------------------------------------------------------
+  //
+  // Polled every [kCosmosAuthoredPollInterval] (#381): a query again only
+  // when the change stamp of the `goal` partition moved, a single goal with
+  // `If-None-Match`. Every write below has them fetch at once
+  // ([refreshCosmosPolls]), so the teacher's editor shows the change now and
+  // not at the next tick.
 
-  Stream<List<Goal>>? get streamRoots {
-    return safeCosmosStream(pollingStream(() => safeCosmos(_fetchRoots)));
-  }
+  Stream<List<Goal>>? get streamRoots => _poll(_fetchRoots);
 
-  Stream<Goal?> streamGoal(String id) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchGoal(id))),
-    );
-  }
+  Stream<Goal?> streamGoal(String id) => authoredPollingRead(
+    (etag) =>
+        _container.readIfNoneMatch(id, partitionKey: _pk, ifNoneMatch: etag),
+    (doc) => doc == null ? null : Goal.fromCosmos(doc),
+    topic: _topic,
+  );
 
-  Stream<List<Goal>> streamChildren(String parentId) {
-    return safeCosmosStream(
-      pollingStream(() => safeCosmos(() => _fetchChildren(parentId))),
-    );
-  }
+  Stream<List<Goal>> streamChildren(String parentId) =>
+      _poll(() => _fetchChildren(parentId));
 
-  Stream<List<Goal>> streamAllGoals() {
-    return safeCosmosStream(pollingStream(() => safeCosmos(_fetchAllByTitle)));
-  }
+  Stream<List<Goal>> streamAllGoals() => _poll(_fetchAllByTitle);
+
+  Stream<List<Goal>> _poll(Future<List<Goal>> Function() fetch) =>
+      authoredPollingStream(
+        fetch,
+        changeStamp: () =>
+            CosmosChangeStamp.read(_container, partitionKey: _pk),
+        topic: _topic,
+      );
 
   // --- ONE-SHOTS -----------------------------------------------------------
 
@@ -70,6 +81,7 @@ class GoalsService {
     final next = await _nextOrder(parentId: null);
     final goal = Goal(id: _uuid.v4(), title: title, order: next);
     await safeCosmos(() => _container.create(_docMap(goal), partitionKey: _pk));
+    refreshCosmosPolls(_topic);
     return goal.id;
   }
 
@@ -82,6 +94,7 @@ class GoalsService {
       order: next,
     );
     await safeCosmos(() => _container.create(_docMap(goal), partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   Future<String> createGoalWithFields({
@@ -113,6 +126,7 @@ class GoalsService {
       kind: kind,
     );
     await safeCosmos(() => _container.create(_docMap(goal), partitionKey: _pk));
+    refreshCosmosPolls(_topic);
     return goal.id;
   }
 
@@ -175,6 +189,7 @@ class GoalsService {
       kind: finalKind,
     );
     await safeCosmos(() => _container.upsert(_docMap(goal), partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   /// Deletes the listed goal docs in a single transactional batch. All goal
@@ -185,6 +200,7 @@ class GoalsService {
         .map((id) => BatchOperation.delete(id))
         .toList(growable: false);
     await safeCosmos(() => _container.executeBatch(ops, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   // --- UPDATE --------------------------------------------------------------
@@ -243,6 +259,7 @@ class GoalsService {
             raw,
     ];
     await safeCosmos(() => _container.replace(id, doc, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
     return true;
   }
 
@@ -269,6 +286,7 @@ class GoalsService {
     }
     if (ops.isEmpty) return;
     await safeCosmos(() => _container.executeBatch(ops, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   // --- SUBTREE BACKUP/RESTORE ----------------------------------------------
@@ -303,6 +321,7 @@ class GoalsService {
         .map((g) => BatchOperation.delete(g.id))
         .toList(growable: false);
     await safeCosmos(() => _container.executeBatch(ops, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   Future<void> restoreSubtree(SubtreeBackup backup) async {
@@ -312,6 +331,7 @@ class GoalsService {
       ops.add(BatchOperation.upsert({'id': id, 'type': _pk, ...data}));
     }
     await safeCosmos(() => _container.executeBatch(ops, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   Future<int> countDescendants(String rootId) async {
@@ -346,6 +366,7 @@ class GoalsService {
     if (doc == null) return;
     doc.addAll(changes);
     await safeCosmos(() => _container.replace(id, doc, partitionKey: _pk));
+    refreshCosmosPolls(_topic);
   }
 
   Future<List<Goal>> _fetchRoots() async {

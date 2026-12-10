@@ -494,7 +494,7 @@ void main() {
   // platform widget.
   group('sibling polls', () {
     Future<void> poll(WidgetTester tester) async {
-      await tester.pump(kCosmosPollInterval);
+      await tester.pump(kCosmosAuthoredPollInterval);
       await tester.pump();
     }
 
@@ -528,12 +528,14 @@ void main() {
       final before = lesson(tester);
 
       // The teacher adds a subgoal after the active one.
-      goals.docs['s5'] = _goalDoc(
-        id: 's5',
-        title: 'Functions',
-        parentId: 'r1',
-        order: 5000,
-        contentId: 'c5',
+      goals.upsert(
+        _goalDoc(
+          id: 's5',
+          title: 'Functions',
+          parentId: 'r1',
+          order: 5000,
+          contentId: 'c5',
+        ),
       );
       await poll(tester);
 
@@ -554,7 +556,7 @@ void main() {
       expect(enabled(tester, 'Previous'), isTrue);
 
       // The only seen page, "Print", becomes a side quest.
-      goals.docs['s1']!['optional'] = true;
+      goals.upsert({...goals['s1']!, 'optional': true});
       await poll(tester);
 
       expect(enabled(tester, 'Previous'), isFalse);
@@ -806,9 +808,9 @@ void main() {
       await mountOnMethods(tester);
       final before = tester.widget<LessonHtmlView>(find.byType(LessonHtmlView));
 
-      await tester.pump(kCosmosPollInterval);
+      await tester.pump(kCosmosAuthoredPollInterval);
       await tester.pump();
-      await tester.pump(kCosmosPollInterval);
+      await tester.pump(kCosmosAuthoredPollInterval);
       await tester.pump();
       expect(
         tester.widget<LessonHtmlView>(find.byType(LessonHtmlView)),
@@ -818,8 +820,8 @@ void main() {
       expect(webviews.widgetBuilds, 1);
 
       // The teacher writes a lesson for "Setup"'s only subgoal.
-      goals.docs['x1']!['contentId'] = 'x1';
-      await tester.pump(kCosmosPollInterval);
+      goals.upsert({...goals['x1']!, 'contentId': 'x1'});
+      await tester.pump(kCosmosAuthoredPollInterval);
       await tester.pump();
       expect(webviews.widgetBuilds, 1);
 
@@ -888,8 +890,8 @@ void main() {
       expectPage('lesson-four', 'BASICS', '4 / 4');
 
       // The teacher unlinks the lesson the student is reading.
-      goals.docs['s4']!['contentId'] = null;
-      await tester.pump(kCosmosPollInterval);
+      goals.upsert({...goals['s4']!, 'contentId': null});
+      await tester.pump(kCosmosAuthoredPollInterval);
       await settlePage(tester);
 
       expectPage('lesson-methods', 'STRINGS', '2 / 2');

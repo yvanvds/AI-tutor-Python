@@ -560,6 +560,57 @@ void main() {
     expect(find.byKey(const Key('questions-warning-s1_fine')), findsNothing);
   });
 
+  testWidgets('a question the grading called flawed itself (#374) is warned '
+      'about, of any type, before a disputed key', (tester) async {
+    await mount(
+      tester,
+      questions: [
+        {
+          ..._question(
+            id: 's1_flawed_code',
+            questionType: 'completeCodeQuestion',
+            payload: {
+              'type': 'complete_code',
+              'prompt': 'Toon het verschil.',
+              'code': 'print(___)',
+            },
+          ),
+          'questionFlawedCount': 1,
+          'questionFlawedAt': '2026-12-08T13:41:00.000Z',
+        },
+        {
+          ..._question(
+            id: 's1_flawed_pick',
+            payload: {
+              'type': 'multiple_choice',
+              'prompt': 'Wat drukt dit af?',
+              'code': 'print(1 + 1)',
+              'options': [
+                {'option': '2'},
+                {'option': '11'},
+              ],
+              'correct': '2',
+            },
+          ),
+          'questionFlawedCount': 2,
+          'keyDisputedCount': 1,
+        },
+      ],
+    );
+    await open(tester, 's1');
+
+    String warning(String id) =>
+        tester.widget<Text>(find.byKey(Key('questions-warning-$id'))).data!;
+    expect(
+      warning('s1_flawed_code'),
+      'The grading called the question itself wrong or unclear once.',
+    );
+    expect(
+      warning('s1_flawed_pick'),
+      'The grading called the question itself wrong or unclear 2 times.',
+    );
+  });
+
   testWidgets('without a `questions` container the page says what to create '
       'instead of failing', (tester) async {
     final missing = UnprovisionedCosmos('questions');

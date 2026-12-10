@@ -244,7 +244,6 @@ CodeFeedback _codeGrade(AnswerQuality quality, {FollowUp? followUp}) =>
       type: 'code_feedback',
       quality: quality,
       prompt: quality == AnswerQuality.correct ? 'Juist.' : 'Bijna.',
-      suggestion: '',
       followUp: followUp,
     );
 
@@ -415,9 +414,10 @@ void main() {
     connector.reply(first);
     await tutor().requestExercise();
 
+    // A wrong pick: a right one gets no follow-up (#372).
     at(2);
-    connector.reply(_pickGrade(AnswerQuality.correct, followUp: _followUp));
-    await tutor().submitMcqAnswer('rood');
+    connector.reply(_pickGrade(AnswerQuality.wrong, followUp: _followUp));
+    await tutor().submitMcqAnswer('iets anders');
     expect(history.records, hasLength(1));
     expectFollowUpInChat();
 

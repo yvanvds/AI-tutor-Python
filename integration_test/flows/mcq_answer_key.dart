@@ -20,6 +20,10 @@
 // (#215); when the bank already has the same generation, it counts the
 // dispute there and flags the question.
 //
+// And #374: a pick of the very option the disputed key names — the student
+// chose what the question meant. No signal of it counts, the record says
+// `keyPicked`, and the student is told the question had a mistake.
+//
 // Real app, real navigation, real quiz view, real TutorService → question
 // formatter → instruction generator → connector history bookkeeping → question
 // bank over the in-memory Cosmos. Only the model is scripted (`ScriptedLlm`,
@@ -88,15 +92,20 @@ String _gradeReply({
   required String text,
   required String quality,
   bool keyDisputed = false,
+  List<Map<String, String>> loSignals = const [],
 }) => llmEnvelope(
   text: text,
   meta: jsonEncode({
     'type': 'mcq_feedback',
     'overallQuality': quality,
-    'loSignals': <Object>[],
+    'loSignals': loSignals,
     if (keyDisputed) 'keyDisputed': true,
   }),
 );
+
+/// The notice after a pick of a key the grader called wrong (#374).
+const String _keyPickedNotice =
+    'This question had a mistake in it, so your answer does not count.';
 
 /// The option row for [label] — the `AnimatedContainer` that draws it.
 BoxDecoration _row(WidgetTester tester, String label) =>
@@ -447,6 +456,73 @@ void main() {
     expect(stored.keyDisputedAt, isNotNull);
     expect(stored.graderDisagreesWithKey, isTrue);
     expect(BankChoice.servable(stored), isFalse, reason: 'not served again');
+
+    await harness.dispose(tester);
+  });
+
+  testWidgets('a pick of the very option the disputed key names (#374): no '
+      'signal of it counts, the record says keyPicked, and the student is '
+      'told the question had a mistake', (tester) async {
+    const feedback = 'Nee: 2 * 3 is een vermenigvuldiging, dat geeft 6.';
+    final llm = ScriptedLlm([
+      _mcqReply(
+        prompt: 'Wat drukt print(2 * 3) af?',
+        code: _disputedCode,
+        options: _disputedOptions,
+        letter: 'B',
+      ),
+      _gradeReply(
+        text: feedback,
+        quality: 'wrong',
+        keyDisputed: true,
+        loSignals: const [
+          {
+            'subgoalId': 's1',
+            'loId': 'lo-print',
+            'signal': 'negative',
+            'strength': 'strong',
+          },
+        ],
+      ),
+    ]);
+    final harness = AppHarness(llm: llm);
+    await harness.boot(tester);
+
+    await openQuiz(tester, _truth);
+    await waitForIdle(tester, harness);
+    await pickAndWait(tester, harness, _wrongKey, 'dat geeft 6');
+
+    // The student sees why it does not count, in the chat next to the quiz.
+    await pumpUntilFound(tester, find.text(_keyPickedNotice));
+
+    await pumpUntil(
+      tester,
+      () => harness.cosmos['turn_history'].docs.isNotEmpty,
+      reason: 'the grade was not recorded',
+    );
+    final turn = harness.cosmos['turn_history'].docs.values.single;
+    expect(turn['keyDisputed'], isTrue);
+    expect(turn['keyPicked'], isTrue);
+    expect(turn['questionFlawed'], isNull);
+    // The grader's negative is on the record, and was not applied.
+    expect((turn['loSignals'] as List).single['signal'], 'negative');
+    expect(turn['appliedSignals'], isEmpty);
+    expect(harness.cosmos['lo_beliefs'].docs, isEmpty);
+    await pumpUntil(
+      tester,
+      () => harness.cosmos['turn_content'].docs.containsKey(turn['id']),
+      reason: 'the content was never written',
+    );
+    expect(
+      [
+        for (final d
+            in harness.cosmos['turn_content'][turn['id']
+                    as String]!['droppedSignals']
+                as List)
+          (d as Map)['reason'],
+      ],
+      ['keyPicked'],
+    );
 
     await harness.dispose(tester);
   });

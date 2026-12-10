@@ -4288,6 +4288,24 @@ abstract class AppLocalizations {
     int days,
   );
 
+  /// No description provided for @drawer_signals_kind_questionFlawed.
+  ///
+  /// In en, this message translates to:
+  /// **'Question with a mistake'**
+  String get drawer_signals_kind_questionFlawed;
+
+  /// The detail line of a flawed-question signal event (#374): the short ID of the question the grader found wrong or unclear; its negative signals did not count.
+  ///
+  /// In en, this message translates to:
+  /// **'question {id}: what was not right did not count'**
+  String drawer_signals_questionFlawed_detail(String id);
+
+  /// The detail line of a flawed-question signal event raised on a follow-up (#374): the short ID of the question that started the chain, whose own signals did count; the teacher may exclude it.
+  ///
+  /// In en, this message translates to:
+  /// **'seen in a follow-up on question {id}: that question counted, check it'**
+  String drawer_signals_questionFlawed_followUp_detail(String id);
+
   /// No description provided for @drawer_statusReports_title.
   ///
   /// In en, this message translates to:
@@ -4942,6 +4960,18 @@ abstract class AppLocalizations {
   /// **'This was a question about the explanation, so it does not count as an answer to your exercise. Answer at the question itself.'**
   String get chat_notice_pageQuestionNotAnAnswer;
 
+  /// No description provided for @chat_notice_disputedKeyPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'This question had a mistake in it, so your answer does not count.'**
+  String get chat_notice_disputedKeyPicked;
+
+  /// No description provided for @chat_notice_questionFlawed.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise had a mistake in it, so what was not right does not count against you.'**
+  String get chat_notice_questionFlawed;
+
   /// No description provided for @chat_notice_toQuestion_button.
   ///
   /// In en, this message translates to:
@@ -5157,6 +5187,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No answer key: the model did not name the correct option.'**
   String get questions_noKey;
+
+  /// No description provided for @questions_questionFlawed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The grading called the question itself wrong or unclear once.} other{The grading called the question itself wrong or unclear {count} times.}}'**
+  String questions_questionFlawed(int count);
 
   /// No description provided for @questions_answerKey_tooltip.
   ///

@@ -926,7 +926,7 @@ class TimetableDraftTest(_CommandTest):
         self.assertEqual((c["supervisedTurns"], c["homeTurns"]), (5, 1))
         # ×1.25 takes predict_b1 over the bar: the core goal counts.
         self.assertEqual(c["coreCounted"], 1)
-        self.assertIn("1.1.3-eval12", stdout)
+        self.assertIn("1.1.3-eval13", stdout)
         md = md_path.read_text(encoding="utf-8")
         self.assertIn("oefeningen deze periode: 5 onder toezicht, 1 thuis.", md)
         self.assertIn("weegt ×1,25, een oefening thuis ×1,0", md)
@@ -1299,7 +1299,7 @@ class Rules11Test(unittest.TestCase):
         return [self.answer(m, "correct" if c == "J" else "wrong", build) for m, c in enumerate(answers)]
 
     def test_the_rule_set_and_the_build_it_starts_from(self):
-        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval12")
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
         self.assertEqual(rules.FORGET, 0.7)
         self.assertTrue(rules.rules_11({"clientVersion": "2.13.0+30"}))
         self.assertTrue(rules.rules_11({"clientVersion": "2.13.1+31"}))
@@ -1400,7 +1400,7 @@ class Rules279Test(unittest.TestCase):
     def test_the_constants(self):
         self.assertEqual(rules.MCQ_POSITIVE, 0.5)
         self.assertEqual((rules.STAMP_OWN_RIGHT_MIN, rules.STAMP_OWN_RIGHT_NON_MCQ_MIN), (2, 1))
-        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval12")
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
 
     def test_a_pick_of_1_1_weighs_half_on_the_target_and_from_the_side(self):
         side = [_sig("sg-b", "predict_b1"), _sig("sg-b", "predict_b2")]
@@ -1488,7 +1488,7 @@ class MasteryGuard311Test(unittest.TestCase):
         return rules.replay(turns, GOALS, variant=rules.Variant(**variant))[key or self.KEY]
 
     def test_the_rule_set_and_the_build_it_starts_from(self):
-        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval12")
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
         self.assertTrue(rules.mastery_guard({"clientVersion": "2.15.0+32"}))
         self.assertFalse(rules.mastery_guard({"clientVersion": "2.14.0+31"}))
         self.assertFalse(rules.mastery_guard({}))
@@ -1587,7 +1587,7 @@ class FollowUp326Test(unittest.TestCase):
         return rules.replay(turns, GOALS, variant=rules.Variant(**variant))[self.KEY]
 
     def test_the_rule_set_and_the_build_it_starts_from(self):
-        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval12")
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
         self.assertTrue(rules.follow_up_counts({"clientVersion": "2.16.0+33"}))
         self.assertTrue(rules.follow_up_counts({"clientVersion": "2.17.1+40"}))
         self.assertFalse(rules.follow_up_counts({"clientVersion": "2.15.0+32"}))
@@ -3082,7 +3082,7 @@ class DocStamp327Test(unittest.TestCase):
         return rules.replay(turns, GOALS, variant=rules.Variant(**variant), stamps=stamps)[_LIEN_KEY]
 
     def test_the_rule_set(self):
-        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval12")
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
 
     def test_a_doc_stamp_the_replay_does_not_give_guards_as_in_the_app(self):
         turns = _lien_turns()
@@ -3385,7 +3385,7 @@ class Exclusion342Test(unittest.TestCase):
         return rules.replay(turns, GOALS, **kw).get(self.KEY)
 
     def test_the_rule_set_and_the_field(self):
-        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval12")
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
         self.assertTrue(rules.is_excluded({"excluded": _MARK}))
         for t in ({}, {"excluded": None}, {"excluded": {}}, {"excluded": False}):
             self.assertFalse(rules.is_excluded(t))
@@ -4259,6 +4259,169 @@ class MarkeerTest(_MilaTest):
     def row_of(self, stdout: str, name: str) -> list[str]:
         line = next(line for line in stdout.splitlines() if line.startswith(name))
         return line.split()[-6:]
+
+
+
+# #374: a question with a fault. From build 3.2.0 the app drops every signal
+# of a pick of the answer key the grader called wrong, and the negatives of a
+# question the grader called wrong or unclear; the replay does the same.
+_BUILD_32 = {"clientVersion": "3.2.0+36"}
+_BUILD_31 = {"clientVersion": "3.1.0+35"}
+
+
+def _fault_turn(uid: str, minute: int, subgoal: str, lo: str, quality: str = "correct", signal: str = "positive",
+                strength: str = "strong", build: dict | None = None, **extra) -> dict:
+    """An oefening on 2026-11-30 on [build] (3.2.0 by default), at home."""
+    t = _turn(f"2026-11-30T09:{minute:02d}:00.000Z", subgoal, lo, uid=uid, overallQuality=quality,
+              loSignals=[_sig(subgoal, lo, strength, signal)], **(build or _BUILD_32))
+    t.update(extra)
+    return t
+
+
+_PICKED = {"keyPicked": True, "keyDisputed": True}
+_FLAWED = {"questionFlawed": True}
+
+
+class QuestionFault374Test(unittest.TestCase):
+    """#374, rule set `1.1.3-eval13`: from the build that brought it
+    (`question_faults`), a pick of the answer key the grader called wrong
+    gives no signal, and a question the grader called flawed gives no
+    negative — its positives count. Forward only: an earlier build counts
+    the signals as it wrote them."""
+
+    KEY = ("sg-b", "predict_b1")
+
+    def answer(self, minute: int, quality: str = "correct", build: dict | None = None, **extra) -> dict:
+        signal = "negative" if quality == "wrong" else "positive"
+        strength = "moderate" if quality == "partial" else "strong"
+        return _fault_turn("u-x", minute, "sg-b", "predict_b1", quality, signal, strength, build, **extra)
+
+    def lo(self, turns: list[dict]) -> rules.LoState | None:
+        return rules.replay(turns, GOALS).get(self.KEY)
+
+    def test_the_rule_set_and_the_build_it_starts_from(self):
+        self.assertEqual(rules.RULES_VERSION, "1.1.3-eval13")
+        self.assertTrue(rules.question_faults(_BUILD_32))
+        self.assertTrue(rules.question_faults({"clientVersion": "3.4.1+40"}))
+        self.assertFalse(rules.question_faults(_BUILD_31))
+        self.assertFalse(rules.question_faults({}))
+
+    def test_a_picked_disputed_key_gives_nothing(self):
+        before = [self.answer(0)]
+        for quality in ("wrong", "correct"):
+            turns = before + [self.answer(5, quality, questionType="mcQuestion", **_PICKED)]
+            # As if it were not there: no weight, no clock, no own question.
+            self.assertEqual(self.lo(turns), self.lo(before), quality)
+        # On its own it writes no state at all.
+        self.assertIsNone(self.lo([self.answer(0, "wrong", questionType="mcQuestion", **_PICKED)]))
+
+    def test_a_disputed_key_not_picked_counts(self):
+        # The grader disputed the key and the student picked another option:
+        # the pick is the student's own.
+        turns = [self.answer(0, "wrong", questionType="mcQuestion", keyDisputed=True)]
+        self.assertGreater(self.lo(turns).beta, 1.0)
+        self.assertEqual(self.lo(turns).own_questions, 1)
+
+    def test_a_flawed_question_drops_its_negative_and_keeps_its_positive(self):
+        before = [self.answer(0)]
+        wrong = before + [self.answer(5, "wrong", **_FLAWED)]
+        self.assertEqual(self.lo(wrong), self.lo(before))
+        right = self.lo([self.answer(0, **_FLAWED)])
+        self.assertEqual((right.own_questions, right.own_right), (1, 1))
+        self.assertGreater(right.alpha, 1.0)
+
+    def test_a_flawed_follow_up_drops_its_own_negative_only(self):
+        own = self.answer(0, "partial")
+        follow_up = self.answer(1, "wrong", isFollowUp=True, chainDepth=1, **_FLAWED)
+        # The own question counted as it was; the follow-up's negative not.
+        self.assertEqual(self.lo([own, follow_up]), self.lo([own]))
+
+    def test_an_earlier_build_counts_them_as_it_wrote_them(self):
+        picked = [self.answer(0, "wrong", _BUILD_31, questionType="mcQuestion", **_PICKED)]
+        flawed = [self.answer(0, "wrong", _BUILD_31, **_FLAWED)]
+        for turns in (picked, flawed):
+            self.assertGreater(self.lo(turns).beta, 1.0)
+            self.assertEqual(self.lo(turns).own_questions, 1)
+
+
+class FlawedOefeningen374Test(unittest.TestCase):
+    """`diagnostics.flawed_oefeningen` (#374): the oefeningen whose question
+    the grader said was at fault, with the id to give `markeer`."""
+
+    def test_a_follow_up_names_the_question_that_started_the_chain(self):
+        own = _fault_turn("u-x", 0, "sg-b", "predict_b1", "partial", "positive", "moderate")
+        other = _fault_turn("u-x", 1, "sg-b", "predict_b1", isFollowUp=True, chainDepth=1)
+        event = {"kind": "questionFlawed", "severity": "audit",
+                 "details": {"followUp": True, "chainStartId": own["id"]}}
+        flawed = _fault_turn("u-x", 2, "sg-b", "predict_b1", "wrong", "negative", "weak",
+                             isFollowUp=True, chainDepth=2, signalEvents=[event], **_FLAWED)
+        rows = dx.flawed_oefeningen([flawed, other, own])
+        self.assertEqual([(r["id"], r["mark"], r["follow_up"], r["kind"]) for r in rows],
+                         [(flawed["id"], own["id"], True, "vraag")])
+        # Without the event (it went missing), the last question before it
+        # that is no follow-up.
+        flawed.pop("signalEvents")
+        self.assertEqual(dx.flawed_oefeningen([own, other, flawed])[0]["mark"], own["id"])
+
+    def test_an_own_question_and_a_picked_key_name_themselves(self):
+        picked = _fault_turn("u-x", 0, "sg-b", "predict_b1", "wrong", "negative", questionType="mcQuestion", **_PICKED)
+        flawed = _fault_turn("u-x", 5, "sg-a", "recall_a1", "partial", "negative", "moderate", **_FLAWED)
+        disputed_only = _fault_turn("u-x", 9, "sg-a", "recall_a1", "wrong", "negative", keyDisputed=True)
+        rows = dx.flawed_oefeningen([picked, flawed, disputed_only])
+        self.assertEqual([(r["mark"], r["kind"], r["excluded"]) for r in rows],
+                         [(picked["id"], "sleutel", False), (flawed["id"], "vraag", False)])
+        flawed["excluded"] = _MARK
+        self.assertTrue(dx.flawed_oefeningen([flawed])[0]["excluded"])
+
+
+# #374: a class of one made-up student on build 3.2.0. Fons answered
+# predict_b1 half right, and its follow-up wrong, which the grader blamed on
+# the question that started the chain; then he picked an answer key that the
+# grader called wrong, and answered a question with a gap in it wrong.
+KLAS_FOUT = "6FOUT"
+ACCOUNTS += [
+    {"uid": "u-fons", "firstName": "Fons", "lastName": "Fout", "className": KLAS_FOUT,
+     "updatedAt": "2026-11-30T09:20:05Z", "calibration": {"difficulty": "medium"}},
+]
+_FONS_OWN = _fault_turn("u-fons", 0, "sg-b", "predict_b1", "partial", "positive", "moderate")
+TURNS["u-fons"] = [
+    _FONS_OWN,
+    _fault_turn("u-fons", 1, "sg-b", "predict_b1", "wrong", "negative", "weak", isFollowUp=True, chainDepth=1,
+                signalEvents=[{"kind": "questionFlawed", "severity": "audit",
+                               "details": {"followUp": True, "chainStartId": _FONS_OWN["id"]}}],
+                **_FLAWED),
+    _fault_turn("u-fons", 5, "sg-a", "recall_a1", "wrong", "negative", questionType="mcQuestion", **_PICKED),
+    _fault_turn("u-fons", 10, "sg-a", "write_a2", "wrong", "negative", **_FLAWED),
+]
+
+
+class FlawedDraft374Test(_CommandTest):
+    """`draft` lists the oefeningen with a fault in the question (#374), with
+    the ids for `markeer`; the number is the replay without their dropped
+    signals."""
+
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch.object(evaluate, "_now", lambda: dt.datetime(2026, 12, 1, 18, 0, tzinfo=dt.timezone.utc))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_the_concept_lists_them_with_the_id_to_mark(self):
+        md = self.draft(KLAS_FOUT)[0].read_text(encoding="utf-8")
+        self.assertIn("3 oefeningen met een fout in de vraag", self.section(md, "Overzicht"))
+        fons = self.section(md, "Fons Fout")
+        self.assertIn("**Fout in de vraag:** 3 oefeningen (#374).", fons)
+        follow_up, picked = TURNS["u-fons"][1]["id"], TURNS["u-fons"][2]["id"]
+        self.assertIn(f"vervolgvraag `{follow_up}`, op vraag `{_FONS_OWN['id']}`", fons)
+        self.assertIn(f"foute sleutel gekozen · fout · `{picked}`", fons)
+        self.assertIn(f"fout in de vraag · fout · `{TURNS['u-fons'][3]['id']}`", fons)
+
+    def test_no_dropped_signal_weighs(self):
+        st = rules.replay(TURNS["u-fons"], GOALS)
+        # The picked key wrote nothing, nor did the flawed question's negative.
+        self.assertNotIn(("sg-a", "recall_a1"), st)
+        self.assertNotIn(("sg-a", "write_a2"), st)
+        self.assertEqual(st[("sg-b", "predict_b1")], rules.replay(TURNS["u-fons"][:1], GOALS)[("sg-b", "predict_b1")])
 
 
 if __name__ == "__main__":

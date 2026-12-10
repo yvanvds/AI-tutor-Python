@@ -466,7 +466,6 @@ void main() {
       CodeFeedback(
         type: 'code_feedback',
         prompt: 'Bijna.',
-        suggestion: '',
         quality: AnswerQuality.partial,
         followUp: const FollowUp(question: 'Wat drukt print(3 + 4) af?'),
       ),

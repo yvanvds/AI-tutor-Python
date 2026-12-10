@@ -209,9 +209,11 @@ class TurnHistoryService {
   /// Every record of [uid] from [from] on, on every subgoal — graded turns
   /// and audit records alike, oldest first — for the no-progress check
   /// (#229): the graded turns say when the student switched subgoals or
-  /// paused and how the answers went, the audit records whether it already
-  /// raised the alert. Only the fields the check reads are fetched; the
-  /// rest of each record comes back as `fromCosmos` defaults.
+  /// paused and how the answers went — and whether the question had a fault
+  /// (#374, `keyPicked`, `questionFlawed`: not read, #385) — the audit
+  /// records whether it already raised the alert. Only the fields the check
+  /// reads are fetched; the rest of each record comes back as `fromCosmos`
+  /// defaults.
   Future<List<PersistedTurnRecord>> listSince(
     String uid, {
     required DateTime from,
@@ -221,7 +223,7 @@ class TurnHistoryService {
         'SELECT c.id, c.uid, c.turnAt, c.subgoalId, c.questionType, '
         'c.targetLOIds, c.isFollowUp, c.isWarmUp, c.isRecheck, '
         'c.overallQuality, c.calibrationAfter, c.loStatusAfter, '
-        'c.subgoalAdvanced, c.signalEvents '
+        'c.subgoalAdvanced, c.signalEvents, c.keyPicked, c.questionFlawed '
         'FROM c WHERE c.uid = @uid AND c.turnAt >= @from',
         parameters: {'@uid': uid, '@from': from.toUtc().toIso8601String()},
         partitionKey: uid,

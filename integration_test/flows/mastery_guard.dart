@@ -13,8 +13,11 @@
 // an LO that is mastered is tried with forgetting first; would that leave
 // it under the bar, the evidence is added without forgetting.
 //
-// Flow 1, on "Print" with two LOs, lo-a one right answer from mastery:
-//   1. lo-a right                → mastered, share 0.5; a follow-up comes
+// Flow 1, on "Print" with two LOs, lo-a one strong positive from mastery.
+// Since #372 a right answer gets no follow-up (CONDUCTOR_POLICY §6.3), so
+// the own question here is graded `partial`, with a strong positive on
+// lo-a — the part on lo-a was right:
+//   1. lo-a partial              → mastered, share 0.5; a follow-up comes
 //   2. the follow-up, right      → still mastered, share still 0.5
 //   3. lo-b right                → (lo-b needs a second right answer)
 //   4. the next question is on lo-b again, not on lo-a
@@ -115,13 +118,15 @@ void main() {
     final written = DateTime.now().toUtc().subtract(const Duration(minutes: 5));
     final llm = ScriptedLlm([
       completeCodeReply(text: 'Print een zin.', code: _exercises[0]),
-      // 1. lo-a right: (4.4, 1) → (5.38, 1), mastered. With a follow-up.
+      // 1. lo-a partial, with a strong positive on it: (4.4, 1) → (5.38,
+      //    1), mastered. With a follow-up, which a right answer would not
+      //    get (#372).
       llmEnvelope(
-        text: 'Helemaal juist.',
+        text: 'Bijna: de tekst klopt, maar er ontbreekt een spatie.',
         meta: jsonEncode({
           'type': 'code_feedback',
           'suggestion': '',
-          'overallQuality': 'correct',
+          'overallQuality': 'partial',
           'loSignals': [_positive('s1', 'lo-a')],
           'followUp': {'question': 'Waarom staan er aanhalingstekens?'},
         }),
@@ -208,7 +213,7 @@ void main() {
     Map<String, dynamic> storedA() =>
         harness.cosmos['lo_beliefs'].docs['${kStudentUid}_s1_lo-a']!;
 
-    // 1. The own question, right: mastered.
+    // 1. The own question, partial with a strong positive: mastered.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForTurns(tester, harness, 1);
     final own = turns(harness)[0];

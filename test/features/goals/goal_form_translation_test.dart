@@ -268,7 +268,7 @@ void main() {
 
     // The Dutch description changes elsewhere; the next poll brings it in.
     goals.upsert({...goals['s1']!, 'description': 'Tekst tonen met print().'});
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
 
     expect(find.byKey(_stale), findsOneWidget);
@@ -354,7 +354,7 @@ void main() {
     ).toMap();
 
     translations.upsert(printing('Printing'), partitionKey: 'en');
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
     expect(fieldText(tester, find.byKey(_titleKey)), 'Printing');
     expect(find.byKey(_current), findsOneWidget);
@@ -363,7 +363,7 @@ void main() {
     await tester.enterText(find.byKey(_titleKey), 'Print things');
     await tester.pump();
     translations.upsert(printing('Output'), partitionKey: 'en');
-    await tester.pump(kCosmosPollInterval);
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
     expect(fieldText(tester, find.byKey(_titleKey)), 'Print things');
 

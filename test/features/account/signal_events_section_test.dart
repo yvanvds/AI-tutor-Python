@@ -5,12 +5,15 @@
 // one in red and counted by the acknowledge button. A stuck student (#229):
 // the subgoal by its title, since when, how many of the last answers were
 // not right and the LO asked most with its μ. A run of lost grades (#229):
-// how many in a row, and on which LO.
+// how many in a row, and on which LO. A question with a fault (#374): the
+// question by its short ID, and on a follow-up that the question before it
+// counted.
 
 import 'package:ai_tutor_python/features/account/detail/signal_events_section.dart';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/services/goal/goal.dart';
 import 'package:ai_tutor_python/services/goal/learning_objective.dart';
+import 'package:ai_tutor_python/services/question_bank/bank_question.dart';
 import 'package:ai_tutor_python/services/student_state/turn_history_service.dart';
 import 'package:ai_tutor_python/services/student_state/turn_record.dart';
 import 'package:ai_tutor_python/services/supervision/no_progress.dart';
@@ -291,6 +294,61 @@ void main() {
       find.textContaining(
         '3 vragen op rij zonder oordeel op het leerdoel dat ze vroegen, de '
         'laatste op Use print() to show text',
+      ),
+      findsOneWidget,
+    );
+
+    await unmount(tester);
+  });
+
+  testWidgets('#374: a flawed question names the question by its short ID; '
+      'on a follow-up, the question that started the chain, which counted', (
+    tester,
+  ) async {
+    const id = 's1_9f2c4e7a1b3d5c6e';
+    final short = BankQuestion.shortIdOf(id);
+    await mount(tester, [
+      TurnSignalEvent.of(
+        TurnSignalEventKind.questionFlawed,
+        details: {'questionId': id},
+      ),
+      TurnSignalEvent.of(
+        TurnSignalEventKind.questionFlawed,
+        details: {'questionId': id, 'followUp': true, 'chainStartId': 't0'},
+      ),
+    ]);
+
+    expect(find.text('Question with a mistake'), findsNWidgets(2));
+    expect(
+      find.textContaining('question $short: what was not right did not count'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'seen in a follow-up on question $short: that question counted, '
+        'check it',
+      ),
+      findsOneWidget,
+    );
+    // Audit only: nothing to acknowledge.
+    expect(find.text('Acknowledge (0)'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('#374: a flawed question, in Dutch', (tester) async {
+    const id = 's1_9f2c4e7a1b3d5c6e';
+    await mount(tester, [
+      TurnSignalEvent.of(
+        TurnSignalEventKind.questionFlawed,
+        details: {'questionId': id},
+      ),
+    ], locale: const Locale('nl'));
+
+    expect(find.text('Vraag met een fout'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'vraag ${BankQuestion.shortIdOf(id)}: wat niet juist was, telde niet',
       ),
       findsOneWidget,
     );

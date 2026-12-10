@@ -20,11 +20,27 @@ import 'package:gpt_markdown/gpt_markdown.dart';
 /// - System pills / chips (single short word)
 /// - Streaming chat bubbles (already use `instantMarkdown` from
 ///   `flyer_chat_text_stream_message`)
+///
+/// Emphasis follows CommonMark's rule that a delimiter followed by a space
+/// does not open (#371): a Python formula in prose, `E = m * v ** 2 / 2`,
+/// keeps every asterisk instead of turning ` v *` into italics.
 class TutorMarkdown extends StatelessWidget {
   const TutorMarkdown(this.text, {super.key, this.style});
 
   final String text;
   final TextStyle? style;
+
+  /// gpt_markdown's own inline components, in its order, with bold, italic
+  /// and strikethrough swapped for the versions below (#371).
+  static final List<MarkdownComponent> _inlineComponents = [
+    for (final component in MarkdownComponent.inlineComponents)
+      switch (component) {
+        BoldMd() => _BoldMd(),
+        ItalicMd() => _ItalicMd(),
+        StrikeMd() => _StrikeMd(),
+        _ => component,
+      },
+  ];
 
   /// A getter, not a cached field: `AppColors.fg` follows the active palette
   /// (#32) and a value captured once would keep the other theme's ink.
@@ -39,6 +55,7 @@ class TutorMarkdown extends StatelessWidget {
       child: GptMarkdown(
         text,
         style: base,
+        inlineComponents: _inlineComponents,
         highlightBuilder: (context, span, _) =>
             TutorInlineCode(span, fontSize: base.fontSize ?? 14),
         codeBuilder: (context, language, code, closed) =>
@@ -77,6 +94,36 @@ class TutorInlineCode extends StatelessWidget {
       ),
     );
   }
+}
+
+// gpt_markdown's emphasis patterns (1.1.4; #371 found them unchanged in
+// 1.4.1) test the opening delimiter with `(?<!\s)` — a lookbehind, so it
+// looks at the delimiter itself and always passes. In `m * v ** 2` the `*`
+// after `m` then opened an italic span that closed on the second `*` of
+// `**`, and two asterisks of the formula vanished (#371). These check the
+// opener with a lookahead, as CommonMark does: a delimiter followed by a
+// space does not open. Apart from that, and the italic rule below, each
+// pattern, its flags and the span it builds are gpt_markdown's own.
+
+/// `**bold**`.
+class _BoldMd extends BoldMd {
+  @override
+  RegExp get exp => RegExp(r"(?<!\*)\*\*(?!\s)(.+?)(?<!\s)\*\*(?!\*)");
+}
+
+/// `*italic*`. A single `*` that touches another `*` belongs to a `**` run
+/// and never opens or closes italics on its own: in `a ** 2 + b ** 2` the
+/// first `*` of one power would otherwise open on the second `*` of the next.
+class _ItalicMd extends ItalicMd {
+  @override
+  RegExp get exp =>
+      RegExp(r"(?:(?<!\*)\*(?![\s*])(.+?)(?<![\s*])\*(?!\*))", dotAll: true);
+}
+
+/// `~~strikethrough~~`.
+class _StrikeMd extends StrikeMd {
+  @override
+  RegExp get exp => RegExp(r"(?<!\*)\~\~(?!\s)(.+?)(?<!\s)\~\~(?!\*)");
 }
 
 class _CodeBlock extends StatelessWidget {

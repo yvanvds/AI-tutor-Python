@@ -1347,7 +1347,6 @@ void main() {
             type: 'code_feedback',
             quality: AnswerQuality.correct,
             prompt: 'Goed.',
-            suggestion: '',
             loSignals: const [
               LoSignal(
                 subgoalId: 's1',

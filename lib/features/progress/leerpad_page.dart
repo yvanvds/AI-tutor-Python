@@ -33,55 +33,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// its tile, to finish or to review it (#280): the oefeningen go to that
 /// subgoal until the student goes back with "Verder", which stays on the
 /// card of the goal in progress meanwhile.
-class LeerpadPage extends ConsumerWidget {
+///
+/// The polls of the goals and the progress are made once per visit, not per
+/// build (#386): the page rebuilds with every XP change of the 5 s progress
+/// poll, and a new subscription starts with a full fetch — of every goal,
+/// which since #381 is otherwise fetched only when one changed.
+class LeerpadPage extends ConsumerStatefulWidget {
   const LeerpadPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goalsService = ref.read(goalsServiceProvider);
-    final progressService = ref.read(progressServiceProvider);
+  ConsumerState<LeerpadPage> createState() => _LeerpadPageState();
+}
+
+class _LeerpadPageState extends ConsumerState<LeerpadPage> {
+  late final Stream<List<Goal>> _goals = ref
+      .read(goalsServiceProvider)
+      .streamAllGoals();
+  late final Stream<List<Progress>> _progress = ref
+      .read(progressServiceProvider)
+      .watchAll();
+
+  @override
+  Widget build(BuildContext context) {
     final topic = ref.watch(profileProvider).topic;
     final trajectRead = ref.watch(studentTrajectProvider);
-    if (!trajectRead.hasValue && !trajectRead.hasError) {
-      return Container(
-        color: AppColors.ink0,
-        child: const Center(child: CircularProgressIndicator()),
-      );
-    }
     // A traject that could not be read is no reason to keep the path from
     // the student (the reader already fell back on what it read last): the
     // one read before, else every root goal by `order`, as before #355.
     final traject = trajectRead.valueOrNull;
 
+    // Both builders stay mounted for the whole visit: a poll is listened to
+    // once (#386).
     return Container(
       color: AppColors.ink0,
       child: StreamBuilder<List<Goal>>(
-        stream: goalsService.streamAllGoals(),
-        builder: (context, goalsSnap) {
-          if (goalsSnap.hasError) {
-            return _Centered(AppLocalizations.of(context).progress_loadError);
-          }
-          if (!goalsSnap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+        stream: _goals,
+        builder: (context, goalsSnap) => StreamBuilder<List<Progress>>(
+          stream: _progress,
+          builder: (context, progressSnap) {
+            if (!trajectRead.hasValue && !trajectRead.hasError) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (goalsSnap.hasError) {
+              return _Centered(AppLocalizations.of(context).progress_loadError);
+            }
+            if (!goalsSnap.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          final goals = goalsSnap.data!;
-          if (trajectRoots(goals, traject).isEmpty) {
-            return _Centered(AppLocalizations.of(context).progress_empty);
-          }
+            final goals = goalsSnap.data!;
+            if (trajectRoots(goals, traject).isEmpty) {
+              return _Centered(AppLocalizations.of(context).progress_empty);
+            }
 
-          return StreamBuilder<List<Progress>>(
-            stream: progressService.watchAll(),
-            builder: (context, progressSnap) {
-              return _LeerpadBody(
-                goals: goals,
-                traject: traject,
-                progress: progressSnap.data ?? const [],
-                topic: topic,
-              );
-            },
-          );
-        },
+            return _LeerpadBody(
+              goals: goals,
+              traject: traject,
+              progress: progressSnap.data ?? const [],
+              topic: topic,
+            );
+          },
+        ),
       ),
     );
   }

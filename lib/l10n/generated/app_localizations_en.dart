@@ -2605,6 +2605,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get drawer_signals_kind_questionFlawed => 'Question with a mistake';
+
+  @override
+  String drawer_signals_questionFlawed_detail(String id) {
+    return 'question $id: what was not right did not count';
+  }
+
+  @override
+  String drawer_signals_questionFlawed_followUp_detail(String id) {
+    return 'seen in a follow-up on question $id: that question counted, check it';
+  }
+
+  @override
   String get drawer_statusReports_title => 'Status reports';
 
   @override
@@ -3009,6 +3022,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This was a question about the explanation, so it does not count as an answer to your exercise. Answer at the question itself.';
 
   @override
+  String get chat_notice_disputedKeyPicked =>
+      'This question had a mistake in it, so your answer does not count.';
+
+  @override
+  String get chat_notice_questionFlawed =>
+      'This exercise had a mistake in it, so what was not right does not count against you.';
+
+  @override
   String get chat_notice_toQuestion_button => 'Go to the question';
 
   @override
@@ -3152,6 +3173,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get questions_noKey =>
       'No answer key: the model did not name the correct option.';
+
+  @override
+  String questions_questionFlawed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The grading called the question itself wrong or unclear $count times.',
+      one: 'The grading called the question itself wrong or unclear once.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get questions_answerKey_tooltip => 'Answer key';

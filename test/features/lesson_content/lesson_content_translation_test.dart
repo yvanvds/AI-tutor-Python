@@ -16,6 +16,7 @@
 import 'dart:io';
 
 import 'package:ai_tutor_python/core/cosmos_client.dart';
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/lesson_content/lesson_content_page.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';
 import 'package:ai_tutor_python/services/auth/auth_service.dart';
@@ -335,7 +336,7 @@ void main() {
     expect(badge('Print', TranslationStatus.current), findsOneWidget);
 
     content.upsert({...content['s1']!, 'body': '<p>Anders.</p>'});
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(kCosmosAuthoredPollInterval);
     await settle(tester);
 
     expect(badge('Print', TranslationStatus.stale), findsOneWidget);

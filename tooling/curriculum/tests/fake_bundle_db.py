@@ -47,8 +47,6 @@ def _q(qid, subgoal, status="active", **extra):
         "correctCount": 5,
         "lastAskedAt": "2026-10-20T09:00:00.000Z",
         "optionFeedback": [{"option": "x", "text": "x is de naam, niet de waarde.", "quality": "wrong", "version": 1}],
-        "keyDisputedCount": 1,
-        "keyDisputedAt": "2026-10-21T09:00:00.000Z",
         "status": status,
         **_COSMOS_META,
     }
@@ -103,6 +101,14 @@ DOCS: dict[str, list[dict]] = {
         _q("toekennen_aaaa", "toekennen"),
         _q("toekennen_bbbb", "toekennen", difficulty="medium"),
         _q("toekennen_cccc", "toekennen", status="hidden", hiddenBy="auto", hiddenAt="2026-10-22T09:00:00.000Z"),
+        # Active, but a grading called it flawed (#374): not served, so it
+        # does not leave either.
+        _q("toekennen_dddd", "toekennen", questionFlawedCount=1, questionFlawedAt="2026-12-08T13:41:00.000Z"),
+        # Active, but a grading called its answer key wrong (#198, #384),
+        # on a pick of another wrong option: the kept feedback agrees with
+        # the key, so only the counter says the key is in doubt. The app
+        # does not serve it, so it does not leave either.
+        _q("toekennen_eeee", "toekennen", keyDisputedCount=1, keyDisputedAt="2026-10-21T09:00:00.000Z"),
     ],
     # Student data: never read.
     "accounts": [{"id": "uid-leerling-1", "uid": "uid-leerling-1", "firstName": "Testa", "lastName": "Voorbeeld"}],

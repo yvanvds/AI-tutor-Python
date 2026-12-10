@@ -20,8 +20,22 @@ storage for the clients of that day (checked 2026-09-23 on 6EWI and
 6WEWI), before the one-time rewrite of `lo_beliefs` put their docs under
 the current rules.
 
-Rule set `1.1.3-eval12` = PUNTENFORMULE v1.1.3, replayed from the turn
-log. `eval12` (#342) skips an oefening the teacher marked as not counting
+Rule set `1.1.3-eval13` = PUNTENFORMULE v1.1.3, replayed from the turn
+log. `eval13` (#374) follows the app in not holding a student to a broken
+question, from the build that brought it (`QUESTION_FAULT_FROM`, by the
+turn's `clientVersion`, `fault_drops`): a multiple-choice pick of the answer
+key that the grader called wrong (`keyPicked` with `keyDisputed` on the
+record) gives no signal at all — the student chose what the question meant —
+and a question the grader called wrong, self-contradictory or missing what
+the answer depends on (`questionFlawed`) gives no negative; a positive of it
+counts. A dropped signal on the target is no own question, so neither the
+stuck count nor the right counts move, and a follow-up finishes nothing on
+it (#326). On a follow-up the flag drops the follow-up's own negatives; the
+question that started the chain counted as it was, and the draft lists it
+for the teacher (`markeer`, #342). A turn from an earlier build replays as
+that build wrote it — none of them carries the flags.
+
+`eval12` (#342) skips an oefening the teacher marked as not counting
 (`is_excluded`: the field `excluded` on its `turn_history` doc, which
 `evaluate.py markeer` writes — an answer pasted from a chatbot). It stays
 in the log, but gives no signal and no transfer credit: no μ, no stamp, no
@@ -198,7 +212,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-RULES_VERSION = "1.1.3-eval12"
+RULES_VERSION = "1.1.3-eval13"
 
 PRIOR = 1.0
 # A backstop since #278: forgetting keeps the evidence under 14.
@@ -216,6 +230,11 @@ MASTERY_GUARD_FROM = (2, 15, 0)
 # it, a right follow-up on an own question answered `partial` counts that
 # own question as right (`follow_up_counts`).
 FOLLOW_UP_RIGHT_FROM = (2, 16, 0)
+# #374 (`QuestionFault` in the conductor): from the build that brought it, a
+# pick of a key the grader called wrong gives no signal, and a question the
+# grader called flawed gives no negative (`fault_drops`). The next release
+# after 3.1.0+35.
+QUESTION_FAULT_FROM = (3, 2, 0)
 # #279, from the same build: a right pick weighs half
 # (`PolicyConstants.multipleChoicePositiveFactor`), and the stamp wants two
 # own questions answered right, one of them no multiple choice
@@ -449,6 +468,35 @@ def follow_up_counts(turn: dict) -> bool:
     follow-up."""
     v = build_version(turn)
     return v is not None and v >= FOLLOW_UP_RIGHT_FROM
+
+
+def question_faults(turn: dict) -> bool:
+    """Whether the build that wrote [turn] drops the signals a fault of the
+    question covers (#374). Older builds, and turns without `clientVersion`,
+    knew no fault and wrote no flag for one."""
+    v = build_version(turn)
+    return v is not None and v >= QUESTION_FAULT_FROM
+
+
+def fault_drops(turn: dict, kind: str) -> bool:
+    """Whether the conductor dropped a signal of [kind] on [turn] because the
+    question itself was wrong (#374, `QuestionFault.covers`): every signal of
+    a pick of the answer key the grader called wrong (`keyPicked` with
+    `keyDisputed`), a negative of a question the grader called flawed
+    (`questionFlawed`). Only from `QUESTION_FAULT_FROM`."""
+    if not question_faults(turn):
+        return False
+    if turn.get("keyPicked") is True and turn.get("keyDisputed") is True:
+        return True
+    return turn.get("questionFlawed") is True and kind == "negative"
+
+
+def is_flawed(turn: dict) -> bool:
+    """A turn on which the grader called the question itself wrong or
+    unclear (#374): `questionFlawed` on the record. The app flags it for the
+    teacher; `draft` lists it, so the teacher can mark the question with
+    `markeer` (#342) — on a follow-up, the question that started the chain."""
+    return turn.get("questionFlawed") is True
 
 
 def is_audit(turn: dict) -> bool:
@@ -895,6 +943,8 @@ def replay(
             kind = s.get("signal")
             if kind not in ("positive", "negative", "neutral"):
                 continue
+            if fault_drops(t, kind):
+                continue  # #374: the question's fault, not the student's; the app drops it first
             sig_sg = s.get("subgoalId") or scope.probed
             reading = scope.reading(goals, sig_sg, s["loId"])
             if reading is None:

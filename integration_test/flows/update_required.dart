@@ -19,6 +19,9 @@
 //     no **Later** this time;
 //   - detection: `clientVersion` on every `turn_history` doc.
 //
+// `config/global` is polled every five minutes since #381; the flow drives
+// that tick itself (`debugTickCosmosPolls`) after a write elsewhere.
+//
 // Run (all flows, one app process — see app_test.dart):
 //   flutter test integration_test -d windows
 // Run just this flow:
@@ -26,6 +29,7 @@
 
 import 'dart:typed_data';
 
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
 import 'package:ai_tutor_python/features/session/modes/explain_view.dart';
 import 'package:ai_tutor_python/features/session/modes/practice_view.dart';
@@ -155,6 +159,7 @@ void main() {
 
     // The teacher sets the minimum above every build there is.
     harness.cosmos['config'].upsert(configDoc(minimumVersion: '99.0.0'));
+    debugTickCosmosPolls();
     await pumpUntilFound(tester, _screen, timeout: const Duration(seconds: 20));
     expect(find.byType(AppShell), findsNothing);
     expect(_laterButton, findsNothing);
@@ -167,6 +172,7 @@ void main() {
 
     // A typo corrected: the app comes back without a restart.
     harness.cosmos['config'].upsert(configDoc());
+    debugTickCosmosPolls();
     await pumpUntilFound(
       tester,
       find.byType(AppShell),

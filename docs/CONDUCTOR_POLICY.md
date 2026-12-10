@@ -1184,7 +1184,9 @@ about it:
   has the same generation — another student's correct answer stored it,
   also in the same instant (a 409 on the create) — the ask and the answer
   count on that doc, whatever the answer. Socratic questions are never
-  stored: the bank does not serve them. The turn record names the
+  stored: the bank does not serve them. Nor is a question whose first
+  grader called it flawed (#374, 3.8), even when that answer was
+  correct. The turn record names the
   question (`questionId`) either way: the id is a content hash, fixed once
   the question exists.
 - *A question hides itself when too few answers are correct.* After an
@@ -1223,7 +1225,11 @@ asked (3.2).
 needs an answer key that is one of its options (stored as option text,
 since the options are shuffled) and that no grading ever contradicted or
 called wrong (#198) — `graderDisagreesWithKey`, the warning on the
-Questions page: a key the grader doubted is not one to grade by. Nor one
+Questions page: a key the grader doubted is not one to grade by. No
+question of any type that a grading called flawed itself (#374, 3.8,
+`questionFlawedCount` with `questionFlawedAt`): the grader of an answer
+said it is wrong, contradicts itself or leaves out what the answer depends
+on; the Questions page warns about it first. Nor one
 with two options that look the same in a tile (#254,
 `MultipleChoice.hasLookAlikeOptions`: the same text but for whitespace at
 the end of a line or empty lines at the end), which a fresh question would
@@ -1305,12 +1311,26 @@ itself is wrong (`keyDisputed`, #198 — the only sign of a wrong key when
 the pick is another wrong option, on which grade and key agree), the key
 is in doubt: the grader's grade stands for this turn, as for a fresh
 question, and the bank records the contradiction, so the question is not
-served again and the teacher sees it. A key grade is not a grading call:
-it stays out of the degraded-mode window (7.3).
+served again and the teacher sees it. Nor does the stand-alone export
+(`tooling/curriculum/export_bundle.py`) ship one with a disputed key
+(#384): the counter that says so stays home, and without it the
+stand-alone app would serve the question. A key grade is not a grading
+call: it stays out of the degraded-mode window (7.3).
+
+**A pick of the disputed key does not count (#374).** When the grader says
+the key is wrong and the student picked the very option the key names —
+on a bank question or a fresh one — the student chose what the question
+meant: the question had no right option, or one its author got wrong too.
+No signal of that pick counts (3.8, `QuestionFault.keyPicked`); the turn
+record says `keyPicked`, and the student is told the question had a
+mistake and the answer does not count. A pick of another option under a
+disputed key is the student's own and counts as graded.
 
 **A code question from the bank is graded by the model**, as a fresh one
 is: `submitCode` / `explainAnswer` on the exercise's own exchange, whose
-first entry is the bank question; follow-ups as usual.
+first entry is the bank question; follow-ups as usual. A grader that calls
+the question flawed (`questionFlawed`, #374, 3.8) is counted on the bank
+doc, and the question is no longer served.
 
 **The bank is best-effort.** It never breaks or delays an exercise: a
 missing `questions` container, an error, or a bank or turn history that
@@ -1871,7 +1891,68 @@ itself is dropped — it already took a direct signal; likewise a nomination on 
 took a cross-subgoal incidental signal, or a review flag, this turn
 (2.4, #108, #167). Other nominations follow the rules above.
 
-### 3.8 What this section deliberately does not address
+### 3.8 A question with a fault (#374)
+
+A grade measures the student only if the question was sound. Two faults
+are the question's, not the student's, and the student is not held to
+them (`QuestionFault`, carried on `GradedAnswer.questionFault`):
+
+- **`keyPicked`** — a multiple-choice pick of the answer key that the
+  grader of the pick called wrong (`keyDisputed`, #198, 2.7). The student
+  chose what the question meant. **No signal of the pick counts**,
+  whichever way it was graded, and it earns no transfer credit (3.7).
+- **`questionFlawed`** — the grader of an answer the student wrote said
+  the question itself is wrong, contradicts itself or leaves out what the
+  answer depends on (META `questionFlawed`, LLM contract "A flawed
+  question", by a directive in code). **Its negatives do not count**,
+  incidental ones (2.4) included; a positive counts, as what the answer
+  showed all the same. A grader of a follow-up may set it too: then the
+  follow-up's negatives are dropped.
+
+A dropped signal is dropped before anything else reads it, with its
+reason (`SignalDropReason.keyPicked` / `questionFlawed`, in
+`turn_content.droppedSignals`, 8.1): no weight, no clock, no own question
+(4.1), no ratchet, no review flag. It stays on the turn record's
+`loSignals` — it is the grader's — so a replay can drop it again by the
+record's flags (`keyPicked`, `questionFlawed`, 8.1).
+
+An answer that was **not right** to a question with a fault
+(`GradedAnswer.notRightOnFaultyQuestion`) also:
+
+- is no attempt on its LO (2.3, #227): the counter of attempts without a
+  correct answer neither rises nor resets;
+- stays out of the calibration window (section 5): the level was not too
+  high, the question was wrong;
+- raises no number in the session bar (#325) — nothing was written;
+- on a recheck (2.6), does not mark the LO missed for the session.
+
+A right answer to a flawed question counts there as usual, and every
+answer is still an oefening (#217): XP and the oefening count stay.
+
+**What the student sees.** A notice after the feedback: for a picked
+disputed key, that the question had a mistake and the answer does not
+count; for a flawed question answered not right, that the exercise had a
+mistake and what was not right does not count against them. Nothing after
+a right answer: nothing was held against it.
+
+**What the teacher sees.** A `questionFlawed` event (audit, 8.2) on the
+turn, with the question's bank id. On a follow-up the flaw may be the
+question's that started the chain, whose own signals were applied before
+the follow-up's grader saw the gap: the event names that question
+(`questionId`) and its turn (`chainStartId`), with `followUp: true`. The
+app does not take back what that turn already wrote; the evaluation draft
+lists every flagged oefening with the id to mark if it should not count
+(`tooling/evaluation`, `markeer`, #342), and the replay drops what the
+app dropped (rule set `eval13`, by `clientVersion`).
+
+**The bank** (2.7) counts a flawed question (`questionFlawedCount`,
+`questionFlawedAt`) and no longer serves it — on a follow-up, the question
+that started the chain, when the bank has it, without counting the
+follow-up as an answer to it. A new one its first grader calls flawed is
+not stored, and the stand-alone export
+(`tooling/curriculum/export_bundle.py`) leaves out one that was.
+
+### 3.9 What this section deliberately does not address
 
 - **The mastery decision** (when does an LO count as mastered, given
   the belief shape we just defined). Section 4.
@@ -2256,7 +2337,11 @@ it was full. It goes up for a reason, and the popup names it:
   follow-up gave the reason of the question itself: in the lesson of
   2026-12-02 a student whose number went back up after a right answer
   and a small mistake in its follow-up read "after an answer that was not
-  right" as his right answer no longer counting;
+  right" as his right answer no longer counting. Since #372 a right
+  answer gets no follow-up (6.3, condition 7), and both ways to count as
+  right end in a `correct` grade, so in the app the added line no longer
+  comes up; the conductor keeps the rule for a follow-up it is handed
+  after one, as the gate is the TutorService's;
 - **another question**: a negative on the LO from a question about
   another one (2.4), a warm-up review or a recheck included;
 - **a lower level**: the student's calibration went down (5.2), or a
@@ -2564,6 +2649,14 @@ Skipping these costs real pedagogical value. A regular probe after
 "correct" wastes the student's loaded context; a regular probe after
 "wrong" replaces a teaching moment with feedback text.
 
+**Not after a right answer (#372).** The first example is where the
+design began, and it did not hold up. A follow-up after a right answer
+can only cost (6.3, condition 7), and in practice it mostly asked the
+student to work out one more call, or to repeat what the feedback had
+just said. Since #372 a follow-up comes only after an answer that is not
+right — `partial` or `wrong` — and every grader is told what one may ask
+(LLM_CONTRACT "The follow-up directive").
+
 ### 6.2 Belief impact of follow-up answers
 
 Follow-up answers may produce belief evidence — but at reduced
@@ -2610,11 +2703,12 @@ in a chain too (6.4): a partial or wrong first follow-up leaves the
 second one to finish it; a right one spends it. No cap per LO. Nothing
 else about the follow-up changes: it weighs 0.5, forgets first (3.4)
 with the mastery guard, moves no ratchet, and is no own question itself
-(`ownQuestions` does not move). A follow-up after a `correct` or `wrong`
-own question counts for neither count, as before. The conductor holds
-the own question of the chain under way (`_partialOwnQuestion`); any
-answer that is no follow-up starts a new chain, and the credit is
-logged (`conductor.follow_up_counted`).
+(`ownQuestions` does not move). A follow-up after a `wrong` own question
+counts for neither count, as before; after a `correct` one none comes
+(6.3, condition 7). The conductor holds the own question of the chain
+under way (`_partialOwnQuestion`); any answer that is no follow-up
+starts a new chain, and the credit is logged
+(`conductor.follow_up_counted`).
 
 Why: a follow-up after "partial" is there to let the student finish the
 answer, yet it could never bring an LO its stamp, while a wrong one could
@@ -2639,6 +2733,14 @@ rules ignore follow-up answers entirely.
 dialogue, not a solution; any `transferLOs` the grader emits on one are
 dropped.
 
+**A follow-up's grader may call the question flawed (#374, 3.8).** It
+sees the question that started the exercise and the follow-up both, and
+is told to check them. Then the follow-up's negatives are dropped, and a
+`questionFlawed` event names the question that started the chain
+(`chainStartId`, its bank id as `questionId`): that question's own signals
+were applied before the gap came out, and stay; the teacher decides
+whether it counts. The bank stops serving that question (2.7).
+
 ### 6.3 When follow-ups fire
 
 A follow-up presents when **all** of the following hold:
@@ -2658,6 +2760,31 @@ A follow-up presents when **all** of the following hold:
    (2.7).** Its grade is the answer key's, the same for every student who
    picks the same option; a grader's follow-up on the one call that
    fetched a feedback text is dropped.
+7. **The answer was not right (#372).** After an answer graded
+   `correct` no follow-up comes, whatever the grader emitted: in every
+   mode (code to write or complete, `explain_code`, socratic, a fresh
+   multiple-choice pick), and for a follow-up in a chain (6.4) too.
+   After `partial` or `wrong` nothing changes, and a right follow-up
+   after `partial` still finishes its own question (6.2, #326).
+
+   A follow-up after a right answer can only cost. Its signals are
+   capped at weak (6.2), so a right answer to it adds almost nothing,
+   while a wrong one lowers the belief — back to where it stood before
+   the right answer, which is what #361 had to explain in the bar. And it
+   rarely took the student further: in a teacher test session on
+   2026-12-08, 16 of 85 right answers still got a follow-up, nearly all
+   asking to work out one more call or to repeat what the feedback had
+   just said; three of them, answered not quite right, cost a negative
+   signal. In class since 2026-11-01, 15.7% of the right answers of
+   6EWI (83 of 530) and 19.1% of 6WEWI (228 of 1192) got one, 42 of those
+   with a negative signal. The grader alone decided: the conditions above
+   checked depth, chains and a stuck LO, not the grade, and the grader
+   docs named "correct but shallow" as a reason. Since #372 the grader is
+   told to add none after a right answer (`followUpDirective`,
+   LLM_CONTRACT "The follow-up directive"); this condition holds whatever
+   it emits. The teacher's decision of 2026-12-03 (#361) to let a
+   follow-up after a right answer set the number back is moot with it:
+   that follow-up no longer comes.
 
 If any condition fails, the follow-up is suppressed and the
 conductor moves directly to the next regular probe via section 2.
@@ -2733,12 +2860,14 @@ on_followup_answered(followup_answer):
     return pick_next_question()
 
 follow_up_allowed():
-    return previous_turn_was_not_followup
+    return answer.overallQuality != correct      # 6.3 condition 7, #372
+       and previous_turn_was_not_followup
        and current_lo not in stuck_los
        and not subgoal_just_advanced
 
 follow_up_allowed_in_chain():
-    return current_subgoal.allowChains
+    return followup_answer.overallQuality != correct
+       and current_subgoal.allowChains
        and chain_depth < 2
        and current_lo not in stuck_los
        and not subgoal_just_advanced
@@ -2790,7 +2919,11 @@ Part 3 carries a `followUp` field on the grader response:
 `followUp` is optional / nullable. Present when the grader judges
 the previous answer would benefit from extension; absent otherwise.
 The `rationale` field is for debugging and teacher visibility, not
-shown to the student.
+shown to the student. Every grading call carries the follow-up
+directive (#372, `followUpDirective`, LLM_CONTRACT "The follow-up
+directive"): no follow-up after a right answer, and one never asks for
+what the feedback just said, nor only to work out one more call — it
+asks the student to take the next step themselves.
 
 When present, the conductor shows the question text to the student
 verbatim — provided the conditions in 6.3 (or 6.4 for chained
@@ -3127,6 +3260,15 @@ TurnRecord {
   keyDisputed: bool?
   askedAt: string?
 
+  // A question with a fault (#374, 3.8). `keyPicked`: the pick was the
+  // answer key the grader called wrong (with `keyDisputed`) — no signal of
+  // it counted. `questionFlawed`: the grader said the question itself is
+  // wrong, contradicts itself or leaves out what the answer depends on —
+  // its negatives did not count. The signals stay in `loSignals`; the
+  // replay drops them again by these flags. Each omitted when false.
+  keyPicked: bool?
+  questionFlawed: bool?
+
   usage: {
     model: string,                   // the model of the last call
     promptTokens: int,               // OpenAI's prompt_tokens, cached included
@@ -3211,7 +3353,8 @@ TurnContent {
                               //   unknownLo (the scope check), then
                               //   laterSubgoal | outsideActiveRoot |
                               //   unknownLo | incidentalNeutral (#204) |
-                              //   incidentalNegative (#167) (the conductor)
+                              //   incidentalNegative (#167) | keyPicked |
+                              //   questionFlawed (#374, 3.8) (the conductor)
   context: {
     activeRootId, activeSubgoalId,        // when the answer was graded
     selectedRootId, selectedChildId,
@@ -3311,6 +3454,14 @@ Each `signalEvents[*].kind` is one of:
   per session (reset on `setTarget`). Oefeningen that count for
   nothing while mostly right are what `noProgress` does not catch;
   with #225 fixed this is the watch for the next bug of its kind.
+- `questionFlawed` — the grader of an answer said the question itself
+  is wrong, contradicts itself or leaves out what the answer depends on
+  (#374, 3.8): the turn's negatives did not count. `details: {questionId,
+  followUp, chainStartId}`: the question's bank id; on a follow-up
+  (`followUp: true`), the question that started the chain and its turn
+  (`chainStartId`), whose own signals did count. The drawer shows the
+  question by its short ID; on a follow-up it says that question counted,
+  for the teacher to check and, if need be, mark (`markeer`, #342).
 
 **Audit, strong when well-evidenced (the event carries its severity):**
 
@@ -3398,8 +3549,8 @@ the student's laptop, off the student's path, alongside the write of
 the turn's record (which it takes as it has it), and silent when it
 fails. It reads the student's records of the last `noProgressLookback`
 (4 hours) on every subgoal (`TurnHistoryService.listSince`). A warm-up
-review or a recheck is not checked; the next answer on the active
-subgoal is.
+review, a recheck or an answer to a question with a fault is not
+checked; the next answer on the active subgoal that counts is.
 
 **What it reads.** The answers on the subgoal the student practised:
 graded turns, follow-ups included, not audit records, warm-up reviews
@@ -3416,6 +3567,23 @@ end the work on this one). In order, the clock starts again:
   answer read left mastered. That answer is progress, not one of the
   answers since. An LO that slips under the bar and comes back is not
   new; the first answer read on a subgoal is the baseline.
+
+An answer to a question with a fault (3.8, #385) is not one of the
+answers read: a pick of the disputed answer key (`keyPicked`), however
+it was graded — none of its signals counted — and a not-right answer to
+a question the grader called flawed (`questionFlawed`) — its negatives
+did not count. A right answer to a flawed question is read as right,
+and may be progress: its positives counted. The faulty answer stays in
+the walk all the same: it belongs to the subgoal and the session, so
+it starts the clock as the first answer on a subgoal or after a pause,
+keeps a session from looking paused (the minutes were spent), and is
+one of the `oefeningen` — as it keeps its XP and its oefening in the
+conductor. It is no progress and does not start the clock again: an LO
+it left mastered is new at the next answer that counts. The alert is
+never raised on it; the next answer that counts is checked as usual.
+On a follow-up chain only the turn that carries the flag is left out:
+the question that started the chain keeps its grade, as its own signals
+counted. Records written before 3.2.0 carry neither flag.
 
 **When it fires** (`PolicyConstants.noProgress*`), on the subgoal of
 the answer just graded: at least `noProgressMinMinutes` (25) since the

@@ -27,7 +27,8 @@ import export_bundle as eb  # noqa: E402
 from fake_bundle_db import DOCS, FIXTURE_DIR, FIXTURE_NOW, FakeDb  # noqa: E402
 
 STUDENT_FIELDS = {"createdByUid", "askedCount", "answeredCount", "correctCount", "lastAskedAt",
-                  "keyDisputedCount", "keyDisputedAt", "hiddenBy", "hiddenAt", "keptByTeacher"}
+                  "keyDisputedCount", "keyDisputedAt", "questionFlawedCount", "questionFlawedAt",
+                  "hiddenBy", "hiddenAt", "keptByTeacher"}
 
 
 def _all_keys(value) -> set[str]:
@@ -67,6 +68,9 @@ class AllowList(unittest.TestCase):
             self.assertNotIn(name, eb.ALLOWED)
 
     def test_questions_only_active_without_uid_and_counters(self):
+        # Not the hidden one, not the active one a grading called flawed
+        # (#374) and not the active one whose answer key a grading called
+        # wrong (#384): the app does not serve those either.
         ids = [q["id"] for q in self.bundle["questions"]]
         self.assertEqual(ids, ["toekennen_aaaa", "toekennen_bbbb"])
         for q in self.bundle["questions"]:
@@ -155,6 +159,65 @@ class AllowList(unittest.TestCase):
             code = eb.main(["export", "--out", tmp], source=FakeDb(docs))
             self.assertEqual(code, 2)
             self.assertEqual(list(Path(tmp).iterdir()), [])
+
+
+class DisputedKey(unittest.TestCase):
+    """#384: a question whose answer key a grading called wrong (#198) is
+    not served in the app (`BankQuestion.graderDisagreesWithKey`). The
+    counter that says so does not leave, so the question does not either.
+    Checked on what the export command writes, as the stand-alone app
+    reads it."""
+
+    def _export(self, out: Path, source) -> list[str]:
+        """The ids in the `questions.json` that `export` wrote to [out]."""
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(eb.main(["export", "--out", str(out)], source=source), 0)
+        data = json.loads((out / "questions.json").read_text(encoding="utf-8"))
+        return [d["id"] for d in data["docs"]]
+
+    def test_only_the_counter_says_the_key_is_in_doubt(self):
+        """The fake's disputed question is the case #198 was made for: the
+        dispute came on a pick of another wrong option, so the feedback kept
+        agrees with the key. Without the counter nothing would flag it."""
+        doc = next(d for d in DOCS["questions"] if d["id"] == "toekennen_eeee")
+        self.assertEqual(doc["status"], "active")
+        self.assertGreater(doc["keyDisputedCount"], 0)
+        key = doc["payload"]["correct"]
+        self.assertTrue(doc["optionFeedback"])
+        for f in doc["optionFeedback"]:
+            self.assertEqual(f["quality"] == "correct", f["option"] == key, f)
+
+    def test_the_export_writes_no_question_with_a_disputed_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            ids = self._export(out, FakeDb())
+            manifest = eb.read_manifest(out)
+        self.assertNotIn("toekennen_eeee", ids)
+        self.assertEqual(ids, ["toekennen_aaaa", "toekennen_bbbb"])
+        self.assertEqual(manifest["containers"]["questions"]["count"], 2)
+
+    def test_a_key_disputed_after_the_last_export_leaves_at_the_next(self):
+        """The teacher's refresh (`assets/curriculum/README.md`): `diff`
+        shows the question going, `export` takes it out of the bundle."""
+        docs = copy.deepcopy(DOCS)
+        aaaa = next(d for d in docs["questions"] if d["id"] == "toekennen_aaaa")
+        aaaa["keyDisputedCount"] = 1
+        aaaa["keyDisputedAt"] = "2026-12-09T10:00:00.000Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.assertIn("toekennen_aaaa", self._export(out, FakeDb()))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(eb.main(["diff", "--old", str(out)], source=FakeDb(docs)), 0)
+            self.assertEqual(buf.getvalue().splitlines()[0], "- question toekennen/toekennen_aaaa")
+            self.assertEqual(self._export(out, FakeDb(docs)), ["toekennen_bbbb"])
+
+    def test_a_count_of_zero_is_no_dispute(self):
+        docs = copy.deepcopy(DOCS)
+        docs["questions"][0]["keyDisputedCount"] = 0
+        questions = eb.read_live(FakeDb(docs))["questions"]
+        aaaa = next(q for q in questions if q["id"] == "toekennen_aaaa")
+        self.assertNotIn("keyDisputedCount", aaaa)
 
 
 class Manifest(unittest.TestCase):

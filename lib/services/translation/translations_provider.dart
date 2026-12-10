@@ -105,8 +105,9 @@ Map<String, TranslationStatus> goalTranslationStatuses(
 
 /// Follows [language]'s translations for as long as [ref] lives: [update]
 /// gets each fetch as a [LanguageTranslations], and hands it on only when
-/// it differs from [current] — every poll yields a fresh list, and a page
-/// that shows a translation must not rebuild every 5 s.
+/// it differs from [current] — every fetch yields a fresh list, and a page
+/// that shows a translation must not rebuild for one that changed nothing
+/// it shows.
 void _followLanguage(
   Ref ref,
   String language, {

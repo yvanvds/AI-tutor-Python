@@ -224,4 +224,71 @@ void main() {
     (rows[1]['signalEvents'] as List).add('changed');
     expect(_docs[1]['signalEvents'], ['x']);
   });
+
+  group('the change stamp of a poll (#381)', () {
+    const stamp =
+        'SELECT VALUE {n: COUNT(1), ts: MAX(c._ts), s: SUM(c._ts)} FROM c';
+    final stamped = [
+      {'id': 'a', '_ts': 1700000003},
+      {'id': 'b', '_ts': 1700000009},
+      {'id': 'c', '_ts': 1700000005},
+    ];
+
+    test('one row: the count, the newest and the sum', () {
+      expect(CosmosQuery.run(stamp, stamped), [
+        {'n': 3, 'ts': 1700000009, 's': 5100000017},
+      ]);
+    });
+
+    test('over no docs: a count and a sum of 0, and no newest — as Cosmos '
+        'answers an empty partition', () {
+      expect(CosmosQuery.run(stamp, const []), [
+        {'n': 0, 's': 0},
+      ]);
+    });
+
+    test('keeps to the WHERE; skips undefined values; a sum over a '
+        'non-number is left out', () {
+      expect(
+        CosmosQuery.run(
+          'SELECT VALUE {n: COUNT(1), ts: MAX(c._ts)} FROM c '
+          'WHERE c.id != "b"',
+          stamped,
+        ),
+        [
+          {'n': 2, 'ts': 1700000005},
+        ],
+      );
+      expect(
+        CosmosQuery.run(stamp, [
+          ...stamped,
+          {'id': 'no-ts'},
+        ]),
+        [
+          {'n': 4, 'ts': 1700000009, 's': 5100000017},
+        ],
+      );
+      expect(CosmosQuery.run('SELECT VALUE {s: SUM(c.id)} FROM c', stamped), [
+        <String, dynamic>{},
+      ]);
+    });
+
+    test('refuses what it does not understand, with a 400', () {
+      for (final sql in [
+        'SELECT VALUE {n: COUNT(c.id)} FROM c',
+        'SELECT VALUE {n: AVG(c._ts)} FROM c',
+        'SELECT VALUE {n: COUNT(1)} FROM c ORDER BY c.id',
+        'SELECT TOP 1 VALUE {n: COUNT(1)} FROM c',
+        'SELECT VALUE {n: COUNT(1) FROM c',
+      ]) {
+        expect(
+          () => CosmosQuery.parse(sql),
+          throwsA(
+            isA<CosmosException>().having((e) => e.statusCode, 'status', 400),
+          ),
+          reason: sql,
+        );
+      }
+    });
+  });
 }
