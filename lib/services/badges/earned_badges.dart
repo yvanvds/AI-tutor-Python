@@ -148,7 +148,7 @@ class EarnedBadges {
 
   bool get isEmpty => byId.isEmpty;
 
-  /// By value, so the account doc's 5 s poll only passes on a real change.
+  /// By value, so a new account doc only passes on a real change.
   @override
   bool operator ==(Object other) =>
       other is EarnedBadges && mapEquals(other.byId, byId);

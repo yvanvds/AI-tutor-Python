@@ -9,7 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const Duration _kHistoryWindow = Duration(days: 30);
 
 /// Renders one `LineChart` per root goal that has any history in the last 30 days.
-class ProgressHistoryCharts extends ConsumerWidget {
+///
+/// The poll is made once, in the state, and again only for another student
+/// (#387): the drawer rebuilds with the Students page behind it, and a new
+/// subscription starts with a full fetch.
+class ProgressHistoryCharts extends ConsumerStatefulWidget {
   const ProgressHistoryCharts({
     super.key,
     required this.uid,
@@ -20,16 +24,33 @@ class ProgressHistoryCharts extends ConsumerWidget {
   final List<Goal> goals;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProgressHistoryCharts> createState() =>
+      _ProgressHistoryChartsState();
+}
+
+class _ProgressHistoryChartsState extends ConsumerState<ProgressHistoryCharts> {
+  late Stream<List<ProgressSample>> _samples = _samplesOf(widget.uid);
+
+  Stream<List<ProgressSample>> _samplesOf(String uid) => ref
+      .read(progressServiceProvider)
+      .watchHistoryForUser(
+        uid,
+        since: DateTime.now().toUtc().subtract(_kHistoryWindow),
+      );
+
+  @override
+  void didUpdateWidget(covariant ProgressHistoryCharts oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) _samples = _samplesOf(widget.uid);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = AppLocalizations.of(context);
+    final goals = widget.goals;
     return StreamBuilder<List<ProgressSample>>(
-      stream: ref
-          .read(progressServiceProvider)
-          .watchHistoryForUser(
-            uid,
-            since: DateTime.now().toUtc().subtract(_kHistoryWindow),
-          ),
+      stream: _samples,
       builder: (context, snap) {
         if (snap.hasError) {
           return _frame(

@@ -284,8 +284,40 @@ class _ContentWebView extends ConsumerWidget {
     if (shown != null) return _LessonPage(shown: shown);
 
     // Not in the content cache yet: fetched on its own.
+    return _FetchedLessonPage(contentId: contentId);
+  }
+}
+
+/// The lesson [contentId] while it is not in the content cache: polled on
+/// its own, from the state — made once, and again only for another lesson
+/// (#386). The explain view rebuilds with the goal selection; a poll made
+/// per build would start each time with a full read.
+class _FetchedLessonPage extends ConsumerStatefulWidget {
+  const _FetchedLessonPage({required this.contentId});
+  final String contentId;
+
+  @override
+  ConsumerState<_FetchedLessonPage> createState() => _FetchedLessonPageState();
+}
+
+class _FetchedLessonPageState extends ConsumerState<_FetchedLessonPage> {
+  late Stream<Content?> _content = _poll(widget.contentId);
+
+  Stream<Content?> _poll(String id) =>
+      ref.read(contentServiceProvider.notifier).watchById(id);
+
+  @override
+  void didUpdateWidget(covariant _FetchedLessonPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contentId != widget.contentId) {
+      _content = _poll(widget.contentId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return StreamBuilder<Content?>(
-      stream: ref.read(contentServiceProvider.notifier).watchById(contentId),
+      stream: _content,
       builder: (context, snap) {
         final c = snap.data;
         if (c == null) {
@@ -294,7 +326,7 @@ class _ContentWebView extends ConsumerWidget {
           );
         }
         // Its own `Consumer`, so a new translation rebuilds the page and
-        // not this widget, which would hand the builder a new stream.
+        // not the builder around it.
         return Consumer(
           builder: (context, ref, _) => _LessonPage(
             shown: localizedContent(c, ref.watch(translationsProvider)),

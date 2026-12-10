@@ -16,8 +16,10 @@
 // five minutes, and a tick that finds nothing changed brings nothing back.
 // The flow drives those ticks itself (`debugTickCosmosPolls`), and forces
 // full fetches of unchanged data (`refreshCosmosPolls`, what a save on this
-// machine does) — the emissions that used to rebuild the view. The live
-// polls of the student keep their own 5 s under the view.
+// machine does) — the emissions that used to rebuild the view. Since #387
+// a student's own data is not polled at all (the app's own writes show it),
+// and the account doc is asked every five minutes, so the ticks this flow
+// drives are what still emits under the view.
 //
 // Run (all flows, one app process — see app_test.dart):
 //   flutter test integration_test -d windows

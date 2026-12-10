@@ -6,8 +6,8 @@
 //
 // The badge goes on the student's account doc with the other badges
 // (`AccountService.awardTeacherBadge`, `awardedBy: teacher`, `earnedAt`), and
-// the student's app announces it on its next poll or start. Never XP, never
-// a grade.
+// the student's app announces it at the next tick of its account poll
+// (within five minutes, #387) or its next start. Never XP, never a grade.
 
 import 'package:ai_tutor_python/features/badges/badge_text.dart';
 import 'package:ai_tutor_python/l10n/generated/app_localizations.dart';

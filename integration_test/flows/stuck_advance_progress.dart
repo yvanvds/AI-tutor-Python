@@ -22,6 +22,12 @@
 // signal on `lo-var` from the side of a question on `lo-cast`, as this flow
 // had it until #282, no longer masters it.
 //
+// And the student sees it at once (#387): her progress is not polled any
+// more — only her own app writes it — so the XP in the top bar moves with
+// the conductor's write while she is still in the practice view, and the
+// Leerpad she opens next shows the new state straight away, from the same
+// copy, in well under the 5 s the old poll took.
+//
 // Real app, real navigation, real practice view and editor, real
 // TutorService → grader payload → conductor → mastery → advance → progress
 // service → Cosmos → leerpad. Only the model is scripted (`ScriptedLlm`,
@@ -200,6 +206,8 @@ void main() {
       },
     );
     await harness.boot(tester);
+    // "Print" done: 100 XP, no oefening yet.
+    await pumpUntilFound(tester, find.text('100 / 500'));
 
     // Onto "Variables" (no lesson content, so the practice editor opens).
     await tester.tap(find.byTooltip('Learning path'));
@@ -238,6 +246,16 @@ void main() {
       matching: find.text('Goal reached!'),
     );
     await pumpUntilFound(tester, celebration);
+    // Still in the practice view, the top bar has it already: "Print" 100,
+    // "Variables" at half 50, and two oefeningen of 20 (#217) — from the
+    // app's own writes, there being no poll to bring them (#387).
+    await pumpUntil(
+      tester,
+      () => find.text('190 / 500').evaluate().isNotEmpty,
+      timeout: const Duration(seconds: 2),
+      reason: 'the XP in the top bar did not move with the oefening',
+    );
+    expect(find.byType(PracticeView), findsOneWidget);
     await tester.tap(celebration);
     await pumpUntilGone(tester, celebration);
 
@@ -303,14 +321,16 @@ void main() {
     expect(variable['firstMasteredAt'], isA<String>());
     expect(variable['ownQuestionsRight'], 2);
     expect(variable['ownQuestionsRightNonMcq'], 2);
+    // At once (#387): the Leerpad reads the copy the oefening wrote, not a
+    // poll.
     await tester.tap(find.byTooltip('Learning path'));
     await pumpUntilFound(tester, find.byType(LeerpadPage));
     await pumpUntil(
       tester,
       () =>
           inChip('s2', find.text('1 of 2 demonstrated')).evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 30),
-      reason: 'the "Variables" chip never read "1 of 2 demonstrated"',
+      timeout: const Duration(seconds: 2),
+      reason: 'the "Variables" chip did not read "1 of 2 demonstrated" at once',
     );
     expect(inChip('s2', find.byIcon(Icons.check_circle)), findsOneWidget);
     expect(

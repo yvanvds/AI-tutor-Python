@@ -14,8 +14,11 @@
 //
 // Polling cadence and 429 retry policy are decided here, once. Don't
 // relitigate inside individual services. Two cadences (#381):
-// [kCosmosPollInterval] for what a student does and what the teacher
-// watches live, [kCosmosAuthoredPollInterval] for what the teacher writes.
+// [kCosmosPollInterval] for what the teacher watches live of the students,
+// [kCosmosAuthoredPollInterval] for what the teacher writes. What only a
+// student's own actions write is not polled at all in that student's app
+// (#387): it changes only when the student does something, and the app
+// updates it right after its own write.
 
 import 'dart:async';
 import 'dart:io';
@@ -26,18 +29,28 @@ import 'package:flutter/material.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
-/// Cadence of the per-student and live polls: progress, turn history, grade
-/// proposals, reports, the account, supervision. They show a student's own
-/// work and the teacher's live view of the class.
+/// Cadence of the teacher's live views of the students (#387): the Students
+/// page, a student's drawer, the signals in it. They watch what the
+/// students' own apps write, on other machines, and fetch only what changed
+/// ([livePollingStream]).
+///
+/// Not the student's own data in the student's app (#387): progress, XP,
+/// what the student's turns write change only through the student's own
+/// actions, so that app reads them once and updates them after each of its
+/// own writes. What the teacher writes on a student's account goes on
+/// [kCosmosAuthoredPollInterval].
 const Duration kCosmosPollInterval = Duration(seconds: 5);
 
 /// Cadence of the data the teacher authors (#381): lessons, instructions,
 /// goals, translations, milestones and the `config` docs (`global`,
-/// `classes`, `trajecten`). It changes a few times a week, so another
-/// machine's edit may take this long to show; an edit shows at once on the
-/// machine that made it, because the service calls [refreshCosmosPolls]
-/// after the write. Each tick asks only whether anything changed
-/// ([authoredPollingStream], [authoredPollingRead]).
+/// `classes`, `trajecten`); since #387 also what the teacher writes for one
+/// student: the fields of the account (the API key, the class, a badge) and
+/// the published reports; since #389 the grade proposals, which the Reports
+/// page and the teacher's evaluation tooling write. It changes a few times
+/// a week, so another machine's edit may take this long to show; an edit
+/// shows at once on the machine that made it, because the service calls
+/// [refreshCosmosPolls] after the write. Each tick asks only whether
+/// anything changed ([authoredPollingStream], [authoredPollingRead]).
 const Duration kCosmosAuthoredPollInterval = Duration(minutes: 5);
 
 /// One-shot guard. On 401/403 routes to the recovery screen and rethrows;
@@ -117,6 +130,27 @@ class CosmosChangeStamp {
       if (s is num) sum += s;
     }
     return CosmosChangeStamp(count: count, newest: newest, sum: sum);
+  }
+
+  /// What [readAcross] asks, over every partition: the `_ts` of each doc.
+  static const String acrossSql = 'SELECT c._ts FROM c';
+
+  /// The stamp of the whole of [container], every partition (#387): what
+  /// the Students page polls is every student's. The gateway serves no
+  /// aggregate across partitions (it answers 400, tried on the school's
+  /// database on 2026-12-10), so the stamp is added up here from one `_ts`
+  /// per doc: about 20 bytes a doc instead of the doc.
+  static Future<CosmosChangeStamp> readAcross(CosmosContainer container) async {
+    final rows = await container.query(acrossSql, crossPartition: true);
+    num? newest;
+    num sum = 0;
+    for (final row in rows) {
+      final ts = row['_ts'];
+      if (ts is! num) continue;
+      sum += ts;
+      if (newest == null || ts > newest) newest = ts;
+    }
+    return CosmosChangeStamp(count: rows.length, newest: newest, sum: sum);
   }
 
   final int count;
@@ -215,9 +249,13 @@ class _Fresh<T> {
 /// nothing. A stamp that cannot be read, or a fetch that fails, is an error
 /// on the stream, and the next tick tries again. With [refreshOn], a
 /// [refreshCosmosPolls] of that topic runs [fetch] at once, past the stamp.
-/// After a fetch with a [CosmosChangeStamp] whose newest write is recent at
-/// [clock] ([CosmosChangeStamp.isRecentAt]), the next tick fetches too: a
-/// write in the same second would not have moved the stamp.
+/// After a fetch for a [CosmosChangeStamp] that moved and whose newest write
+/// is recent at [clock] ([CosmosChangeStamp.isRecentAt]), the next tick
+/// fetches once more: a second write of a doc in that same second would not
+/// have moved the stamp. Once (#387): one interval later that second is
+/// over, and a stamp that has not moved since then holds. A rule that
+/// fetched as long as the newest write is recent made a 5 s poll of a
+/// student at work fetch at every tick.
 ///
 /// Services compose this with `safeCosmos` inside the [fetch] closure when
 /// they want auth-error routing:
@@ -243,9 +281,12 @@ Stream<T> pollingStream<T>(
       final stamp = await changeStamp();
       if (!force && fetched && !confirm && stamp == lastStamp) return null;
       final value = await fetch();
+      confirm =
+          stamp is CosmosChangeStamp &&
+          stamp != lastStamp &&
+          stamp.isRecentAt(clock());
       lastStamp = stamp;
       fetched = true;
-      confirm = stamp is CosmosChangeStamp && stamp.isRecentAt(clock());
       return _Fresh(value);
     },
   );
@@ -319,6 +360,33 @@ Stream<T> authoredPollingRead<T>(
   ),
 );
 
+/// [pollingStream] for a teacher's live view of what the students' apps
+/// write (#387): every [kCosmosPollInterval], the full [fetch] only when the
+/// [changeStamp] moved — the stamp of the student's partition
+/// ([CosmosChangeStamp.read]), or of every student's
+/// ([CosmosChangeStamp.readAcross]). With [topic], at once after a write to
+/// it on this machine. With `safeCosmos` around both reads and
+/// `safeCosmosStream` around the stream.
+Stream<T> livePollingStream<T>(
+  Future<T> Function() fetch, {
+  required Future<CosmosChangeStamp> Function() changeStamp,
+  String? topic,
+}) => safeCosmosStream(
+  pollingStream(
+    () => safeCosmos(fetch),
+    changeStamp: () => safeCosmos(changeStamp),
+    refreshOn: topic,
+  ),
+);
+
+/// Test seam (#387): how many polls run now, per interval. An idle student
+/// screen must have none on [kCosmosPollInterval]: then nothing reaches the
+/// database for [kCosmosAuthoredPollInterval] at a time.
+@visibleForTesting
+Map<Duration, int> debugRunningPolls() => Map.unmodifiable(_runningPolls);
+
+final Map<Duration, int> _runningPolls = {};
+
 /// The timer, the signals and the one-fetch-at-a-time rule shared by
 /// [pollingStream] and [pollingRead]. [tick] returns `null` when there is
 /// nothing new to emit; `force` is a [refreshCosmosPolls].
@@ -359,6 +427,7 @@ Stream<T> _poll<T>({
 
   controller = StreamController<T>(
     onListen: () {
+      _runningPolls.update(interval, (n) => n + 1, ifAbsent: () => 1);
       run();
       timer = Timer.periodic(interval, (_) => run());
       signals = _pollSignals.stream.listen((signal) {
@@ -371,6 +440,14 @@ Stream<T> _poll<T>({
       });
     },
     onCancel: () async {
+      if (!cancelled) {
+        final left = (_runningPolls[interval] ?? 1) - 1;
+        if (left > 0) {
+          _runningPolls[interval] = left;
+        } else {
+          _runningPolls.remove(interval);
+        }
+      }
       cancelled = true;
       timer?.cancel();
       timer = null;

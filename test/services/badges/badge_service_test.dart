@@ -583,10 +583,10 @@ void main() {
         announced().expand((a) => a.badges).map((n) => n.badge.id),
         contains('podium:s1'),
       );
-      // Stored, but the doc as the app has it is still the one polled
-      // before the write.
+      // Stored, and since #387 the doc as the app has it is the one it
+      // wrote, at once: no poll in between.
       expect(storedBadges()!.containsKey('podium:s1'), isTrue);
-      expect(pc.read(accountServiceProvider)!.badges!.tierOf('podium:s1'), 0);
+      expect(pc.read(accountServiceProvider)!.badges!.tierOf('podium:s1'), 2);
       var medals = pc.read(badgeBoardProvider)!.podium;
       expect(medals.map((t) => t.badge.id), ['podium:s1']);
       expect(medals.single.tier, 2, reason: 'silver');

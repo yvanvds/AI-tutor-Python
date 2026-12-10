@@ -23,6 +23,7 @@
 //   flutter test integration_test/flows/badges.dart -d windows
 
 import 'package:ai_tutor_python/core/answer_quality.dart';
+import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/core/question_difficulty.dart';
 import 'package:ai_tutor_python/features/badges/prijzenkast_page.dart';
 import 'package:ai_tutor_python/features/options/options_page.dart';
@@ -275,9 +276,11 @@ void main() {
     expect(answered.toLocal().weekday, DateTime.wednesday);
     expect(answered.toLocal().hour, 10);
 
-    // Closed, it stays closed: the badge is announced once.
+    // Closed, it stays closed — through a poll of the account doc too: the
+    // badge is announced once.
     await tester.tap(_inToast(find.byTooltip('Close')));
     await pumpUntilGone(tester, _toast());
+    debugTickCosmosPolls();
     final settle = DateTime.now().add(const Duration(seconds: 6));
     while (DateTime.now().isBefore(settle)) {
       await tester.pump(const Duration(milliseconds: 200));

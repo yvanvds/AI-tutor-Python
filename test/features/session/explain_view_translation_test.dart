@@ -371,4 +371,26 @@ void main() {
 
     await unmount(tester);
   });
+
+  // #386: the view rebuilds with the goal selection, which the conductor
+  // sets on every turn. A poll of the lesson made per build started each
+  // time with a full read.
+  testWidgets('a lesson not in the content cache yet is read once, not again '
+      'on every rebuild of the view', (tester) async {
+    await mount(tester, const Locale('en'), cached: false);
+    expect(shown(), contains(_englishBody));
+    final reads = content.reads;
+
+    final providers = ProviderScope.containerOf(
+      tester.element(find.byType(ExplainView)),
+    );
+    for (var i = 0; i < 5; i++) {
+      providers.read(goalSelectionProvider.notifier).setSelectedChild(child);
+      await settle(tester);
+    }
+    expect(content.reads, reads, reason: 'a rebuild read the lesson again');
+    expect(shown(), contains(_englishBody));
+
+    await unmount(tester);
+  });
 }

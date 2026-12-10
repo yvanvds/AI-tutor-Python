@@ -11,7 +11,9 @@
 //
 // Why this has to run against the real app: the count is written by the
 // conductor in the same account write as the calibration, reaches the pill
-// only through the account doc's 5 s poll and three providers, and the
+// through that write itself (#387: the account doc is polled only every
+// five minutes, for what the teacher writes on it) and three providers,
+// and the
 // level-up moment is armed by the tutor before the write and fired by a
 // listener `TutorService` sets up at boot. A follow-up is told apart by the
 // tutor's own follow-up bookkeeping. Nothing below the running app has that
@@ -155,12 +157,13 @@ void main() {
       reason: 'the wrong answer was not counted as an oefening',
     );
 
-    // …and on the next account poll it is level 2, with the moment that
-    // says how many oefeningen got there — not a mastered concept.
+    // …and at once (#387: from the write itself, the next poll of the doc
+    // is minutes away) it is level 2, with the moment that says how many
+    // oefeningen got there — not a mastered concept.
     await pumpUntil(
       tester,
       () => inOverlay('Level 2').evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 30),
+      timeout: const Duration(seconds: 3),
       reason: 'crossing into level 2 by an oefening opened no level-up',
     );
     expect(inOverlay("You've done 25 exercises so far."), findsOneWidget);

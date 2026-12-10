@@ -10,9 +10,10 @@
 // Why this has to run against the real app rather than the controller test
 // next to it: the level the gate compares against does not come from the
 // mastery signal at all. It arrives later, from `xpStateProvider`, which is
-// derived from goal docs plus a *polling* progress stream three providers
-// away, and reaches the controller through a listener `TutorService` sets up
-// when the app boots. Nothing below the whole running app has that chain.
+// derived from goal docs plus the student's progress stream three providers
+// away (since #387 not polled: the app's own write patches it), and reaches
+// the controller through a listener `TutorService` sets up when the app
+// boots. Nothing below the whole running app has that chain.
 // The mastery signal itself is armed the way the conductor arms it.
 //
 // Run (all flows, one app process — see app_test.dart):
@@ -21,6 +22,8 @@
 //   flutter test integration_test/flows/level_up_gate.dart -d windows
 
 import 'package:ai_tutor_python/features/shell/shell_state.dart';
+import 'package:ai_tutor_python/services/progress/progress.dart';
+import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/progression/level_up_controller.dart';
 import 'package:ai_tutor_python/widgets/level_up_overlay.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,8 +32,8 @@ import 'package:integration_test/integration_test.dart';
 import '../harness/app_harness.dart';
 import '../harness/seed.dart';
 
-/// A finished non-optional subgoal, written the way the conductor would.
-/// Each one is worth [kXpPerSubgoal].
+/// A finished non-optional subgoal, seeded before the app boots. Each one
+/// is worth [kXpPerSubgoal].
 Map<String, dynamic> donePr(String goalId) => {
   'id': '${kStudentUid}_$goalId',
   'uid': kStudentUid,
@@ -67,6 +70,12 @@ void main() {
         .armConceptMastered(conceptName: concept, xpAwarded: kXpPerSubgoal);
   }
 
+  /// Finishes [goalId] the way the conductor does after a graded answer:
+  /// through the app's own progress service.
+  Future<void> finish(AppHarness harness, String goalId) => harness.container
+      .read(progressServiceProvider)
+      .upsert(Progress(goalID: goalId, progress: 1.0));
+
   Future<void> xpPillReads(WidgetTester tester, String text) => pumpUntil(
     tester,
     () => find.text(text).evaluate().isNotEmpty,
@@ -93,7 +102,7 @@ void main() {
     await xpPillReads(tester, '0 / 500');
 
     masterConcept(harness, 'Print');
-    harness.cosmos['progress'].docs['${kStudentUid}_s1'] = donePr('s1');
+    await finish(harness, 's1');
 
     // The XP lands…
     await xpPillReads(tester, '100 / 500');
@@ -118,7 +127,7 @@ void main() {
     await xpPillReads(tester, '400 / 500');
 
     masterConcept(harness, 'Print');
-    harness.cosmos['progress'].docs['${kStudentUid}_s1'] = donePr('s1');
+    await finish(harness, 's1');
 
     // The fifth completed subgoal tips it over, and the overlay names the
     // level actually reached and the concept that got there.

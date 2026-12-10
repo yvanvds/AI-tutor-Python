@@ -16,7 +16,9 @@
 // poll that keeps failing after the sign-out never brought one, so that
 // poll ran on. And the ambient rim's progress line lives as long as the
 // app: after the sign-out, with the top bar gone, it held its progress
-// stream open.
+// stream open. Since #387 the student's progress is not polled at all: one
+// read at the sign-in, none while she is signed in or after the sign-out,
+// one again at the next sign-in.
 
 import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/shell/shell_state.dart';
@@ -206,10 +208,10 @@ void main() {
       final auth = container.read(authServiceProvider.notifier);
 
       async.elapse(Duration.zero);
-      expect(progress.reads, 1, reason: 'the first poll, right away');
+      expect(progress.reads, 1, reason: 'the first read, right away');
       expect(container.read(masteryXpProvider).valueOrNull, 50);
       async.elapse(kCosmosPollInterval * 2);
-      expect(progress.reads, 3);
+      expect(progress.reads, 1, reason: 'not polled (#387)');
 
       auth.signOut();
       async.elapse(Duration.zero);
@@ -227,7 +229,7 @@ void main() {
       expect(progress.reads, atSignOut + 1);
       expect(container.read(masteryXpProvider).valueOrNull, 50);
       async.elapse(kCosmosPollInterval);
-      expect(progress.reads, atSignOut + 2);
+      expect(progress.reads, atSignOut + 1);
 
       container.dispose();
     });
@@ -259,10 +261,10 @@ void main() {
       final auth = container.read(authServiceProvider.notifier);
 
       async.elapse(Duration.zero);
-      expect(progress.reads, 1, reason: 'the first poll, right away');
+      expect(progress.reads, 1, reason: 'the first read, right away');
       expect(container.read(ambientProgressProvider), 0.25);
       async.elapse(kCosmosPollInterval * 2);
-      expect(progress.reads, 3);
+      expect(progress.reads, 1, reason: 'not polled (#387)');
 
       auth.signOut();
       topBar.close();
@@ -281,7 +283,7 @@ void main() {
       expect(progress.reads, atSignOut + 1);
       expect(container.read(ambientProgressProvider), 0.25);
       async.elapse(kCosmosPollInterval);
-      expect(progress.reads, atSignOut + 2);
+      expect(progress.reads, atSignOut + 1);
 
       topBar.close();
       container.dispose();

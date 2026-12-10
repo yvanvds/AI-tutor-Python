@@ -14,44 +14,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// the list is for *that* student (teacher-side detail drawer): the same
 /// per-uid `Progress` is read but every action is suppressed and the
 /// per-subgoal teacher annotations are revealed.
-class StudentProgressList extends ConsumerWidget {
+///
+/// The polls of the goals and the progress are made once, in the state, and
+/// the progress poll again only for another [uid] (#386): in the student
+/// drawer every round of the 5 s progress poll rebuilds this list, and a new
+/// subscription starts with a full fetch — of every goal, which since #381
+/// is otherwise fetched only when one changed.
+class StudentProgressList extends ConsumerStatefulWidget {
   const StudentProgressList({super.key, this.uid});
 
   final String? uid;
 
-  bool get _readOnly => uid != null;
+  @override
+  ConsumerState<StudentProgressList> createState() =>
+      _StudentProgressListState();
+}
+
+class _StudentProgressListState extends ConsumerState<StudentProgressList> {
+  late final Stream<List<Goal>> _goals = ref
+      .read(goalsServiceProvider)
+      .streamAllGoals();
+  late Stream<List<Progress>> _progress = _progressFor(widget.uid);
+
+  bool get _readOnly => widget.uid != null;
+
+  Stream<List<Progress>> _progressFor(String? uid) {
+    final progressService = ref.read(progressServiceProvider);
+    return uid == null
+        ? progressService.watchAll()
+        : progressService.watchProgressForUser(uid);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goalsService = ref.read(goalsServiceProvider);
-    final progressService = ref.read(progressServiceProvider);
+  void didUpdateWidget(covariant StudentProgressList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) _progress = _progressFor(widget.uid);
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    // Both builders stay mounted: a poll is listened to once (#386).
     return StreamBuilder<List<Goal>>(
-      stream: goalsService.streamAllGoals(),
-      builder: (context, goalsSnap) {
-        final l = AppLocalizations.of(context);
-        if (goalsSnap.hasError) {
-          return Center(child: Text(l.progress_loadError));
-        }
-        if (!goalsSnap.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
+      stream: _goals,
+      builder: (context, goalsSnap) => StreamBuilder<List<Progress>>(
+        stream: _progress,
+        builder: (context, progressSnap) {
+          final l = AppLocalizations.of(context);
+          if (goalsSnap.hasError) {
+            return Center(child: Text(l.progress_loadError));
+          }
+          if (!goalsSnap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-        final goals = goalsSnap.data!;
-        if (goals.isEmpty) {
-          return Center(child: Text(l.progress_empty));
-        }
+          final goals = goalsSnap.data!;
+          if (goals.isEmpty) {
+            return Center(child: Text(l.progress_empty));
+          }
 
-        final progressStream = uid == null
-            ? progressService.watchAll()
-            : progressService.watchProgressForUser(uid!);
-
-        return StreamBuilder<List<Progress>>(
-          stream: progressStream,
-          builder: (context, progressSnap) =>
-              _buildProgressList(goals, progressSnap.data ?? const []),
-        );
-      },
+          return _buildProgressList(goals, progressSnap.data ?? const []);
+        },
+      ),
     );
   }
 

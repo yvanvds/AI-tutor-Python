@@ -533,8 +533,9 @@ class TutorService extends Notifier<TutorState> {
   /// Translates the conductor's "a concept goal just mastered" signal into an
   /// *armed* level-up moment. The overlay only follows once [xpStateProvider]
   /// reports a level above the one in force when the concept was mastered
-  /// (#116) — the XP write the conductor just made reaches that provider on
-  /// the next progress poll, which is what the listener in [build] feeds in.
+  /// (#116) — the XP write the conductor just made reaches that provider as
+  /// soon as it lands (#387: the student's progress is patched by the write,
+  /// not polled), which is what the listener in [build] feeds in.
   /// Throttle and crossing check both live on [LevelUpController].
   ///
   /// The overlay names the concept in the app language (#211): it gets the

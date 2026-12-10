@@ -33,7 +33,9 @@ import 'dart:io';
 import 'package:ai_tutor_python/features/options/options_page.dart';
 import 'package:ai_tutor_python/features/shell/sidebar.dart';
 import 'package:ai_tutor_python/services/config/model_preference.dart';
+import 'package:ai_tutor_python/services/progress/progress.dart';
 import 'package:ai_tutor_python/services/progress/progress_archive.dart';
+import 'package:ai_tutor_python/services/progress/progress_service.dart';
 import 'package:ai_tutor_python/services/tutor/openai_connector.dart';
 import 'package:ai_tutor_python/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -495,15 +497,12 @@ void main() {
     int? oefeningCount() =>
         harness.cosmos['accounts'].docs[kStudentUid]!['oefeningCount'] as int?;
 
-    // A finished subgoal, written the way the conductor would.
-    harness.cosmos['progress'].docs['${kStudentUid}_s1'] = {
-      'id': '${kStudentUid}_s1',
-      'uid': kStudentUid,
-      'goalId': 's1',
-      'progress': 1.0,
-      'updatedAt': '2026-05-01T10:00:00Z',
-      'lastSessionAt': '2026-05-01T10:00:00Z',
-    };
+    // A finished subgoal, written the way the conductor does: through the
+    // app's own progress service, which shows it at once (#387 — the
+    // student's progress is not polled).
+    await harness.container
+        .read(progressServiceProvider)
+        .upsert(Progress(goalID: 's1', progress: 1.0));
 
     await pumpUntil(
       tester,

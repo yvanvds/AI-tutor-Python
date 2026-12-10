@@ -26,9 +26,9 @@
 //     filled in — so each medal lands on the account doc in the same write
 //     as the other badges, and is announced like them;
 //   - the teacher's badges: the teacher's app writes them on the account doc;
-//     the next poll of it (5 s, or the next start) announces what the
-//     student has not seen yet and marks it seen there, so another laptop
-//     does not announce it again.
+//     the next tick of its poll (every five minutes since #387, or the next
+//     start) announces what the student has not seen yet and marks it seen
+//     there, so another laptop does not announce it again.
 //
 // Everything here is best-effort and off the student's path: a failed read
 // leaves the badges as they were stored, a failed write is tried again after
@@ -84,8 +84,9 @@ class BadgeSnapshot {
 
   /// The medals of the class podium the student holds, by badge id: read at
   /// start and won since (#221). The account doc as the app has it brings a
-  /// new one only with its next poll (5 s), after the notice that points to
-  /// it — so the trophy case takes them from here as well (#236).
+  /// new one only once the badge write that stores it has landed, after the
+  /// notice that points to it — so the trophy case takes them from here as
+  /// well (#236).
   final Map<String, EarnedBadge> podium;
 }
 
@@ -201,7 +202,8 @@ class BadgeService extends Notifier<BadgeSnapshot?> {
           .read(accountServiceProvider.notifier)
           .markTeacherBadgesSeen(unseen)
           .catchError((Object e) {
-            // The next poll tries again; this app does not announce twice.
+            // The next account doc tries again; this app does not announce
+            // twice.
             debugPrint(
               'BadgeService: marking the teacher\'s badges failed: $e',
             );
@@ -667,8 +669,8 @@ class BadgeBoard {
     BadgeTile tile(BadgeDefinition badge, {Goal? goal, EarnedBadge? held}) {
       final value = facts == null ? null : badge.valueIn(facts);
       var stored = earned.byId[badge.id];
-      // A medal won just now is on the doc as the app has it only after the
-      // next poll (#236); the notice pointing to it comes before that.
+      // A medal won just now is on the doc as the app has it only once its
+      // write has landed (#236); the notice pointing to it comes before.
       if (held != null && held.tier > (stored?.tier ?? 0)) stored = held;
       final reached = badge.tierFor(value);
       final storedTier = stored?.tier ?? 0;

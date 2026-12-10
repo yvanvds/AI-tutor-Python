@@ -88,23 +88,34 @@ class TurnHistoryService {
     await append(record);
   }
 
-  /// Polling stream of unacknowledged-strong-event counts for one student.
-  /// Drives the "needs attention" badge on the accounts page.
-  Stream<int> watchStrongUnacknowledgedFor(String uid) {
-    return safeCosmosStream(
-      pollingStream(() => countStrongUnacknowledgedFor(uid)),
-    );
-  }
+  /// What [refreshCosmosPolls] is told after the teacher acknowledged the
+  /// events of [uid] on this machine (#387).
+  static String eventsTopic(String uid) => 'turn_history/$uid';
 
-  /// Polling stream of recent event-bearing turns for one student.
+  /// The change stamp of [uid]'s partition: the student's app writes a
+  /// record per turn, the teacher's acknowledges them (#387).
+  Future<CosmosChangeStamp> _stampOf(String uid) =>
+      CosmosChangeStamp.read(_container, partitionKey: uid);
+
+  /// Polling stream of unacknowledged-strong-event counts for one student.
+  /// Drives the "needs attention" badge on the accounts page. Counted again
+  /// only when the stamp of the student's partition moved (#387).
+  Stream<int> watchStrongUnacknowledgedFor(String uid) => livePollingStream(
+    () => countStrongUnacknowledgedFor(uid),
+    changeStamp: () => _stampOf(uid),
+    topic: eventsTopic(uid),
+  );
+
+  /// Polling stream of recent event-bearing turns for one student, fetched
+  /// again only when the stamp of the student's partition moved (#387).
   Stream<List<PersistedTurnRecord>> watchEventsFor(
     String uid, {
     int take = 50,
-  }) {
-    return safeCosmosStream(
-      pollingStream(() => listEventsFor(uid, take: take)),
-    );
-  }
+  }) => livePollingStream(
+    () => listEventsFor(uid, take: take),
+    changeStamp: () => _stampOf(uid),
+    topic: eventsTopic(uid),
+  );
 
   /// Recent strong-or-audit events for one student, newest-first. Used by
   /// the teacher detail drawer.
@@ -372,6 +383,7 @@ class TurnHistoryService {
         await _container.upsert(doc, partitionKey: uid);
       }
     });
+    refreshCosmosPolls(eventsTopic(uid));
   }
 
   /// Removes the current user's turn records for one subgoal (issue #25,

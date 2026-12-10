@@ -331,16 +331,17 @@ void main() {
       expect(stored['somethingNewer'], 'kept');
     });
 
-    test('counts from the doc as read, not from the last poll: two answers '
-        'before the poll comes back are two', () async {
+    test('counts from the doc as read, not from the state: two answers '
+        'are two, and the state is what was written, at once (#387)', () async {
       final svc = await signedIn();
-      final polled = pc.read(accountServiceProvider)?.oefeningCount;
+      expect(pc.read(accountServiceProvider)?.oefeningCount, 24);
 
       await svc.setCalibration(StudentCalibration.fresh(), countOefening: true);
+      expect(pc.read(accountServiceProvider)?.oefeningCount, 25);
       await svc.setCalibration(StudentCalibration.fresh(), countOefening: true);
 
       expect(stored['oefeningCount'], 26);
-      expect(pc.read(accountServiceProvider)?.oefeningCount, polled);
+      expect(pc.read(accountServiceProvider)?.oefeningCount, 26);
     });
 
     test('a doc from before the counter starts it at 1', () async {
