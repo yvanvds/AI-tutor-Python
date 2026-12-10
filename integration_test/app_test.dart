@@ -80,6 +80,7 @@ import 'flows/no_progress.dart' as no_progress;
 import 'flows/notch_drop_attempts.dart' as notch_drop_attempts;
 import 'flows/oefening_xp.dart' as oefening_xp;
 import 'flows/options_panel.dart' as options_panel;
+import 'flows/output_panel_idle.dart' as output_panel_idle;
 import 'flows/own_key.dart' as own_key;
 import 'flows/paste_guard.dart' as paste_guard;
 import 'flows/playground_during_mcq.dart' as playground_during_mcq;
@@ -199,6 +200,7 @@ void main() {
   code_exercise_chat.main();
   turtle_run_notice.main();
   run_shortcut.main();
+  output_panel_idle.main();
   puntenformule_tab.main();
   options_panel.main();
   own_key.main();

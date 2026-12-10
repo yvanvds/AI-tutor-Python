@@ -30,10 +30,24 @@ class _OutputPanelState extends ConsumerState<OutputPanel>
     _output = ref.read(outputServiceProvider);
     _output.lines.addListener(_onLinesChanged);
     _output.pendingInputRequest.addListener(_onInputRequestChanged);
+    _output.isRunning.addListener(_syncPulse);
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
+    );
+    // A panel that comes on screen mid-run pulses from its first frame.
+    _syncPulse();
+  }
+
+  /// The status dot pulses only while code runs (#382). At rest it is
+  /// steady, and a controller left repeating would still tick: a frame on
+  /// every vsync, 60–144 a second, for as long as the panel is on screen.
+  void _syncPulse() {
+    if (_output.isRunning.value) {
+      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else {
+      _pulse.reset();
+    }
   }
 
   void _onLinesChanged() {
@@ -62,6 +76,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel>
   void dispose() {
     _output.lines.removeListener(_onLinesChanged);
     _output.pendingInputRequest.removeListener(_onInputRequestChanged);
+    _output.isRunning.removeListener(_syncPulse);
     _scrollCtrl.dispose();
     _inputCtrl.dispose();
     _inputFocus.dispose();
@@ -188,6 +203,7 @@ class _Header extends StatelessWidget {
                   ? 0.5 + 0.5 * pulse.value
                   : 1.0;
               return Container(
+                key: const Key('output-status-dot'),
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
