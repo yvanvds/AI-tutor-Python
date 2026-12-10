@@ -101,6 +101,7 @@ import 'flows/reference_panel.dart' as reference_panel;
 import 'flows/restart_in_practice.dart' as restart_in_practice;
 import 'flows/right_answer_feedback.dart' as right_answer_feedback;
 import 'flows/run_shortcut.dart' as run_shortcut;
+import 'flows/run_stop_during_setup.dart' as run_stop_during_setup;
 import 'flows/session_narrow.dart' as session_narrow;
 import 'flows/sidebar_rail.dart' as sidebar_rail;
 import 'flows/sign_out_sign_in.dart' as sign_out_sign_in;
@@ -200,6 +201,7 @@ void main() {
   code_exercise_chat.main();
   turtle_run_notice.main();
   run_shortcut.main();
+  run_stop_during_setup.main();
   output_panel_idle.main();
   puntenformule_tab.main();
   options_panel.main();
