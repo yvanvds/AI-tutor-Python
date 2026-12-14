@@ -39,7 +39,7 @@ Drie keuzes lopen door alle doelen:
 | 11 | Echte data onderzoeken (`echte-data`) | live sinds 9 december 2026 |
 | 12 | Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`) | live sinds 9 december 2026 |
 | 13 | Tekst, sets en bestanden (`tekst-en-bestanden`) | live sinds 9 december 2026 |
-| 14 | Examenklaar (`examenklaar`) | doelbestand nagekeken, lessen (NL en EN) klaar voor review (14 december 2026); alleen in het traject Middenjury |
+| 14 | Examenklaar (`examenklaar`) | live sinds 14 december 2026, alleen in het traject Middenjury; Engelse teksten live; nog niet op de site |
 
 ### 5. Functies
 
