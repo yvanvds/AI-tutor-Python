@@ -247,6 +247,8 @@ flutter_distributor release --name=windows
 
 The installer ends up in `dist/<version>/python_teacher_install.exe`. That is the file you give to your students.
 
+That installer is not signed. On a laptop where Smart App Control is on (the default on many new Windows 11 laptops), Windows blocks an unsigned app, and a student can only get past that by turning Smart App Control off. To sign your own build you need a code signing certificate; see [Code signing](#code-signing) under Step 7.
+
 ---
 
 ## Step 6 — First run and bootstrapping content
@@ -306,9 +308,30 @@ pwsh tooling/build_release.ps1                  # bump, build, commit, tag, push
 pwsh tooling/build_release.ps1 -CheckOnly       # only the release .env and its check: bumps and builds nothing
 pwsh tooling/build_release.ps1 -SkipPublish     # build the installer, publish nothing
 pwsh tooling/build_release.ps1 -WithSchoolData  # emergency release, built as before #308
+pwsh tooling/build_release.ps1 -WithoutSigning  # build without a code signing certificate (Smart App Control blocks it)
 ```
 
 `-WithSchoolData` builds with your `.env` and its generated files as they are, without the release `.env` and without the check, the way every release before #308 was built. Keep it for an emergency. When an envied class reads a new `.env` key, the script stops until the key is listed at its top, as school data (`SchoolEnvValues`) or as a key to keep (`KeptEnvKeys`).
+
+### Code signing
+
+Smart App Control, on by default on many new Windows 11 laptops, checks every `.exe`, `.dll` and `.pyd` as Windows loads it. A file that Microsoft's cloud does not know and that has no valid signature is blocked, and there is no exception per app ([#354](https://github.com/yvanvds/AI-tutor-Python/issues/354)). The app's own files are new with every release, so `tooling/build_release.ps1` signs them:
+
+- **Step 6** signs every `.exe`, `.dll` and `.pyd` in `build/windows/x64/runner/Release` and in the Python bundle that has no valid signature yet: the app, the Flutter DLLs and the pip packages' modules (about 95 files). Files that are already signed, by the Python Software Foundation or by Microsoft, keep their signature. If any file is still unsigned afterwards, the release stops before Inno Setup.
+- **Step 7**: Inno Setup signs the installer and the uninstaller itself while it compiles (`SignTool=` in `windows/packaging/exe/installer.iss`).
+- Every signature carries a timestamp from Certum, so it stays valid after the certificate expires.
+
+The project signs with a Certum "Open Source Code Signing in the Cloud" certificate. The key stays in Certum's cloud; **SimplySign Desktop** makes it available to Windows as a virtual smart card once you sign in with a one-time code from the SimplySign phone app. What the build machine needs:
+
+1. `signtool.exe` from the [Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/) (the "Signing Tools for Desktop Apps" part is enough). The script finds the newest one under `C:\Program Files (x86)\Windows Kits\10\bin`, or on `PATH`.
+2. SimplySign Desktop, signed in, before you start the script.
+3. The certificate's thumbprint in the user environment variable `PYTHON_TEACHER_SIGN_THUMBPRINT`. With SimplySign Desktop signed in, `Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert` shows it. Set it once and open a new terminal:
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('PYTHON_TEACHER_SIGN_THUMBPRINT', '<thumbprint>', 'User')
+   ```
+
+Before it builds or bumps anything, the script signs a small test file with the certificate. If that fails (SimplySign Desktop not signed in, the variable not set, the certificate expired), it stops with a message that says which. Any other certificate that signtool can use works the same way. Without a certificate, `-WithoutSigning` builds as before, with a warning; Smart App Control then blocks the app.
 
 ---
 

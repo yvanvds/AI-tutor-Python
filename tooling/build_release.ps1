@@ -6,6 +6,7 @@
 #   pwsh tooling/build_release.ps1 -SkipPublish     # build only (no commit/tag/push/release)
 #   pwsh tooling/build_release.ps1 -CheckOnly       # only step 2: the release .env and its check; bumps and builds nothing
 #   pwsh tooling/build_release.ps1 -WithSchoolData  # emergency release, built from .env as before #308 (no step 2)
+#   pwsh tooling/build_release.ps1 -WithoutSigning  # no code signing (step 6), for a build without the certificate
 #
 # Major/minor bump: edit pubspec.yaml to the new x.y.z+<currentBuild> first,
 # then run the script - it bumps the +build by 1 (e.g. set 2.0.0+16, script
@@ -33,14 +34,29 @@
 #   4. Regenerate lib/version.dart
 #   5. flutter build windows --release; then the real .env and its generated
 #      files go back, byte for byte
-#   6. iscc.exe windows/packaging/exe/installer.iss -> public/PythonTeacherSetup.exe
-#   7. Rename to public/python_teacher_install.exe (canonical asset filename the
+#   6. Code signing (#354, not with -WithoutSigning): every .exe, .dll and
+#      .pyd in the Flutter output and the Python bundle that has no valid
+#      signature yet gets one; any file still without one stops the release
+#   7. iscc.exe windows/packaging/exe/installer.iss -> public/PythonTeacherSetup.exe;
+#      Inno Setup signs the installer and the uninstaller itself
+#   8. Rename to public/python_teacher_install.exe (canonical asset filename the
 #      auto-updater looks for - see kInstallerAssetName in
 #      lib/core/github_release.dart)
-#   8. Compute SHA256, write public/python_teacher_install.exe.sha256
-#   9. Commit pubspec/version.dart + tag v<version> + push
-#  10. gh release create v<version> with the installer AND its .sha256 attached
-#  11. gh workflow run static.yml, so the website shows the new release (#291)
+#   9. Compute SHA256, write public/python_teacher_install.exe.sha256
+#  10. Commit pubspec/version.dart + tag v<version> + push
+#  11. gh release create v<version> with the installer AND its .sha256 attached
+#  12. gh workflow run static.yml, so the website shows the new release (#291)
+#
+# Code signing (#354): Smart App Control, on by default on many new Windows 11
+# laptops, blocks every .exe, .dll and .pyd that has no valid signature and
+# that Microsoft's cloud does not know. Ours are new with every release, so
+# they need a signature. The certificate is Certum's "Open Source Code Signing
+# in the Cloud": its key stays in Certum's cloud, and SimplySign Desktop,
+# signed in with a one-time code from the SimplySign phone app, shows it to
+# signtool as a smart card. The environment variable
+# PYTHON_TEACHER_SIGN_THUMBPRINT says which certificate signs. Before anything
+# is built or bumped, the script signs a small test file; if that fails
+# (SimplySign Desktop not signed in, no certificate), the release stops.
 #
 # The app reads the release straight from the GitHub Releases API (#50), so the
 # tag and the two assets are the whole contract - there is no version.json to
@@ -56,12 +72,16 @@
 #   - gh (GitHub CLI) authenticated (unless -SkipPublish)
 #   - Internet access for step 1 (or a warm build_bundle cache)
 #   - The Python install manager from python.org (`py`) for step 1
+#   - Unless -WithoutSigning: signtool.exe (Windows SDK) on PATH or in the
+#     default Windows Kits location, SimplySign Desktop signed in, and
+#     PYTHON_TEACHER_SIGN_THUMBPRINT set to the certificate's thumbprint
 
 [CmdletBinding()]
 param(
     [switch]$SkipPublish,
     [switch]$CheckOnly,
-    [switch]$WithSchoolData
+    [switch]$WithSchoolData,
+    [switch]$WithoutSigning
 )
 
 $ErrorActionPreference = 'Stop'
@@ -145,6 +165,153 @@ then either add it to PATH or install it in one of:
   %LOCALAPPDATA%\Programs\Inno Setup 6\   (per-user install)
   C:\Program Files (x86)\Inno Setup 6\
 "@
+}
+
+# --- Code signing (#354) --------------------------------------------------------
+
+$SignThumbprintVar = 'PYTHON_TEACHER_SIGN_THUMBPRINT'
+$TimestampUrl      = 'http://time.certum.pl'
+$SignDescription   = 'Python Teacher'
+$SignDescUrl       = "https://github.com/$Repo"
+$SignExtensions    = @('.exe', '.dll', '.pyd')
+# Everything Inno Setup packs that Windows loads as code (installer.iss, [Files]).
+$SignRoots = @(
+    (Join-Path $RepoRoot 'build\windows\x64\runner\Release'),
+    (Join-Path $RepoRoot 'build\python_bundle\python')
+)
+# How many files one signtool call signs. One call per file works too; fewer
+# calls are quicker, and a short command line stays well within its limit.
+$SignBatchSize = 20
+
+function Find-SignTool {
+    $inPath = Get-Command signtool.exe -ErrorAction SilentlyContinue
+    if ($inPath) { return $inPath.Source }
+    $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    if (Test-Path -LiteralPath $kits) {
+        $found = Get-ChildItem -LiteralPath $kits -Directory |
+            Where-Object { $_.Name -match '^\d+(\.\d+){3}$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            ForEach-Object { Join-Path $_.FullName 'x64\signtool.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ } |
+            Select-Object -First 1
+        if ($found) { return $found }
+    }
+    throw @"
+signtool.exe not found.
+Install the Windows SDK (the "Windows SDK Signing Tools for Desktop Apps" part is
+enough) from https://developer.microsoft.com/windows/downloads/windows-sdk/
+or rerun with -WithoutSigning for a build that Smart App Control will block.
+"@
+}
+
+# The signtool arguments for the certificate, without the files. The timestamp
+# keeps every signature valid after the certificate expires.
+function Get-SignArguments {
+    param([Parameter(Mandatory)]$Signing)
+    return @('sign', '/sha1', $Signing.Thumbprint, '/fd', 'sha256',
+             '/tr', $TimestampUrl, '/td', 'sha256',
+             '/d', $SignDescription, '/du', $SignDescUrl)
+}
+
+# Finds signtool and the certificate, and signs a small test file with it, so
+# a release cannot fail halfway, after the version bump, because SimplySign
+# Desktop is not signed in. Returns what Invoke-CodeSigning and ISCC need.
+function Assert-SigningReady {
+    $thumb = [Environment]::GetEnvironmentVariable($SignThumbprintVar)
+    if ([string]::IsNullOrWhiteSpace($thumb)) {
+        throw @"
+$SignThumbprintVar is not set, so the script does not know which certificate signs.
+Set it to the thumbprint of the code signing certificate (with SimplySign Desktop
+signed in, 'Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert' shows it):
+  [Environment]::SetEnvironmentVariable('$SignThumbprintVar', '<thumbprint>', 'User')
+and open a new terminal. Or rerun with -WithoutSigning for a build that Smart App
+Control will block.
+"@
+    }
+    $thumb = ($thumb -replace '\s', '').ToUpperInvariant()
+    $cert = Get-ChildItem -LiteralPath 'Cert:\CurrentUser\My' |
+        Where-Object { $_.Thumbprint -eq $thumb } |
+        Select-Object -First 1
+    if (-not $cert) {
+        throw "The certificate $thumb is not in Cert:\CurrentUser\My. Start SimplySign Desktop and sign in with a code from the SimplySign app, then rerun. Or rerun with -WithoutSigning."
+    }
+    if ($cert.NotAfter -lt (Get-Date)) {
+        throw "The certificate $thumb expired on $($cert.NotAfter.ToString('yyyy-MM-dd')). Renew it at Certum and update $SignThumbprintVar."
+    }
+    if ($cert.NotAfter -lt (Get-Date).AddDays(30)) {
+        Write-Warning "The code signing certificate expires on $($cert.NotAfter.ToString('yyyy-MM-dd')). Renew it at Certum in time."
+    }
+    $signTool = Find-SignTool
+    $signing = [pscustomobject]@{ SignTool = $signTool; Thumbprint = $thumb; Subject = $cert.Subject }
+
+    # A real signature, without a timestamp: the certificate can be in the
+    # store while SimplySign Desktop is signed out, and only signing tells.
+    $probeDir = Join-Path ([IO.Path]::GetTempPath()) ('python-teacher-signcheck-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $probeDir | Out-Null
+    try {
+        $probe = Join-Path $probeDir 'signing-check.ps1'
+        Write-Utf8NoBom -Path $probe -Content "# Code signing check of tooling/build_release.ps1 (#354).`n"
+        $out = @(& $signTool sign /sha1 $thumb /fd sha256 $probe 2>&1)
+        if ($LASTEXITCODE -ne 0) {
+            throw "signtool could not sign with the certificate $thumb (exit $LASTEXITCODE). Is SimplySign Desktop signed in? signtool says:`n  $($out -join "`n  ")"
+        }
+    } finally {
+        Remove-Item -LiteralPath $probeDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    return $signing
+}
+
+# The files under $SignRoots that Windows loads as code and that have no valid
+# signature. Those with one (python.org's, signed by the PSF; Microsoft's
+# WebView2Loader.dll and VC runtime) keep it.
+function Get-UnsignedCode {
+    $files = @()
+    foreach ($root in $SignRoots) {
+        if (-not (Test-Path -LiteralPath $root)) { throw "$root does not exist; nothing to sign there." }
+        $files += @(Get-ChildItem -LiteralPath $root -Recurse -File |
+            Where-Object { $SignExtensions -contains $_.Extension.ToLowerInvariant() })
+    }
+    $unsigned = @($files | Where-Object {
+        (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -ne 'Valid'
+    } | ForEach-Object { $_.FullName })
+    return [pscustomobject]@{ Total = $files.Count; Unsigned = $unsigned }
+}
+
+# Signs every file Get-UnsignedCode finds, in batches, and checks afterwards
+# that none is left. A batch that fails is tried again (a timestamp server can
+# miss a request); a file that still has no valid signature stops the release
+# before Inno Setup packs it.
+function Invoke-CodeSigning {
+    param([Parameter(Mandatory)]$Signing)
+    $found = Get-UnsignedCode
+    Write-Host "          $($found.Total) .exe/.dll/.pyd files; $($found.Unsigned.Count) without a valid signature"
+    $signArgs = Get-SignArguments -Signing $Signing
+    for ($i = 0; $i -lt $found.Unsigned.Count; $i += $SignBatchSize) {
+        $batch = @($found.Unsigned[$i..([math]::Min($i + $SignBatchSize, $found.Unsigned.Count) - 1)])
+        for ($attempt = 1; $attempt -le 3 -and $batch.Count -gt 0; $attempt++) {
+            & $Signing.SignTool @signArgs /q @batch
+            if ($LASTEXITCODE -eq 0) { break }
+            Write-Warning "signtool failed on a batch (exit $LASTEXITCODE, attempt $attempt of 3)."
+            $batch = @($batch | Where-Object { (Get-AuthenticodeSignature -LiteralPath $_).Status -ne 'Valid' })
+        }
+    }
+    $left = (Get-UnsignedCode).Unsigned
+    if ($left.Count -gt 0) {
+        $list = ($left | ForEach-Object { "$_ ($((Get-AuthenticodeSignature -LiteralPath $_).Status))" }) -join "`n  "
+        throw "These files still have no valid signature; Smart App Control would block them, so no installer:`n  $list"
+    }
+    Write-Ok "Every .exe, .dll and .pyd has a valid signature ($($found.Unsigned.Count) signed now)."
+}
+
+# The /S argument that defines the sign tool for ISCC. installer.iss refers to
+# it by name (SignTool=) when /DSignWith names it. $q and $f are Inno Setup's
+# own placeholders: a quote, and the quoted path of the file to sign.
+function Get-IsccSignToolArgument {
+    param([Parameter(Mandatory)]$Signing)
+    $command = '$q' + $Signing.SignTool + '$q sign /sha1 ' + $Signing.Thumbprint +
+        ' /fd sha256 /tr ' + $TimestampUrl + ' /td sha256 /d $q' + $SignDescription +
+        '$q /du ' + $SignDescUrl + ' $f'
+    return "/Scertum=$command"
 }
 
 # --- The release .env (#308, step 3) ------------------------------------------
@@ -345,11 +512,24 @@ if (-not $SkipPublish -and -not $CheckOnly) {
         throw "gh is not authenticated. Run 'gh auth login' first, or rerun with -SkipPublish."
     }
 }
+# Before the bundle and the version bump, like the check of step 2: a release
+# that cannot be signed stops here, not after the build.
+$signing = $null
+if (-not $CheckOnly) {
+    if ($WithoutSigning) {
+        Write-Warning '-WithoutSigning: nothing gets signed. Smart App Control blocks this build on the laptops where it is on (#354).'
+    } else {
+        Write-Step 'Code signing: certificate and test signature'
+        $signing = Assert-SigningReady
+        Write-Ok "Signing with $($signing.Subject)"
+        Write-Host "          signtool: $($signing.SignTool)"
+    }
+}
 
 # --- 1. Python bundle --------------------------------------------------------
 
 if (-not $CheckOnly) {
-    Write-Step 'Step 1/11: Python bundle'
+    Write-Step 'Step 1/12: Python bundle'
     $BundleScript = Join-Path $ScriptDir 'python\build_bundle.ps1'
     # Invoke in the current PowerShell session (works on both Windows PowerShell 5.1
     # and PowerShell 7). $ErrorActionPreference=Stop in the bundle script will
@@ -365,10 +545,10 @@ try {
     # --- 2. The release .env -------------------------------------------------
 
     if ($WithSchoolData) {
-        Write-Step 'Step 2/11: -WithSchoolData: no release .env'
+        Write-Step 'Step 2/12: -WithSchoolData: no release .env'
         Write-Warning 'This release is built with the school data of .env and its generated files as they are, as before #308 (step 3). Use it only for an emergency.'
     } else {
-        Write-Step 'Step 2/11: the release .env, without school data, and its check'
+        Write-Step 'Step 2/12: the release .env, without school data, and its check'
         $sources = Get-EnviedSources
         $releaseEnv = Backup-EnvFiles -Sources $sources
         Use-ReleaseEnv -State $releaseEnv
@@ -379,7 +559,7 @@ try {
     if (-not $CheckOnly) {
         # --- 3. Bump pubspec.yaml +build -------------------------------------
 
-        Write-Step 'Step 3/11: bump version in pubspec.yaml'
+        Write-Step 'Step 3/12: bump version in pubspec.yaml'
         $yaml = Get-Content -LiteralPath $Pubspec -Raw
         if ($yaml -notmatch 'version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)') {
             throw "Could not find 'version: x.y.z+n' in pubspec.yaml"
@@ -397,7 +577,7 @@ try {
 
         # --- 4. Regenerate lib/version.dart ----------------------------------
 
-        Write-Step 'Step 4/11: regenerate lib/version.dart'
+        Write-Step 'Step 4/12: regenerate lib/version.dart'
         $versionDartContent = @"
 /// Generated. Do not edit.
 const String kAppVersion = '$fullVersion';
@@ -407,7 +587,7 @@ const String kAppVersion = '$fullVersion';
 
         # --- 5. Flutter release build ----------------------------------------
 
-        Write-Step 'Step 5/11: flutter build windows --release'
+        Write-Step 'Step 5/12: flutter build windows --release'
         Push-Location $RepoRoot
         try {
             & flutter build windows --release
@@ -425,11 +605,29 @@ if ($CheckOnly) {
     exit 0
 }
 
-# --- 6. Inno Setup -----------------------------------------------------------
+# --- 6. Code signing -----------------------------------------------------------
 
-Write-Step 'Step 6/11: Inno Setup'
+if ($null -ne $signing) {
+    Write-Step 'Step 6/12: sign every .exe, .dll and .pyd without a valid signature'
+    Invoke-CodeSigning -Signing $signing
+} else {
+    Write-Step 'Step 6/12: -WithoutSigning: nothing gets signed'
+}
+
+# --- 7. Inno Setup -----------------------------------------------------------
+
+Write-Step 'Step 7/12: Inno Setup'
 $iscc = Find-Iscc
 Write-Host "          ISCC: $iscc"
+
+# Inno Setup signs the installer and the uninstaller itself (#354): /S defines
+# the sign tool and /DSignWith makes installer.iss use it. Signing the installer
+# afterwards would leave the uninstaller, and the .tmp the installer unpacks
+# and starts, without a signature.
+$isccSign = @()
+if ($null -ne $signing) {
+    $isccSign = @((Get-IsccSignToolArgument -Signing $signing), '/DSignWith=certum')
+}
 
 New-Item -ItemType Directory -Force -Path $PublicDir | Out-Null
 
@@ -444,7 +642,7 @@ try {
     # 0.0.0 defaults and the install registers itself with Windows at that
     # version, which is what Apps & Features and the uninstall key's
     # DisplayVersion show. pubspec.yaml stays the single source of truth.
-    & $iscc "/DAppVersion=$fullVersion" "/DAppVersionInfo=$versionInfo" (Split-Path -Leaf $IssScript)
+    & $iscc "/DAppVersion=$fullVersion" "/DAppVersionInfo=$versionInfo" @isccSign (Split-Path -Leaf $IssScript)
     if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed (exit $LASTEXITCODE)" }
 } finally {
     Pop-Location
@@ -453,10 +651,17 @@ try {
 if (-not (Test-Path -LiteralPath $IsccOutput)) {
     throw "Expected $IsccOutput after ISCC build; check OutputBaseFilename in installer.iss."
 }
+if ($null -ne $signing) {
+    $setupSignature = Get-AuthenticodeSignature -LiteralPath $IsccOutput
+    if ($setupSignature.Status -ne 'Valid') {
+        throw "The installer has no valid signature ($($setupSignature.Status)); check SignTool= in installer.iss."
+    }
+    Write-Ok 'The installer is signed.'
+}
 
-# --- 7. Rename to canonical asset filename ----------------------------------
+# --- 8. Rename to canonical asset filename ----------------------------------
 
-Write-Step 'Step 7/11: rename installer to canonical asset filename'
+Write-Step 'Step 8/12: rename installer to canonical asset filename'
 if (Test-Path -LiteralPath $Installer) { Remove-Item -LiteralPath $Installer -Force }
 Move-Item -LiteralPath $IsccOutput -Destination $Installer -Force
 
@@ -466,9 +671,9 @@ if ($sizeMB -gt 300) {
     Write-Warning "Installer is ${sizeMB} MB - larger than expected ~250 MB. Check bundle contents."
 }
 
-# --- 8. Write the checksum asset ---------------------------------------------
+# --- 9. Write the checksum asset ---------------------------------------------
 
-Write-Step 'Step 8/11: compute SHA256 + write the .sha256 asset'
+Write-Step 'Step 9/12: compute SHA256 + write the .sha256 asset'
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Installer).Hash.ToLowerInvariant()
 # `sha256sum` shape, so it is usable by hand as well as by the app. BOM-less:
 # a leading U+FEFF ends up in front of the hash and turns every comparison
@@ -481,9 +686,9 @@ if ($SkipPublish) {
     exit 0
 }
 
-# --- 9. Commit + tag + push --------------------------------------------------
+# --- 10. Commit + tag + push --------------------------------------------------
 
-Write-Step 'Step 9/11: commit + tag + push'
+Write-Step 'Step 10/12: commit + tag + push'
 
 # Release notes from commits since the last v* tag (built BEFORE the release
 # commit so the notes describe what is being released, not the release commit
@@ -532,9 +737,9 @@ if ($LASTEXITCODE -ne 0) { throw 'git push (commit) failed.' }
 & git push origin $tag
 if ($LASTEXITCODE -ne 0) { throw 'git push (tag) failed.' }
 
-# --- 10. GitHub release -------------------------------------------------------
+# --- 11. GitHub release -------------------------------------------------------
 
-Write-Step "Step 10/11: gh release create $tag"
+Write-Step "Step 11/12: gh release create $tag"
 # Both assets: the app finds the installer by name and reads its hash from the
 # .sha256 next to it. A release without the second one is not offerable (#50).
 & gh release create $tag $Installer $Checksum `
@@ -545,12 +750,12 @@ if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
 
 Remove-Item -LiteralPath $notesFile.FullName -Force -ErrorAction SilentlyContinue
 
-# --- 11. Refresh the website -------------------------------------------------
+# --- 12. Refresh the website -------------------------------------------------
 
-Write-Step 'Step 11/11: deploy the website with the new release'
+Write-Step 'Step 12/12: deploy the website with the new release'
 # The download section on the site shows the latest release's version, date,
 # size and SHA-256, which static.yml reads when it deploys (#291). The push in
-# step 9 already started a deploy, but before step 10 made the release, so that
+# step 10 already started a deploy, but before step 11 made the release, so that
 # one shows the previous version. A `release: published` trigger cannot do this
 # instead: the github-pages environment only lets `main` deploy, and a release
 # run is on the tag. So start a run on main now that the release exists.
