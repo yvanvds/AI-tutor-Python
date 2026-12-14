@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Writing and adapting readable code</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>A program is read more often than it is written: by you next week, by a classmate, by whoever has to improve it. Good names, constants and comments make it readable, and a readable program is easier to change.</p>
+
+<h2>Names that say what something is</h2>
+
+<pre><code>def f(a):
+    x = 0
+    for b in a:
+        x += b
+    return x / len(a)
+
+l = [7.5, 8.0, 6.5, 8.0]
+print(f(l))</code></pre>
+
+<p>This works, but you have to read every line to know what it does. With other names it simply says so:</p>
+
+<pre><code>def average(values):
+    total = 0
+    for value in values:
+        total += value
+    return total / len(values)
+
+grades = [7.5, 8.0, 6.5, 8.0]
+print(average(grades))</code></pre>
+<p>Output:</p>
+<pre><code>7.5</code></pre>
+
+<p>A variable is named after what it holds, a function after what it returns or does: <code>calculate_vat</code>, <code>is_prime</code>. Names are written in small letters, with an underscore between the words: <code>average_temperature</code>. A counter <code>i</code> and coordinates <code>x</code> and <code>y</code> may stay short. Worse than a short name is a name that says something wrong, such as <code>total</code> for an average.</p>
+
+<h2>Constants</h2>
+
+<pre><code>VAT = 0.21
+
+def price_with_vat(price):
+    return round(price * (1 + VAT), 2)
+
+def vat_amount(price):
+    return round(price * VAT, 2)
+
+print(price_with_vat(50), vat_amount(50))</code></pre>
+<p>Output:</p>
+<pre><code>60.5 10.5</code></pre>
+
+<p>A fixed value that is needed in several places goes once at the top of the program, with a name in capitals. Python has no real constants: the capitals promise the reader that the value does not change while the program runs. If the VAT rate changes, you change one line instead of looking for every 0.21. A function may read a constant; everything else reaches it through its parameters. A constant that a function changes, or that gets a value inside a loop, is no longer a constant.</p>
+
+<h2>Comments</h2>
+
+<pre><code>import math
+
+G = 9.81  # gravitational acceleration in m/s²
+
+# fall time in seconds for a fall from height meters, without air resistance
+def fall_time(height):
+    return math.sqrt(2 * height / G)
+
+print(round(fall_time(20), 2))</code></pre>
+<p>Output:</p>
+<pre><code>2.02</code></pre>
+
+<p>Everything after a <code>#</code> up to the end of the line is a comment: Python skips it, the reader doesn't. A good comment says what the code itself does not say: what a function returns and in which unit, or why a step is there, such as <code># sort first: binary search only works on a sorted list</code>. A comment that repeats the code, such as <code>i = i + 1  # i becomes 1 larger</code>, adds nothing.</p>
+
+<h2>Does the code do what the comment says?</h2>
+
+<pre><code># sum of the numbers from 1 to 10, 10 included
+total = 0
+for i in range(1, 10):
+    total += i
+print(total)</code></pre>
+<p>Output:</p>
+<pre><code>45</code></pre>
+
+<p>The comment promises 1 up to and including 10, and that adds up to 55. The loop stops at 9. Whoever reads only the comment believes a wrong result.</p>
+
+<div class="callout warn"><p>Comments are not run. If code and comment contradict each other, the program does what the code says. So with a given program, read the code itself, and use the comment only to know what was intended.</p></div>
+
+<h2>Adapting a program</h2>
+
+<pre><code>PASS_MARK = 10
+
+def number_passed(scores):
+    count = 0
+    for s in scores:
+        if s &gt;= PASS_MARK:
+            count += 1
+    return count
+
+scores = [12, 8, 15, 10, 9]
+print(number_passed(scores))</code></pre>
+<p>Output:</p>
+<pre><code>3</code></pre>
+
+<p>When the task changes, first find where the value is that changes, and change no more than needed. If the pass mark becomes 12, you change only the constant, and the program gives 2. If it also has to show the average, with two decimals, one line is added to the main script, and the function stays as it was:</p>
+
+<pre><code>print(f"average: {sum(scores) / len(scores):.2f}")</code></pre>
+<p>Output:</p>
+<pre><code>average: 10.80</code></pre>
+
+<p>In a program with good names, constants and comments you quickly find where a change has to go.</p>
+</body>
+</html>

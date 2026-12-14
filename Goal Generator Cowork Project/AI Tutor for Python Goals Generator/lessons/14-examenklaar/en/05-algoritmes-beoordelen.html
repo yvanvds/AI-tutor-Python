@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Judging algorithms: does it stop, is it right, how fast?</title>
+<style>
+/* Lesson HTML stylesheet — used inside the WebView host that renders
+ * authored Content body fragments. Hand-written from the design tokens in
+ * lib/theme/tokens.dart. Keep in sync manually.
+ */
+
+:root {
+  --ink-0: #211D18;
+  --ink-1: #28241E;
+  --ink-2: #332E26;
+  --ink-3: #3F3A31;
+  --ink-4: #534D42;
+
+  --fg: #EEE9DF;
+  --fg-mute: #B1AB9F;
+  --fg-faint: #7D786D;
+
+  --accent: #7DC89F;
+  --accent-2: #DCCF9A;
+  --accent-3: #7AB9D4;
+  --danger: #D97565;
+
+  --syntax-kw: #E0A4D3;
+  --syntax-str: #7AD2A4;
+  --syntax-num: #DABA6E;
+  --syntax-com: #877F71;
+  --syntax-fn: #7EB7DF;
+
+  --radius-card: 12px;
+  --radius-card-large: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  --space-xxs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-md: 14px;
+  --space-lg: 16px;
+  --space-xl: 22px;
+  --space-xxl: 28px;
+  --space-xxxl: 36px;
+
+  --font-sans: "Inter Tight", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.lesson {
+  padding: var(--space-xxl) var(--space-xxxl);
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+body.lesson > *:first-child { margin-top: 0; }
+body.lesson > *:last-child { margin-bottom: 0; }
+
+/* Headings */
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  margin: var(--space-xl) 0 var(--space-s);
+}
+
+h1 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.4px; margin-top: 0; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 15px; }
+
+/* Paragraphs and inline text */
+
+p {
+  margin: 0 0 var(--space-lg);
+  color: var(--fg);
+}
+
+a {
+  color: var(--accent-3);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(122, 185, 212, 0.4);
+}
+a:hover { border-bottom-color: var(--accent-3); }
+
+strong, b { font-weight: 700; color: var(--fg); }
+em, i { font-style: italic; }
+small { color: var(--fg-mute); font-size: 12px; }
+
+/* Inline code */
+
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  background: rgba(125, 200, 159, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+/* Code block */
+
+pre {
+  background: var(--ink-1);
+  border: 1px solid var(--ink-2);
+  border-radius: var(--radius-card-large);
+  padding: var(--space-m) var(--space-lg);
+  margin: var(--space-lg) 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+}
+
+pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Live preview — author with <pre class="run"><code>…</code></pre>.
+ * The app appends a .run-output pane under the block and fills it with
+ * what the code printed. */
+
+pre.run {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.run-output {
+  background: var(--ink-0);
+  border: 1px solid var(--ink-2);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card-large) var(--radius-card-large);
+  margin: 0 0 var(--space-lg);
+}
+
+.run-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-lg);
+  border-bottom: 1px solid var(--ink-2);
+}
+
+.run-output-label {
+  color: var(--fg-mute);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.run-btn {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-0);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-m);
+  cursor: pointer;
+}
+.run-btn:hover { filter: brightness(1.08); }
+.run-btn:disabled { opacity: 0.5; cursor: default; }
+
+.run-output-body {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: var(--space-s) var(--space-lg) var(--space-m);
+  min-height: 1.55em;
+  white-space: pre-wrap;
+  color: var(--accent-2);
+}
+
+.run-output.running .run-output-body { color: var(--fg-faint); }
+.run-output.error .run-output-body { color: var(--danger); }
+
+/* Lists */
+
+ul, ol {
+  margin: 0 0 var(--space-lg);
+  padding-left: var(--space-xl);
+}
+li { margin-bottom: var(--space-xs); }
+li::marker { color: var(--fg-mute); }
+
+/* Blockquote (generic) */
+
+blockquote {
+  margin: var(--space-lg) 0;
+  padding: var(--space-m) var(--space-lg);
+  border-left: 3px solid var(--ink-3);
+  color: var(--fg-mute);
+  font-style: italic;
+}
+
+/* Callout — author with <div class="callout info|warn|tip"> */
+
+.callout {
+  display: flex;
+  gap: var(--space-s);
+  align-items: flex-start;
+  padding: var(--space-m) var(--space-lg);
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(122, 185, 212, 0.4);
+  background: rgba(122, 185, 212, 0.10);
+  color: var(--fg);
+  margin: var(--space-lg) 0;
+}
+
+.callout.warn,
+.callout.warning {
+  border-color: rgba(217, 117, 101, 0.4);
+  background: rgba(217, 117, 101, 0.10);
+}
+
+.callout.tip {
+  border-color: rgba(125, 200, 159, 0.4);
+  background: rgba(125, 200, 159, 0.10);
+}
+
+.callout::before {
+  content: "ⓘ";
+  color: var(--accent-3);
+  font-size: 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.callout.warn::before,
+.callout.warning::before {
+  content: "⚠";
+  color: var(--danger);
+}
+.callout.tip::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+.callout > p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: var(--space-s) var(--space-m);
+  border-bottom: 1px solid var(--ink-2);
+}
+th {
+  color: var(--fg-mute);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Horizontal rule */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ink-2);
+  margin: var(--space-xl) 0;
+}
+
+/* Images */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+
+/* Selection */
+
+::selection {
+  background: rgba(125, 200, 159, 0.35);
+  color: var(--fg);
+}
+
+/* Scrollbar (WebView2/Edge) */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ink-0); }
+::-webkit-scrollbar-thumb {
+  background: var(--ink-3);
+  border-radius: 5px;
+  border: 2px solid var(--ink-0);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body class="lesson">
+<p>That a program works for the three examples you tried does not prove that it always works. You also judge an algorithm by reasoning: does it stop, is it right, and how fast is it when more data comes?</p>
+
+<h2>Does it stop?</h2>
+
+<pre><code>def number_of_halvings(n):
+    steps = 0
+    while n &gt; 0:
+        n = n // 2
+        steps += 1
+    return steps
+
+print(number_of_halvings(100))</code></pre>
+<p>Output:</p>
+<pre><code>7</code></pre>
+
+<p>A loop stops when a value gets closer to its limit in every round and cannot jump over it. Here n is a whole number that gets smaller every round: 100, 50, 25, 12, 6, 3, 1, 0. A positive whole number cannot keep getting smaller without reaching 0, so the loop stops. For a recursion you show in the same way that the argument gets closer to the base case at every call.</p>
+
+<p>If the value can jump over the limit, things go wrong. With <code>while x != 0:</code> and <code>x = x - 2</code> the loop never stops for x = 7: x becomes 5, 3, 1, -1, … and skips 0. With <code>while x &gt; 0:</code> it does stop.</p>
+
+<h2>Is it right?</h2>
+
+<pre><code>def largest(numbers):
+    best = numbers[0]
+    for number in numbers:
+        if number &gt; best:
+            best = number
+    return best
+
+print(largest([-4, -11, -2, -7]))</code></pre>
+<p>Output:</p>
+<pre><code>-2</code></pre>
+
+<p>Say what is true after every round: <code>best</code> is the largest of the numbers looked at so far. Before the loop that is already true, because <code>best</code> is the first number. Every round keeps it true, because a larger number takes its place. After the last round all numbers have been looked at, so <code>best</code> is the largest of them all. For a sum it works the same way: after every round <code>total</code> is the sum of the elements so far.</p>
+
+<h2>A counterexample</h2>
+
+<pre><code>def largest_wrong(numbers):
+    best = 0
+    for number in numbers:
+        if number &gt; best:
+            best = number
+    return best
+
+print(largest_wrong([3, 8, 5]))
+print(largest_wrong([-4, -11, -2, -7]))</code></pre>
+<p>Output:</p>
+<pre><code>8
+0</code></pre>
+
+<p>This version starts at 0 and works for every list with a positive number. A list with only negative numbers is a <em>counterexample</em>: an input for which the algorithm gives a wrong result. Look for such inputs at the edges: an empty list (an average then divides by 0), one element, only negative numbers, equal values, an unsorted list for binary search, or a limit that the loop jumps over.</p>
+
+<div class="callout tip"><p>Ten passed tests do not prove that an algorithm is right. One counterexample does prove that it is wrong.</p></div>
+
+<h2>How fast does it grow?</h2>
+
+<p>Count how many steps an algorithm takes as the list gets longer:</p>
+
+<table>
+<thead><tr><th>length of the list</th><th>one loop</th><th>two loops inside each other</th><th>halving</th></tr></thead>
+<tbody>
+<tr><td>10</td><td>10</td><td>100</td><td>4</td></tr>
+<tr><td>20</td><td>20</td><td>400</td><td>5</td></tr>
+<tr><td>100</td><td>100</td><td>10,000</td><td>7</td></tr>
+<tr><td>1000</td><td>1000</td><td>1,000,000</td><td>10</td></tr>
+</tbody>
+</table>
+
+<p>One loop over the list grows as fast as the list: linear. Two loops inside each other, such as comparing every pair of elements, grow quadratically: twice as much data is four times as much work, ten times as much is a hundred times as much. Halving, as in binary search and bisection, grows with the logarithm with base 2: a list twice as long costs only one step more.</p>
+
+<p><code>in</code> takes steps too. On a list it may have to look at every element, so it grows along with the list. A set or a dictionary looks a value up directly, and that takes equally long, however large it is.</p>
+
+<h2>How much does it keep?</h2>
+
+<pre><code>def fib_loop(n):
+    a, b = 0, 1
+    for i in range(n):
+        a, b = b, a + b
+    return a
+
+def fib_table(n):
+    table = [0, 1]
+    for i in range(2, n + 1):
+        table.append(table[i - 1] + table[i - 2])
+    return table[n]
+
+print(fib_loop(30), fib_table(30))</code></pre>
+<p>Output:</p>
+<pre><code>832040 832040</code></pre>
+
+<p>Both take n steps, but <code>fib_loop</code> keeps only two numbers at the same time, and <code>fib_table</code> keeps n + 1 of them, so 31 for n = 30. Memoization keeps one result per subproblem. Speed and memory are often traded against each other: a table is much faster than plain branching recursion, and pays for that with memory.</p>
+
+<h2>Counting steps</h2>
+
+<pre><code>def steps_linear(my_list, value):
+    steps = 0
+    for element in my_list:
+        steps += 1
+        if element == value:
+            return steps
+    return steps
+
+def steps_binary(my_list, value):
+    left = 0
+    right = len(my_list) - 1
+    steps = 0
+    while left &lt;= right:
+        steps += 1
+        middle = (left + right) // 2
+        if my_list[middle] == value:
+            return steps
+        if my_list[middle] &lt; value:
+            left = middle + 1
+        else:
+            right = middle - 1
+    return steps
+
+numbers = list(range(0, 2000, 2))
+print(steps_linear(numbers, 1500), steps_binary(numbers, 1500))</code></pre>
+<p>Output:</p>
+<pre><code>751 9</code></pre>
+
+<p>To compare two solutions, let each function count its own steps and return that count. For the same list of 1000 numbers and the same value, one takes 751 steps, the other 9. That way you measure the difference without a clock, and the count is the same every time.</p>
+
+<p>Does it stop, is it right, how fast is it and how much does it keep: with those four questions you judge an algorithm without only trying it out.</p>
+</body>
+</html>

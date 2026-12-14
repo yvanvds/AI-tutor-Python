@@ -394,6 +394,46 @@ De namen van de databestanden (`metingen.txt`, `bezoekers.txt`, `elementen.txt`,
 de Engelse lessen; een bestand dat de les zelf schrijft, krijgt een Engelse
 naam (`steden.txt` wordt `towns.txt`, `omzet.csv` wordt `revenue.csv`).
 
+## Examenklaar
+
+| Nederlands | Engels |
+|---|---|
+| ronde (van een lus) | round |
+| stap (van `range`), aftellen | step, count down |
+| een ronde overslaan | skip a round |
+| halverwege stoppen | stop halfway |
+| list comprehension | list comprehension |
+| kopie, kopiëren | copy |
+| tweede naam (voor dezelfde lijst) | second name |
+| buitenste / binnenste lijst | outer / inner list |
+| kenmerk (sorteren op een kenmerk) | feature |
+| alfabetische volgorde | alphabetical order |
+| oorspronkelijke volgorde | original order |
+| leesbaar | readable |
+| constante | constant |
+| commentaar | comment |
+| underscore | underscore |
+| aanpassen (een programma aan een gewijzigde opdracht) | adapt, change |
+| slagen, de grens om te slagen | pass, pass mark |
+| stoppen (van een algoritme), eindigheid | stop, termination |
+| juist zijn (van een algoritme), correctheid | be right, correctness |
+| lineair, kwadratisch | linear, quadratic |
+| logaritme met grondtal 2 | logarithm with base 2 |
+| geheugen (hoeveel waarden een oplossing bewaart) | memory |
+| extremum, maximum, minimum | extremum, maximum, minimum |
+| optimaliseringsvraagstuk | optimization problem |
+| verfijnen (van een waardetabel) | refine |
+| numerieke helling | numeric slope |
+| tekenschema (van de afgeleide) | sign chart |
+| plaatselijk maximum, plaatselijk minimum | local maximum, local minimum |
+| top (van een grafiek) | peak |
+| vlak punt | flat point |
+| rand, randpunt (van een interval) | endpoint |
+| zoekmethode, grof / fijn zoeken | search method, search coarsely / finely |
+| stelling van Pythagoras | Pythagorean theorem |
+| redder, zwemmer, kust | lifeguard, swimmer, shore |
+| karton, open doos | cardboard, open box |
+
 ## Namen in de code
 
 Nederlandse variabelenamen, strings en commentaar in de voorbeelden zijn mee
@@ -482,5 +522,16 @@ Dries) blijven.
 | `regels`, `bestand` | `lines`, `file` | `lees_massa(naam)`, `tel_steden(naam)` | `read_mass(name)`, `count_towns(name)` |
 | `schrijver`, `kop` | `writer`, `header` | `lees_verkoop(naam)`, `bereken_omzet(rijen)`, `schrijf_csv(naam, kop, rijen)` | `read_sales(name)`, `calculate_revenue(rows)`, `write_csv(name, header, rows)` |
 | `naar_getal(tekst)` | `to_number(text)` | `lees_metingen(naam)`, `metingen`, `ongeldig`, `lees_regels(naam)` | `read_measurements(name)`, `measurements`, `invalid`, `read_lines(name)` |
+| `cijfer` (een punt van 0 tot 20), `cijfers` | `grade`, `grades` | `cijfer` (van een getal), `cijfersom(n)` | `digit`, `digit_sum(n)` |
+| `positief` | `positive` | `zonder_laagste(punten)` | `without_lowest(scores)` |
+| `afstand(punt)` | `distance(point)` | `tweede(p)` | `second(p)` |
+| `producten`, `"schrift"`, `"rekenmachine"`, `"pen"` | `products`, `"notebook"`, `"calculator"`, `"pen"` | `elementen`, `"symbool"`, `"massa"`, `zwaar_eerst` | `elements`, `"symbol"`, `"mass"`, `heaviest_first` |
+| `"peer"`, `"Zebra"`, `"appel"` | `"pear"`, `"Zebra"`, `"apple"` | `"kat"`, `"olifant"`, `"muis"`, `"giraf"` | `"cat"`, `"elephant"`, `"mouse"`, `"giraffe"` |
+| `dubbel`, `groter` (lambda's) | `double`, `greater` | `bereken_btw`, `gemiddelde_temperatuur` | `calculate_vat`, `average_temperature` |
+| `BTW`, `prijs_met_btw(prijs)`, `btw_bedrag(prijs)` | `VAT`, `price_with_vat(price)`, `vat_amount(price)` | `valtijd(hoogte)`, `G` | `fall_time(height)`, `G` |
+| `GESLAAGD`, `aantal_geslaagd(punten)`, `p` | `PASS_MARK`, `number_passed(scores)`, `s` | `aantal_halveringen(n)` | `number_of_halvings(n)` |
+| `grootste_fout(getallen)` | `largest_wrong(numbers)` | `fib_lus(n)`, `fib_tabel(n)` | `fib_loop(n)`, `fib_table(n)` |
+| `stappen_lineair(lijst, waarde)`, `stappen_binair(lijst, waarde)` (doel 14) | `steps_linear(my_list, value)`, `steps_binary(my_list, value)` | `volume(x)`, `beste_x(f, a, b, stap)` | `volume(x)`, `best_x(f, a, b, step)` |
+| `verfijn(f, a, b, stap, rondes)` | `refine(f, a, b, step, rounds)` | `tijd(x)`, `helling_van_tijd(x)` | `time(x)`, `slope_of_time(x)` |
 
 Zo wordt `rooster[r][k]` in de Engelse les en doeltekst `grid[r][c]`.

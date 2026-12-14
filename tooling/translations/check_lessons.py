@@ -165,6 +165,18 @@ CASES: dict[str, dict[int, dict]] = {
     "verdeel-en-heers": {1: {"plot": {"lines": 2, "points": [7, 7], "legend": True, "texts": ["xlabel", "ylabel"]}}},
     # Goal 13: a conversion that fails on purpose.
     "fouten-opvangen": {0: {"error": "ValueError"}},
+    # Goal 14: the while True loop that asks until the input is valid, and
+    # the changed pass mark that only changes the constant.
+    "lusbesturing": {
+        7: {
+            "stdin": ["25", "abc", "14"],
+            "expect": {
+                "nl": "Dat is geen geldig cijfer.\nDat is geen geldig cijfer.\nJe cijfer is 14",
+                "en": "That is not a valid grade.\nThat is not a valid grade.\nYour grade is 14",
+            },
+        },
+    },
+    "leesbare-code": {5: {"variant": ("= 10", "= 12"), "variant_expect": "2"}},
 }
 
 # Inline code whose result the prose states, run in the lesson's namespace
@@ -344,6 +356,43 @@ INLINE: dict[str, list[tuple[str, str, str]]] = {
         ("*", "int(temp.isna().sum().sum())", "0"),
     ],
     "stap-voor-stap-verbeteren": [("*", "round(2 - 5 / 11, 3)", "1.545"), ("*", "1 / 2 ** 20 < 0.000001 < 1 / 2 ** 19", "True")],
+    # Goal 14.
+    "nieuwe-lijsten": [
+        ("*", "a = [1, 2]; b = a[:]; b.append(3); a", "[1, 2]"),
+        ("*", "a = [[1, 2], [3]]; b = a.copy(); b[0].append(9); a", "[[1, 2, 9], [3]]"),
+    ],
+    "sorteren-op-kenmerk": [
+        ("nl", "[cijfersom(g) for g in getallen]", "[6, 7, 7, 3]"),
+        ("en", "[digit_sum(n) for n in numbers]", "[6, 7, 7, 3]"),
+        ("nl", "sorted(getallen, key=cijfersom())", "TypeError"),
+        ("en", "sorted(numbers, key=digit_sum())", "TypeError"),
+        ("nl", "len(max(woorden, key=len))", "7"),
+        ("en", "len(max(words, key=len))", "8"),
+        ("*", "[3, 1, 2].sort()", "None"),
+    ],
+    "leesbare-code": [("*", "sum(range(1, 11))", "55")],
+    "algoritmes-beoordelen": [
+        ("*", "[7 - 2 * k for k in range(5)]", "[7, 5, 3, 1, -1]"),
+        ("*", "sum([]) / len([])", "ZeroDivisionError"),
+        # The halving column of the table: binary search for a value above the list.
+        ("nl", "[stappen_binair(list(range(n)), n) for n in (10, 20, 100, 1000)]", "[4, 5, 7, 10]"),
+        ("en", "[steps_binary(list(range(n)), n) for n in (10, 20, 100, 1000)]", "[4, 5, 7, 10]"),
+        ("nl", "len(getallen)", "1000"),
+        ("en", "len(numbers)", "1000"),
+    ],
+    "extremum-benaderen": [
+        ("*", "round((5 - 3) / 0.1) + 1", "21"),
+        ("nl", "helling(lambda x: x ** 3, -0.1) > 0 and helling(lambda x: x ** 3, 0.1) > 0", "True"),
+        ("en", "slope(lambda x: x ** 3, -0.1) > 0 and slope(lambda x: x ** 3, 0.1) > 0", "True"),
+        ("nl", "helling(tijd, 0) < 0 < helling(tijd, 40)", "True"),
+        ("en", "slope(time, 0) < 0 < slope(time, 40)", "True"),
+        ("nl", "bisectie(lambda x: helling(tijd, x), 0, 40, 0.0001) == x", "True"),
+        ("en", "bisection(lambda x: slope(time, x), 0, 40, 0.0001) == x", "True"),
+        ("nl", "round(verfijn(g, 0, 10, 1, 4), 2)", "8.16"),
+        ("en", "round(refine(g, 0, 10, 1, 4), 2)", "8.16"),
+        ("nl", "beste_x(g, 0, 7, 1)", "7"),
+        ("en", "best_x(g, 0, 7, 1)", "7"),
+    ],
 }
 
 

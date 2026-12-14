@@ -193,3 +193,20 @@ Je kan met tekst en bestanden werken zoals een echt programma dat doet: tekst op
   - LOs: `predict_csv_content`, `write_csv_rows`, `write_read_compute_write`, `reason_csv_format`
 - **Fouten opvangen met try en except** (`fouten-opvangen`)
   - LOs: `predict_error_type`, `predict_try_flow`, `write_safe_conversion`, `write_skip_invalid_lines`, `reason_what_to_catch`
+
+### 14. Examenklaar (`examenklaar`)
+
+Je maakt je klaar voor het onderdeel programmeren van het examen: een lus preciezer sturen met range met een stap, break en continue, nieuwe lijsten maken met list comprehensions en kopieën, sorteren op een kenmerk met key= en lambda, leesbare code schrijven met goede namen, constanten en commentaar, een algoritme beoordelen op eindigheid, correctheid, snelheid en geheugen, en een extremum numeriek benaderen.
+
+- **Meer controle over lussen** (`lusbesturing`)
+  - LOs: `predict_range_step`, `write_range_step`, `predict_break`, `predict_continue`, `write_loop_with_break`
+- **Nieuwe lijsten: list comprehensions en kopieën** (`nieuwe-lijsten`)
+  - LOs: `predict_comprehension`, `write_comprehension`, `reason_comprehension_vs_loop`, `predict_copy_vs_alias`, `write_copy_in_function`
+- **Sorteren en kiezen op een kenmerk** (`sorteren-op-kenmerk`)
+  - LOs: `predict_sorted_key`, `predict_lambda_value`, `write_sort_with_function`, `write_lambda_key`, `write_max_with_key`
+- **Leesbare code schrijven en aanpassen** (`leesbare-code`)
+  - LOs: `write_meaningful_names`, `write_constants`, `write_comments`, `predict_comment_matches_code`, `write_adapt_to_requirement`
+- **Algoritmes beoordelen: stopt het, klopt het, hoe snel?** (`algoritmes-beoordelen`)
+  - LOs: `reason_termination`, `reason_correctness`, `find_counterexample`, `predict_growth`, `predict_memory_use`, `write_compare_by_counting`
+- **Een extremum numeriek benaderen** (`extremum-benaderen`)
+  - LOs: `write_objective_function`, `write_refine_extremum`, `predict_refine_round`, `predict_slope_sign`, `write_extremum_via_slope`, `reason_local_extremum`

@@ -39,6 +39,7 @@ Drie keuzes lopen door alle doelen:
 | 11 | Echte data onderzoeken (`echte-data`) | live sinds 9 december 2026 |
 | 12 | Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`) | live sinds 9 december 2026 |
 | 13 | Tekst, sets en bestanden (`tekst-en-bestanden`) | live sinds 9 december 2026 |
+| 14 | Examenklaar (`examenklaar`) | doelbestand nagekeken, lessen (NL en EN) klaar voor review (14 december 2026); alleen in het traject Middenjury |
 
 ### 5. Functies
 
@@ -221,6 +222,41 @@ middenjury-examen verder vraagt en in geen enkel doel zat.
 - **Nog altijd nergens:** `break`, `continue`, `range` met een stap en list
   comprehensions. Ze staan wel in de hoofdstukken van de cursus die het
   examen noemt.
+
+### 14. Examenklaar
+
+Toegevoegd op 14 december 2026, alleen voor het traject Middenjury
+(`config/trajecten`, id `middenjury`; issue #395). Het vult aan wat de
+vakfiche "wiskunde gevorderd 3" (2027) en de hoofdstukken 2 tot en met 17
+van "De programmeursleerling" vragen en in doel 1 tot en met 13 ontbrak.
+Het overzicht staat in `MIDDENJURY.md`.
+
+- **Zes subdoelen**, 32 leerdoelen: meer controle over lussen (`range` met
+  een stap, `break`, `continue`, `while True`); nieuwe lijsten (list
+  comprehensions, een kopie van een lijst); sorteren en kiezen op een
+  kenmerk (`key=`, `reverse=True`, `lambda`); leesbare code (namen,
+  constanten, commentaar, een programma aanpassen aan een gewijzigde
+  opdracht); algoritmes beoordelen (eindigheid, correctheid, een
+  tegenvoorbeeld, groei van het aantal stappen, geheugen); een extremum
+  numeriek benaderen (waardetabel verfijnen, nulpunt van de numerieke
+  helling met bisectie).
+- **Link:** de stelling van Pythagoras en optimaliseringsvraagstukken, het
+  tekenschema van de afgeleide, de logaritme met grondtal 2, het
+  tegenvoorbeeld uit "Wiskundig denken" van de vakfiche.
+- **Examenstijl:** liefst een kort gegeven programma om te lezen, aan te
+  vullen of aan te passen. Geen databestanden. Naast de standaardbibliotheek
+  alleen matplotlib, numpy en random: geen turtle, pandas of requests.
+- **Smal gehouden:** comprehensions zonder `else` en zonder twee `for`'s,
+  geen dictionary- of set-comprehensions; `lambda` alleen als korte `key`
+  (of rond de helling bij bisectie); geen `functools`, geen `time`: stappen
+  worden geteld.
+- **Bewust niet:** `match`, `else` na een lus, `else` of `finally` bij
+  `try`, `raise`, `os` en `os.path`, `ord` en `chr`, `global`.
+- **Lessen:** zes, in het Nederlands en het Engels. De les over het extremum
+  heeft twee figuren (`verfijnen`, `twee-toppen`); de vertaalcontrole kent de
+  invoer van de `while True`-lus en de beweringen uit de tekst.
+- **Live zetten** met `push_goal.py push 14-examenklaar --traject middenjury`,
+  zodat het standaardtraject het niet krijgt.
 
 ## Keuzedoelen
 

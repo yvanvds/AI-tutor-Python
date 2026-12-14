@@ -20,6 +20,7 @@ A lesson is written with the figure in place: paste the output of
 from __future__ import annotations
 
 import html
+import math
 import sys
 from pathlib import Path
 
@@ -1043,6 +1044,52 @@ def _try_flow(lang):
     return p.svg()
 
 
+# ---- goal 14: examenklaar --------------------------------------------------------
+
+
+def _box_volume(x):
+    return x * (20 - 2 * x) * (30 - 2 * x)
+
+
+def _refine(lang):
+    t = {
+        "nl": ("Het volume van de doos: de waardetabel met stap 1 vindt x = 4, de volgende ronde zoekt van 3 tot 5 met stap 0.1", "beste: x = 4", "volgende ronde", "volume"),
+        "en": ("The volume of the box: the table of values with step 1 finds x = 4, the next round searches from 3 to 5 with step 0.1", "best: x = 4", "next round", "volume"),
+    }[lang]
+    p = Plot(0, 10, 0, 1250, t[0])
+    p.axes(xticks=range(0, 11), yticks=(400, 800, 1200), grid=True)
+    p.bar(3, 5, 0, thickness=12)
+    p.curve(_box_volume)
+    for x in range(11):
+        best = x == 4
+        p.point(x, _box_volume(x), "accent" if best else "fg", 6 if best else 4)
+    p.text(4, _box_volume(4), t[1], "accent", dy=-14)
+    p.text(4, 0, t[2], "accent", dy=-14, size=13)
+    p.text(0, 1250, t[3], "mute", anchor="start", dx=10, dy=12, size=13)
+    return p.svg()
+
+
+def _hills(x):
+    return math.sin(x) + 0.3 * x
+
+
+def _two_hills(lang):
+    t = {
+        "nl": ("De grafiek van g(x) = sin(x) + 0.3x van 0 tot 10: bisectie op de helling tussen 0 en 4 vindt de lage top bij 1.88, de hoogste top ligt bij 8.16", "plaatselijk maximum", "grootste waarde", "zoekinterval van 0 tot 4"),
+        "en": ("The graph of g(x) = sin(x) + 0.3x from 0 to 10: bisection on the slope between 0 and 4 finds the low peak at 1.88, the highest peak is at 8.16", "local maximum", "largest value", "search interval from 0 to 4"),
+    }[lang]
+    p = Plot(0, 10, -0.6, 4, t[0])
+    p.axes(xticks=range(0, 11, 2), yticks=(1, 2, 3, 4), grid=True)
+    p.bar(0, 4, 0, thickness=12)
+    p.curve(_hills)
+    p.point(1.875, _hills(1.875), "yellow")
+    p.text(1.875, _hills(1.875), t[1], "yellow", dy=-14, size=13)
+    p.point(8.159, _hills(8.159), "accent", 6)
+    p.text(8.159, _hills(8.159), t[2], "accent", dy=-14, size=13)
+    p.text(2, 0, t[3], "accent", dy=24, size=13)
+    return p.svg()
+
+
 FIGURES = {
     "lijngrafiek": _line_graph,
     "puntenwolk": _scatter,
@@ -1085,6 +1132,8 @@ FIGURES = {
     "regeleinde": _line_ends,
     "csv-keten": _csv_chain,
     "try-verloop": _try_flow,
+    "verfijnen": _refine,
+    "twee-toppen": _two_hills,
 }
 
 

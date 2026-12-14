@@ -1,0 +1,379 @@
+{
+  "goal": {
+    "id": "examenklaar",
+    "type": "goal",
+    "moduleId": "python-basics",
+    "title": "Examenklaar",
+    "description": "Je maakt je klaar voor het onderdeel programmeren van het examen: een lus preciezer sturen met range met een stap, break en continue, nieuwe lijsten maken met list comprehensions en kopieën, sorteren op een kenmerk met key= en lambda, leesbare code schrijven met goede namen, constanten en commentaar, een algoritme beoordelen op eindigheid, correctheid, snelheid en geheugen, en een extremum numeriek benaderen.",
+    "order": 14000,
+    "optional": false,
+    "parentId": null
+  },
+  "subgoals": [
+    {
+      "id": "lusbesturing",
+      "type": "goal",
+      "parentId": "examenklaar",
+      "title": "Meer controle over lussen",
+      "description": "Je kan een lus preciezer sturen: met range in sprongen tellen of aftellen, een lus vroeger laten stoppen met break, een ronde overslaan met continue, en een while True-lus schrijven die halverwege stopt.",
+      "order": 1000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Four tools from chapter 7 of the course book that the earlier goals left out: `range` with a third argument, the step; `break`, which ends the innermost loop at once; `continue`, which skips the rest of one round and goes on with the next; and `while True:` with a `break` inside, the loop that stops halfway (the book's 'loop-and-a-half'). Inside a function a `return` in a loop already stops it (functions goal); `break` is for a loop after which the code goes on.",
+        "For `predict_range_step`: `range(start, stop, stap)` starts at start, adds the step, and stops before it reaches stop, also with a negative step: `range(10, 0, -2)` gives 10, 8, 6, 4, 2 and not 0; `range(5, -1, -1)` counts down to 0; `range(0, 10, 3)` ends at 9. Probe the stop value that is never included, a negative step with a start below the stop (`range(0, 5, -1)` gives nothing), and the number of values.",
+        "For `write_range_step`: Typical tasks: count down from 10 to 1, every second element of a list with `range(0, len(lijst), 2)`, the multiples of 7 up to 100, a list walked from the back with `range(len(lijst) - 1, -1, -1)`. The step of `range` is a whole number: x values with a step of 0.1 still come from the index (`x = start + i * stap`), as in the functions goal.",
+        "For `predict_break`: Give a loop of at most 8 rounds with a `break` under an `if` and ask what is printed, what a variable holds after the loop, or how many rounds ran. Probe that `break` leaves only the innermost of two nested loops, that the code after the loop still runs, and a `break` that is never reached.",
+        "For `predict_continue`: Probe the confusion with `break`: `continue` ends only the current round and the loop goes on. Include a `while` loop whose counter is increased below the `continue`: it never moves again and the loop never ends; ask whether such a loop stops.",
+        "For `write_loop_with_break`: Typical tasks: walk a list or a range and stop at the first value that meets a condition (the first multiple of 7 above 100, the first measurement above a limit); ask for input with `while True:` until it is valid, then `break`, in the main script since functions contain no `input`; a simulation that stops as soon as an event happens. After the loop the program must still know whether it found something: set a variable before the loop (`gevonden = None`) and test it after.",
+        "This goal is for students who prepare the programming part of the middenjury exam, where many questions give a program to read, complete or change. Prefer a short given program of at most 15 lines over a task that starts from nothing. Give everything in the question: the data as literal values in the code, and every formula the student needs. No data files in this goal. Keep inputs small enough to trace by hand: a loop of at most 10 rounds, a list of at most 8 values, a recursion of at most 5 calls deep. Alternate contexts from mathematics (sequences, divisors, functions), science (measurements, motion, a population) and economics (prices, VAT, a shop, a budget). The grader and the student's answer contain only code and text, never the output and never a picture: for a graph, ask for the code or for the coordinates of what is drawn.",
+        "Python: goals 1 to 13. New in this subgoal: `range` with a step (also a negative one), `break`, `continue` and `while True:`. No `pass` and no `exit()`. Not seen yet: list comprehensions, `.copy()`, `key=`, `lambda`. Functions return their result and contain no `print` or `input`; the main script prints and draws. Besides the standard library only matplotlib, numpy and random, as on the exam: no pandas, no requests, no turtle. Not part of this course: `global`, `match`, `else` after a loop, `else` or `finally` on a `try`, `raise`, classes."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_range_step",
+          "statement": "Je kan voorspellen welke getallen range(start, stop, stap) oplevert, ook met een negatieve stap.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_range_step",
+          "statement": "Je kan een for-lus met een stap in range schrijven, bijvoorbeeld om af te tellen of om elk tweede element van een lijst te nemen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_break",
+          "statement": "Je kan voorspellen waar een lus met break stopt en welke code daarna nog uitgevoerd wordt.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_continue",
+          "statement": "Je kan voorspellen welke rondes een lus met continue voor een deel overslaat en wat ze wel nog uitvoert.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_loop_with_break",
+          "statement": "Je kan een lus schrijven die met break stopt zodra een voorwaarde voldaan is, ook een while True-lus die halverwege stopt.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "nieuwe-lijsten",
+      "type": "goal",
+      "parentId": "examenklaar",
+      "title": "Nieuwe lijsten: list comprehensions en kopieën",
+      "description": "Je kan in één regel een nieuwe lijst maken uit een bestaande, met een list comprehension die elk element omzet of alleen de geschikte houdt, en een kopie van een lijst maken die je kan aanpassen zonder het origineel te veranderen.",
+      "order": 2000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "A list comprehension is the build-a-new-list pattern of the lists goal in one line: `[x * 2 for x in lijst]` converts every element, `[x for x in lijst if x > 0]` keeps some, `[x * x for x in range(1, 6) if x % 2 == 1]` does both. It always gives a new list and leaves the old one as it was. A copy is the other way to a new list: `b = a.copy()` or `b = a[:]`, while `b = a` gives the same list a second name (aliasing, lists goal).",
+        "For `predict_comprehension`: Give a comprehension on a literal list of at most 8 values or on a `range`, and ask for the resulting list or its length. Probe the `if` that drops elements (the result is shorter), an expression that does not use the loop variable, and a comprehension over a string, which walks its characters.",
+        "For `write_comprehension`: Give a loop that builds a new list with `append`, or describe the list in words (all prices with 21 % VAT, the values of f for x from 0 to 5, the measurements above zero, the words longer than 4 letters), and ask for the comprehension. Only the forms `[uitdrukking for x in reeks]` and `[uitdrukking for x in reeks if voorwaarde]`.",
+        "For `reason_comprehension_vs_loop`: A comprehension fits when one new list comes from one other, with one expression and at most one condition. A loop is clearer when an element needs more than one step, when several results are kept at once (a count and a total), or when the loop has to stop early. Let the student judge a given comprehension or loop, not recite the rule.",
+        "For `predict_copy_vs_alias`: Give `a`, then `b = a`, `b = a.copy()` or `b = a[:]`, then a change through `b` (`append`, an index), and ask what `a` holds. Such a copy copies only the outer list: in a list of lists the inner lists are still shared. Use that only as the hardest probe, and name `copy.deepcopy` only there.",
+        "For `write_copy_in_function`: A function that changes a list argument also changes the caller's list (functions goal). Ask for a function that returns a sorted, cleaned or extended version and leaves the argument as it was: copy first (`nieuw = lijst.copy()`), change the copy, return it, or build the new list with a comprehension. Probe a version that changes the argument and returns it.",
+        "This goal is for students who prepare the programming part of the middenjury exam, where many questions give a program to read, complete or change. Prefer a short given program of at most 15 lines over a task that starts from nothing. Give everything in the question: the data as literal values in the code, and every formula the student needs. No data files in this goal. Keep inputs small enough to trace by hand: a loop of at most 10 rounds, a list of at most 8 values, a recursion of at most 5 calls deep. Alternate contexts from mathematics (sequences, divisors, functions), science (measurements, motion, a population) and economics (prices, VAT, a shop, a budget). The grader and the student's answer contain only code and text, never the output and never a picture: for a graph, ask for the code or for the coordinates of what is drawn.",
+        "Python: goals 1 to 13, and the earlier subgoals of this goal. New in this subgoal: list comprehensions `[uitdrukking for x in reeks]` and `[uitdrukking for x in reeks if voorwaarde]`, and `lijst.copy()` and `lijst[:]` as a copy. No `else` inside the brackets, no two `for`s in one comprehension, no dictionary or set comprehensions. Not seen yet: `key=`, `lambda`. Functions return their result and contain no `print` or `input`; the main script prints and draws. Besides the standard library only matplotlib, numpy and random, as on the exam: no pandas, no requests, no turtle. Not part of this course: `global`, `match`, `else` after a loop, `else` or `finally` on a `try`, `raise`, classes."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "predict_comprehension",
+          "statement": "Je kan voorspellen welke lijst een list comprehension oplevert, met en zonder if.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_comprehension",
+          "statement": "Je kan een lus die een nieuwe lijst opbouwt herschrijven als list comprehension, ook met een if die elementen weglaat.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_comprehension_vs_loop",
+          "statement": "Je kan uitleggen wanneer een list comprehension een programma duidelijker maakt en wanneer een gewone lus beter past.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_copy_vs_alias",
+          "statement": "Je kan voorspellen of een wijziging aan b ook in a te zien is na b = a, b = a.copy() of b = a[:].",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_copy_in_function",
+          "statement": "Je kan een functie schrijven die een kopie van een lijst-argument aanpast en teruggeeft, zodat de lijst van de aanroeper niet verandert.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "sorteren-op-kenmerk",
+      "type": "goal",
+      "parentId": "examenklaar",
+      "title": "Sorteren en kiezen op een kenmerk",
+      "description": "Je kan een lijst sorteren, of er het grootste of kleinste element uit kiezen, volgens een kenmerk dat je zelf kiest: met key= en een eigen functie of een korte lambda, en van groot naar klein met reverse=True.",
+      "order": 3000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "Without `key=`, `sorted` compares the elements themselves: numbers by size, strings alphabetically with capitals before small letters, tuples by their first element first. `key=` names a function that is called on every element; the elements are sorted by what it returns, but the result holds the elements, not the keys. `sorted(x)` returns a new list (dictionaries goal), `lijst.sort()` sorts in place and returns None (lists goal); both take `key=` and `reverse=True`, and so do `max` and `min`. A `lambda` is a function without a name, of one expression: `lambda p: p[1]` does what `def tweede(p): return p[1]` does. Use a lambda only as a short key; anything longer is a `def`.",
+        "For `predict_sorted_key`: Give at most 6 elements and a key, and ask for the sorted list. Probe the answer that lists the keys instead of the elements, the order of elements with equal keys (they keep their original order), `reverse=True`, and strings with capitals sorted without a key ('Zebra' before 'appel'), which `key=str.lower` repairs.",
+        "For `predict_lambda_value`: Give a lambda assigned to a name, or a short `sorted` call with a lambda, and ask what the lambda returns for a given argument. Probe a lambda with two parameters and one whose body is a comparison, which returns True or False.",
+        "For `write_sort_with_function`: The key function takes one element and returns the value to sort by: the sum of the digits of a number, the distance of a point to the origin `math.sqrt(x ** 2 + y ** 2)` (Pythagoras), the last letter of a word, the absolute value. Pass the function itself, without parentheses: `key=cijfersom`, not `key=cijfersom()`, the difference met in the goal on solving equations.",
+        "For `write_lambda_key`: Sort a list of tuples such as `(\"schrift\", 1.20)` by price with `key=lambda p: p[1]`, or a list of dictionaries such as `{\"symbool\": \"Fe\", \"massa\": 55.8}` with `key=lambda e: e[\"massa\"]`, from large to small with `reverse=True`. Keep records small: 2 or 3 fields, at most 6 records.",
+        "For `write_max_with_key`: This replaces the manual maximum of the lists goal when the comparison is by a feature: the longest word with `max(woorden, key=len)`, the cheapest product with `min(producten, key=lambda p: p[1])`, the point closest to the origin. The result is the element, not the value of the key; when the question needs the value too, ask for both.",
+        "This goal is for students who prepare the programming part of the middenjury exam, where many questions give a program to read, complete or change. Prefer a short given program of at most 15 lines over a task that starts from nothing. Give everything in the question: the data as literal values in the code, and every formula the student needs. No data files in this goal. Keep inputs small enough to trace by hand: a loop of at most 10 rounds, a list of at most 8 values, a recursion of at most 5 calls deep. Alternate contexts from mathematics (sequences, divisors, functions), science (measurements, motion, a population) and economics (prices, VAT, a shop, a budget). The grader and the student's answer contain only code and text, never the output and never a picture: for a graph, ask for the code or for the coordinates of what is drawn.",
+        "Python: goals 1 to 13, and the earlier subgoals of this goal. New in this subgoal: `key=` in `sorted`, `sort`, `max` and `min`, `reverse=True`, `str.lower` and `len` as a key, and `lambda` with one or two parameters. No `functools`, no `operator.itemgetter`. Functions return their result and contain no `print` or `input`; the main script prints and draws. Besides the standard library only matplotlib, numpy and random, as on the exam: no pandas, no requests, no turtle. Not part of this course: `global`, `match`, `else` after a loop, `else` or `finally` on a `try`, `raise`, classes."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "predict_sorted_key",
+          "statement": "Je kan voorspellen in welke volgorde sorted met key= en reverse=True de elementen zet.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_lambda_value",
+          "statement": "Je kan voorspellen wat een lambda teruggeeft voor een gegeven argument.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_sort_with_function",
+          "statement": "Je kan een lijst sorteren op een kenmerk door een eigen functie mee te geven met key=, zoals de som van de cijfers van een getal.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_lambda_key",
+          "statement": "Je kan een lijst van tuples of dictionaries sorteren op één veld met een lambda als key.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_max_with_key",
+          "statement": "Je kan met max of min en key= het element vinden dat volgens een kenmerk het grootst of het kleinst is, zoals het langste woord of het duurste product.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "leesbare-code",
+      "type": "goal",
+      "parentId": "examenklaar",
+      "title": "Leesbare code schrijven en aanpassen",
+      "description": "Je kan een programma schrijven dat een ander kan lezen en aanpassen: namen kiezen die zeggen wat iets is of doet, vaste waarden als constante bovenaan zetten, zinvolle commentaar toevoegen, nagaan of code doet wat de commentaar zegt, en een werkend programma aanpassen aan een gewijzigde opdracht.",
+      "order": 4000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "The exam asks for logical and meaningful names for variables, constants and functions, and for meaningful comments. Python has no real constants: a name in capitals at the top of the program (`BTW = 0.21`, `G = 9.81`, `MAX_POGINGEN = 3`) promises that the value does not change while the program runs. A comment starts with `#` and runs to the end of the line. Names in this course are Dutch, in small letters with underscores (`gemiddelde_temperatuur`); a function name says what it returns or does (`bereken_btw`, `is_priem`).",
+        "For `write_meaningful_names`: Give a short working program of at most 12 lines with names such as `a`, `x2`, `lijst2`, `f`, `doe`, or `temp` for something that is not a temperature, and ask for the program with better names, or for a name that fits a given variable or function. Accept any name that says what the value is; a loop counter `i` and coordinates `x`, `y` are fine as they are. Probe a name that says the wrong thing (`som` for an average).",
+        "For `write_constants`: Give a program where the same number appears in several places (a VAT rate, the gravitational acceleration, a pass mark, the number of rounds of a simulation) and ask for the version with a constant. Probe a 'constant' that a function changes and one that is defined inside the loop. A function may read a constant of the main program; everything else reaches it through its parameters (functions goal).",
+        "For `write_comments`: A good comment says what a function returns and in which unit, why a step is there (`# eerst sorteren: binair zoeken werkt alleen op een gesorteerde lijst`), or what a block does as a whole. A bad comment repeats the code (`i = i + 1  # i wordt 1 groter`). Ask for comments on a given program of at most 12 lines, or which of two comments is better and why. Grade the meaning, not the wording.",
+        "For `predict_comment_matches_code`: Give a function or a block with a comment that is almost right: the comment says 'gemiddelde' and the code returns the sum, it says 'van 1 tot en met 10' and the loop is `range(1, 10)`, it says 'in euro' and the code works in cents. Ask whether code and comment agree and, if not, what the code really does.",
+        "For `write_adapt_to_requirement`: Give a working program of at most 15 lines and one changed requirement: another limit (a pass mark of 12 instead of 10), an extra case (a third price category), another output (also the number of values, with two decimals), or another input (the list may be empty). Ask for the changed program; a good answer changes no more than needed. A constant or a parameter that already holds the changing value makes the change one line.",
+        "This goal is for students who prepare the programming part of the middenjury exam, where many questions give a program to read, complete or change. Prefer a short given program of at most 15 lines over a task that starts from nothing. Give everything in the question: the data as literal values in the code, and every formula the student needs. No data files in this goal. Keep inputs small enough to trace by hand: a loop of at most 10 rounds, a list of at most 8 values, a recursion of at most 5 calls deep. Alternate contexts from mathematics (sequences, divisors, functions), science (measurements, motion, a population) and economics (prices, VAT, a shop, a budget). The grader and the student's answer contain only code and text, never the output and never a picture: for a graph, ask for the code or for the coordinates of what is drawn.",
+        "Python: goals 1 to 13, and the earlier subgoals of this goal. New in this subgoal: comments with `#`, and constants written in capitals at the top of the program. No docstrings asked, no type hints. Everything else of this goal may appear in a program to read or change. Functions return their result and contain no `print` or `input`; the main script prints and draws. Besides the standard library only matplotlib, numpy and random, as on the exam: no pandas, no requests, no turtle. Not part of this course: `global`, `match`, `else` after a loop, `else` or `finally` on a `try`, `raise`, classes."
+      ],
+      "allowChains": false,
+      "objectives": [
+        {
+          "id": "write_meaningful_names",
+          "statement": "Je kan in een gegeven programma nietszeggende namen vervangen door namen die zeggen wat een variabele bevat of wat een functie doet.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_constants",
+          "statement": "Je kan een vaste waarde die op meerdere plaatsen in een programma staat vervangen door een constante met een naam in hoofdletters bovenaan het programma.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_comments",
+          "statement": "Je kan zinvolle commentaar toevoegen aan een programma: wat een functie teruggeeft en waarom een stuk code er staat, zonder te herhalen wat de code letterlijk doet.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_comment_matches_code",
+          "statement": "Je kan nagaan of een stuk code doet wat de commentaar erbij zegt, en aanwijzen waar dat niet zo is.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_adapt_to_requirement",
+          "statement": "Je kan een werkend programma aanpassen aan een gewijzigde opdracht, zoals een andere grens, een extra geval of een andere uitvoer.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "algoritmes-beoordelen",
+      "type": "goal",
+      "parentId": "examenklaar",
+      "title": "Algoritmes beoordelen: stopt het, klopt het, hoe snel?",
+      "description": "Je kan een algoritme beoordelen zonder het alleen uit te proberen: uitleggen waarom het stopt en waarom het het juiste resultaat geeft, een invoer vinden waarvoor het faalt, voorspellen hoe het aantal stappen groeit met de hoeveelheid gegevens, en twee oplossingen vergelijken op snelheid en geheugen.",
+      "order": 5000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "The exam asks the student to argue the correctness and the termination of an algorithm and to compare solutions on speed, memory use and the influence of the amount of data. Argue in plain words, not in formal notation: what gets smaller, what stays true. The algorithms to judge are ones the student knows: a sum or a count in a loop, the manual maximum, linear and binary search, bisection, Euclid's gcd, recursion on a number or a list, memoization and a table (goal 12), and `in` on a list, a set or a dictionary.",
+        "For `reason_termination`: A loop stops when a value moves towards its limit in every round and cannot jump over it: in `while n > 0:` with `n = n // 2`, n gets smaller and stays a whole number, so it reaches 0; in a recursion the argument gets closer to the base case at every call. Ask why a given loop or recursion stops, or for which inputs it does. Probe a step that can jump over the limit (`while x != 0:` with `x = x - 2` from an odd x).",
+        "For `reason_correctness`: Let the student say what is true after every round of the loop (in the maximum loop `grootste` is the largest of the elements seen so far; in a sum `totaal` is the sum of the first i elements; in binary search, if the value is in the list it lies between `links` and `rechts`), and why that gives the right answer when the loop ends. Say 'after every round', not 'invariant', unless the student uses the word.",
+        "For `find_counterexample`: Give a short algorithm that works for the obvious cases and fails for one kind of input: a maximum that starts at 0 (only negative numbers), the average of an empty list (ZeroDivisionError), binary search on a list that is not sorted, a `while` with `!=` that jumps over its limit, change with the largest coin first for coins 1, 3 and 4 and the amount 6. Ask for one input that gives a wrong result or never stops, and what happens with it. Any correct counterexample counts.",
+        "For `predict_growth`: Give the algorithm or the shape of its loops and ask how the number of steps changes when the list is twice or ten times as long: one loop over the list grows as fast as the list; two nested loops over it four or a hundred times; halving (binary search, bisection) only one or a few steps more. Contrast `in` on a list, which may look at every element, with `in` on a set or a dictionary, which looks up directly and does not grow with the size. Name the maths: linear, quadratic, the logarithm with base 2.",
+        "For `predict_memory_use`: Count the values that are kept at the same time: a loop for Fibonacci that keeps only the last two numbers against a table that keeps all n + 1; a function that returns a new list of n values against one that returns a total; memoization that keeps one result per subproblem. Ask how many values each keeps for a given n, and which uses more memory. Speed and memory are often a trade: the table is much faster than plain branching recursion and costs memory.",
+        "For `write_compare_by_counting`: A function counts its own steps and returns the count, or the result and the count as a tuple: the comparisons of a linear and a binary search for the same value, the calls of Fibonacci with and without memo, the rounds of bisection and the rows of a value table for the same precision. The main script prints both counts. Ask for the counter in a given function, or for both versions.",
+        "This goal is for students who prepare the programming part of the middenjury exam, where many questions give a program to read, complete or change. Prefer a short given program of at most 15 lines over a task that starts from nothing. Give everything in the question: the data as literal values in the code, and every formula the student needs. No data files in this goal. Keep inputs small enough to trace by hand: a loop of at most 10 rounds, a list of at most 8 values, a recursion of at most 5 calls deep. Alternate contexts from mathematics (sequences, divisors, functions), science (measurements, motion, a population) and economics (prices, VAT, a shop, a budget). The grader and the student's answer contain only code and text, never the output and never a picture: for a graph, ask for the code or for the coordinates of what is drawn.",
+        "Python: goals 1 to 13, and the earlier subgoals of this goal. New in this subgoal: nothing in the language: a counter in a function, returned alone or with the result as a tuple. Steps are counted, not timed: no `time` or `timeit`. Functions return their result and contain no `print` or `input`; the main script prints and draws. Besides the standard library only matplotlib, numpy and random, as on the exam: no pandas, no requests, no turtle. Not part of this course: `global`, `match`, `else` after a loop, `else` or `finally` on a `try`, `raise`, classes."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "reason_termination",
+          "statement": "Je kan uitleggen waarom een lus of een recursie stopt, door aan te wijzen welke waarde bij elke stap kleiner wordt en waar ze ophoudt.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_correctness",
+          "statement": "Je kan uitleggen waarom een algoritme het juiste resultaat geeft, door te zeggen wat na elke ronde van de lus waar is.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "find_counterexample",
+          "statement": "Je kan een invoer vinden waarvoor een gegeven algoritme een fout resultaat geeft of niet stopt.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_growth",
+          "statement": "Je kan voorspellen hoe het aantal stappen van een algoritme verandert als de hoeveelheid gegevens verdubbelt of tien keer groter wordt.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_memory_use",
+          "statement": "Je kan voor twee oplossingen voorspellen hoeveel waarden elk tegelijk bewaart, zoals een tabel met alle tussenresultaten tegenover twee variabelen.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_compare_by_counting",
+          "statement": "Je kan twee oplossingen voor hetzelfde probleem vergelijken door in beide het aantal stappen te tellen voor dezelfde invoer.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "extremum-benaderen",
+      "type": "goal",
+      "parentId": "examenklaar",
+      "title": "Een extremum numeriek benaderen",
+      "description": "Je kan het grootste of kleinste punt van een functie benaderen zoals een computer dat doet: de grootheid die optimaal moet zijn als functie schrijven, een waardetabel rond de beste waarde steeds fijner maken, het extremum zoeken als nulpunt van de numerieke helling, en controleren of je echt het grootste of kleinste punt gevonden hebt.",
+      "order": 6000,
+      "optional": false,
+      "contentId": null,
+      "teachingTips": [
+        "An extremum is where a function is largest (maximum) or smallest (minimum). In maths class it is found where the derivative is zero; here it is approximated with what the student built earlier: a value table (functions goal), the numeric slope `helling(f, x)` = `(f(x + h) - f(x)) / h` and `bisectie(f, a, b, tolerantie)` (goal on solving equations). Name the link: the slope changes sign at a maximum or a minimum, as the derivative does. State every formula in the question; the student needs no derivative rules.",
+        "For `write_objective_function`: Use classic optimisation problems from maths class, with the formula given or derived in one clear step: the open box from a sheet of 20 by 30 cm with squares of side x cut from the corners (volume x(20 - 2x)(30 - 2x)), the rectangular field along a river with 100 m of fence, the price that gives the largest revenue, the point of a parabola closest to a given point, the lifeguard who runs along the beach and then swims to a swimmer (the distance in the water with Pythagoras, `math.sqrt(a ** 2 + b ** 2)`, and time = distance / speed). The function takes one number and returns the quantity; fixed values are constants or are written inside it.",
+        "For `write_refine_extremum`: One round walks x from a to b with step s (x from the loop index, `x = a + i * s`) and keeps the best x. The next round uses a = best - s, b = best + s and the step s / 10. Three or four rounds give x to 3 or 4 decimals. A function `verfijn(f, a, b, stap, rondes)` returns the best x; a maximum of f is a minimum of -f, or the comparison turns around.",
+        "For `predict_refine_round`: Give the best x and the step of a round and ask for the interval and the step of the next round, how many values a round looks at, or how many decimals are sure after n rounds. Keep the numbers easy: a step of 1, then 0.1, then 0.01.",
+        "For `predict_slope_sign`: Give the numeric slope just left and just right of a point, or the function and a point, and ask what kind of point it is: from positive to negative is a maximum, from negative to positive a minimum, the same sign on both sides is neither (x³ at 0). This is the sign table of the derivative from maths class.",
+        "For `write_extremum_via_slope`: The extremum is a zero of the slope, so bisection on the slope finds it: write a small function `def helling_van_f(x): return helling(f, x)` and pass it to `bisectie`, with an interval where the slope changes sign; a lambda may do the same, `bisectie(lambda x: helling(f, x), 0, 5, 0.0001)`. Give `helling` and `bisectie` in the question, or ask for one of them.",
+        "For `reason_local_extremum`: A search finds the best point of the interval it looks at, and a slope of zero can be a local maximum, a local minimum or a flat point: a function with two hills, a maximum at the border of the interval, a start interval that holds only the lower hill. Let the student explain how to check: a coarse value table over the whole interval first, the values at the borders, a graph.",
+        "The main script may draw the function with the found point marked (`plt.plot` for the graph, `plt.scatter` for the point), as in the goal on solving equations; ask for the code or for the coordinates of the point, never what the graph looks like.",
+        "This goal is for students who prepare the programming part of the middenjury exam, where many questions give a program to read, complete or change. Prefer a short given program of at most 15 lines over a task that starts from nothing. Give everything in the question: the data as literal values in the code, and every formula the student needs. No data files in this goal. Keep inputs small enough to trace by hand: a loop of at most 10 rounds, a list of at most 8 values, a recursion of at most 5 calls deep. Alternate contexts from mathematics (sequences, divisors, functions), science (measurements, motion, a population) and economics (prices, VAT, a shop, a budget). The grader and the student's answer contain only code and text, never the output and never a picture: for a graph, ask for the code or for the coordinates of what is drawn.",
+        "Python: goals 1 to 13, and the earlier subgoals of this goal. New in this subgoal: nothing in the language. The methods are written out with loops on plain numbers, as in the goal on solving equations: no scipy, no `np.argmax` or `np.argmin`, no numpy inside a search method. `math.sqrt`, `math.sin`, `math.cos`, `math.pi`, `abs` and `round` are fine; drawing in the main script uses the commands of the graphs goal. Functions return their result and contain no `print` or `input`; the main script prints and draws. Besides the standard library only matplotlib, numpy and random, as on the exam: no pandas, no requests, no turtle. Not part of this course: `global`, `match`, `else` after a loop, `else` or `finally` on a `try`, `raise`, classes."
+      ],
+      "allowChains": true,
+      "objectives": [
+        {
+          "id": "write_objective_function",
+          "statement": "Je kan voor een optimaliseringsvraagstuk de grootheid die zo groot of zo klein mogelijk moet zijn als Python-functie van één variabele schrijven, ook met de stelling van Pythagoras.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_refine_extremum",
+          "statement": "Je kan een extremum nauwkeuriger benaderen door een waardetabel te herhalen rond de beste x, met een telkens tien keer kleinere stap.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_refine_round",
+          "statement": "Je kan voorspellen welk interval en welke stap de volgende ronde van het verfijnen gebruikt, en hoe nauwkeurig de x dan is.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "predict_slope_sign",
+          "statement": "Je kan uit het teken van de numerieke helling links en rechts van een punt voorspellen of daar een maximum, een minimum of geen van beide ligt.",
+          "kind": "predict",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "write_extremum_via_slope",
+          "statement": "Je kan een extremum vinden als nulpunt van de numerieke helling, met de bisectie uit het doel over vergelijkingen.",
+          "kind": "apply",
+          "weight": 1.0,
+          "optional": false
+        },
+        {
+          "id": "reason_local_extremum",
+          "statement": "Je kan uitleggen waarom een zoekmethode een plaatselijk extremum of een randpunt kan geven in plaats van het grootste of kleinste punt van het interval, en hoe je dat controleert.",
+          "kind": "reason",
+          "weight": 1.0,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

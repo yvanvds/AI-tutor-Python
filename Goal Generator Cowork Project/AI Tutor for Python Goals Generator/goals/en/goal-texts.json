@@ -2709,6 +2709,262 @@
           "en": "You can explain which error you catch and around which line, and why an except without a name is a bad idea."
         }
       ]
+    },
+    {
+      "id": "examenklaar",
+      "parentId": null,
+      "nl": {
+        "title": "Examenklaar",
+        "description": "Je maakt je klaar voor het onderdeel programmeren van het examen: een lus preciezer sturen met range met een stap, break en continue, nieuwe lijsten maken met list comprehensions en kopieën, sorteren op een kenmerk met key= en lambda, leesbare code schrijven met goede namen, constanten en commentaar, een algoritme beoordelen op eindigheid, correctheid, snelheid en geheugen, en een extremum numeriek benaderen."
+      },
+      "en": {
+        "title": "Exam-ready",
+        "description": "You get ready for the programming part of the exam: steer a loop more precisely with range with a step, break and continue, make new lists with list comprehensions and copies, sort by a feature with key= and lambda, write readable code with good names, constants and comments, judge an algorithm on termination, correctness, speed and memory, and approximate an extremum numerically."
+      }
+    },
+    {
+      "id": "lusbesturing",
+      "parentId": "examenklaar",
+      "nl": {
+        "title": "Meer controle over lussen",
+        "description": "Je kan een lus preciezer sturen: met range in sprongen tellen of aftellen, een lus vroeger laten stoppen met break, een ronde overslaan met continue, en een while True-lus schrijven die halverwege stopt."
+      },
+      "en": {
+        "title": "More control over loops",
+        "description": "You can steer a loop more precisely: count in jumps or count down with range, let a loop stop early with break, skip a round with continue, and write a while True loop that stops halfway."
+      },
+      "objectives": [
+        {
+          "id": "predict_range_step",
+          "nl": "Je kan voorspellen welke getallen range(start, stop, stap) oplevert, ook met een negatieve stap.",
+          "en": "You can predict which numbers range(start, stop, step) gives, also with a negative step."
+        },
+        {
+          "id": "write_range_step",
+          "nl": "Je kan een for-lus met een stap in range schrijven, bijvoorbeeld om af te tellen of om elk tweede element van een lijst te nemen.",
+          "en": "You can write a for loop with a step in range, for instance to count down or to take every second element of a list."
+        },
+        {
+          "id": "predict_break",
+          "nl": "Je kan voorspellen waar een lus met break stopt en welke code daarna nog uitgevoerd wordt.",
+          "en": "You can predict where a loop with break stops and which code is still run after it."
+        },
+        {
+          "id": "predict_continue",
+          "nl": "Je kan voorspellen welke rondes een lus met continue voor een deel overslaat en wat ze wel nog uitvoert.",
+          "en": "You can predict which rounds a loop with continue partly skips and what it still runs."
+        },
+        {
+          "id": "write_loop_with_break",
+          "nl": "Je kan een lus schrijven die met break stopt zodra een voorwaarde voldaan is, ook een while True-lus die halverwege stopt.",
+          "en": "You can write a loop that stops with break as soon as a condition is met, also a while True loop that stops halfway."
+        }
+      ]
+    },
+    {
+      "id": "nieuwe-lijsten",
+      "parentId": "examenklaar",
+      "nl": {
+        "title": "Nieuwe lijsten: list comprehensions en kopieën",
+        "description": "Je kan in één regel een nieuwe lijst maken uit een bestaande, met een list comprehension die elk element omzet of alleen de geschikte houdt, en een kopie van een lijst maken die je kan aanpassen zonder het origineel te veranderen."
+      },
+      "en": {
+        "title": "New lists: list comprehensions and copies",
+        "description": "You can make a new list from an existing one in one line, with a list comprehension that transforms every element or keeps only the suitable ones, and make a copy of a list that you can change without changing the original."
+      },
+      "objectives": [
+        {
+          "id": "predict_comprehension",
+          "nl": "Je kan voorspellen welke lijst een list comprehension oplevert, met en zonder if.",
+          "en": "You can predict which list a list comprehension gives, with and without if."
+        },
+        {
+          "id": "write_comprehension",
+          "nl": "Je kan een lus die een nieuwe lijst opbouwt herschrijven als list comprehension, ook met een if die elementen weglaat.",
+          "en": "You can rewrite a loop that builds a new list as a list comprehension, also with an if that leaves out elements."
+        },
+        {
+          "id": "reason_comprehension_vs_loop",
+          "nl": "Je kan uitleggen wanneer een list comprehension een programma duidelijker maakt en wanneer een gewone lus beter past.",
+          "en": "You can explain when a list comprehension makes a program clearer and when an ordinary loop fits better."
+        },
+        {
+          "id": "predict_copy_vs_alias",
+          "nl": "Je kan voorspellen of een wijziging aan b ook in a te zien is na b = a, b = a.copy() of b = a[:].",
+          "en": "You can predict whether a change to b also shows in a after b = a, b = a.copy() or b = a[:]."
+        },
+        {
+          "id": "write_copy_in_function",
+          "nl": "Je kan een functie schrijven die een kopie van een lijst-argument aanpast en teruggeeft, zodat de lijst van de aanroeper niet verandert.",
+          "en": "You can write a function that changes and returns a copy of a list argument, so that the caller's list does not change."
+        }
+      ]
+    },
+    {
+      "id": "sorteren-op-kenmerk",
+      "parentId": "examenklaar",
+      "nl": {
+        "title": "Sorteren en kiezen op een kenmerk",
+        "description": "Je kan een lijst sorteren, of er het grootste of kleinste element uit kiezen, volgens een kenmerk dat je zelf kiest: met key= en een eigen functie of een korte lambda, en van groot naar klein met reverse=True."
+      },
+      "en": {
+        "title": "Sorting and choosing by a feature",
+        "description": "You can sort a list, or choose the largest or smallest element from it, by a feature you choose yourself: with key= and a function of your own or a short lambda, and from large to small with reverse=True."
+      },
+      "objectives": [
+        {
+          "id": "predict_sorted_key",
+          "nl": "Je kan voorspellen in welke volgorde sorted met key= en reverse=True de elementen zet.",
+          "en": "You can predict in which order sorted with key= and reverse=True puts the elements."
+        },
+        {
+          "id": "predict_lambda_value",
+          "nl": "Je kan voorspellen wat een lambda teruggeeft voor een gegeven argument.",
+          "en": "You can predict what a lambda returns for a given argument."
+        },
+        {
+          "id": "write_sort_with_function",
+          "nl": "Je kan een lijst sorteren op een kenmerk door een eigen functie mee te geven met key=, zoals de som van de cijfers van een getal.",
+          "en": "You can sort a list by a feature by passing a function of your own with key=, such as the sum of the digits of a number."
+        },
+        {
+          "id": "write_lambda_key",
+          "nl": "Je kan een lijst van tuples of dictionaries sorteren op één veld met een lambda als key.",
+          "en": "You can sort a list of tuples or dictionaries by one field with a lambda as the key."
+        },
+        {
+          "id": "write_max_with_key",
+          "nl": "Je kan met max of min en key= het element vinden dat volgens een kenmerk het grootst of het kleinst is, zoals het langste woord of het duurste product.",
+          "en": "You can use max or min with key= to find the element that is largest or smallest by a feature, such as the longest word or the most expensive product."
+        }
+      ]
+    },
+    {
+      "id": "leesbare-code",
+      "parentId": "examenklaar",
+      "nl": {
+        "title": "Leesbare code schrijven en aanpassen",
+        "description": "Je kan een programma schrijven dat een ander kan lezen en aanpassen: namen kiezen die zeggen wat iets is of doet, vaste waarden als constante bovenaan zetten, zinvolle commentaar toevoegen, nagaan of code doet wat de commentaar zegt, en een werkend programma aanpassen aan een gewijzigde opdracht."
+      },
+      "en": {
+        "title": "Writing and adapting readable code",
+        "description": "You can write a program that someone else can read and change: choose names that say what something is or does, put fixed values at the top as constants, add meaningful comments, check whether code does what the comment says, and adapt a working program to a changed task."
+      },
+      "objectives": [
+        {
+          "id": "write_meaningful_names",
+          "nl": "Je kan in een gegeven programma nietszeggende namen vervangen door namen die zeggen wat een variabele bevat of wat een functie doet.",
+          "en": "You can replace meaningless names in a given program with names that say what a variable holds or what a function does."
+        },
+        {
+          "id": "write_constants",
+          "nl": "Je kan een vaste waarde die op meerdere plaatsen in een programma staat vervangen door een constante met een naam in hoofdletters bovenaan het programma.",
+          "en": "You can replace a fixed value that appears in several places in a program with a constant whose name is in capitals, at the top of the program."
+        },
+        {
+          "id": "write_comments",
+          "nl": "Je kan zinvolle commentaar toevoegen aan een programma: wat een functie teruggeeft en waarom een stuk code er staat, zonder te herhalen wat de code letterlijk doet.",
+          "en": "You can add meaningful comments to a program: what a function returns and why a piece of code is there, without repeating what the code literally does."
+        },
+        {
+          "id": "predict_comment_matches_code",
+          "nl": "Je kan nagaan of een stuk code doet wat de commentaar erbij zegt, en aanwijzen waar dat niet zo is.",
+          "en": "You can check whether a piece of code does what its comment says, and point out where it does not."
+        },
+        {
+          "id": "write_adapt_to_requirement",
+          "nl": "Je kan een werkend programma aanpassen aan een gewijzigde opdracht, zoals een andere grens, een extra geval of een andere uitvoer.",
+          "en": "You can adapt a working program to a changed task, such as another limit, an extra case or another output."
+        }
+      ]
+    },
+    {
+      "id": "algoritmes-beoordelen",
+      "parentId": "examenklaar",
+      "nl": {
+        "title": "Algoritmes beoordelen: stopt het, klopt het, hoe snel?",
+        "description": "Je kan een algoritme beoordelen zonder het alleen uit te proberen: uitleggen waarom het stopt en waarom het het juiste resultaat geeft, een invoer vinden waarvoor het faalt, voorspellen hoe het aantal stappen groeit met de hoeveelheid gegevens, en twee oplossingen vergelijken op snelheid en geheugen."
+      },
+      "en": {
+        "title": "Judging algorithms: does it stop, is it right, how fast?",
+        "description": "You can judge an algorithm without only trying it out: explain why it stops and why it gives the right result, find an input for which it fails, predict how the number of steps grows with the amount of data, and compare two solutions on speed and memory."
+      },
+      "objectives": [
+        {
+          "id": "reason_termination",
+          "nl": "Je kan uitleggen waarom een lus of een recursie stopt, door aan te wijzen welke waarde bij elke stap kleiner wordt en waar ze ophoudt.",
+          "en": "You can explain why a loop or a recursion stops, by pointing out which value gets smaller at every step and where it ends."
+        },
+        {
+          "id": "reason_correctness",
+          "nl": "Je kan uitleggen waarom een algoritme het juiste resultaat geeft, door te zeggen wat na elke ronde van de lus waar is.",
+          "en": "You can explain why an algorithm gives the right result, by saying what is true after every round of the loop."
+        },
+        {
+          "id": "find_counterexample",
+          "nl": "Je kan een invoer vinden waarvoor een gegeven algoritme een fout resultaat geeft of niet stopt.",
+          "en": "You can find an input for which a given algorithm gives a wrong result or does not stop."
+        },
+        {
+          "id": "predict_growth",
+          "nl": "Je kan voorspellen hoe het aantal stappen van een algoritme verandert als de hoeveelheid gegevens verdubbelt of tien keer groter wordt.",
+          "en": "You can predict how the number of steps of an algorithm changes when the amount of data doubles or becomes ten times larger."
+        },
+        {
+          "id": "predict_memory_use",
+          "nl": "Je kan voor twee oplossingen voorspellen hoeveel waarden elk tegelijk bewaart, zoals een tabel met alle tussenresultaten tegenover twee variabelen.",
+          "en": "You can predict for two solutions how many values each keeps at the same time, such as a table with all intermediate results against two variables."
+        },
+        {
+          "id": "write_compare_by_counting",
+          "nl": "Je kan twee oplossingen voor hetzelfde probleem vergelijken door in beide het aantal stappen te tellen voor dezelfde invoer.",
+          "en": "You can compare two solutions for the same problem by counting the number of steps in both for the same input."
+        }
+      ]
+    },
+    {
+      "id": "extremum-benaderen",
+      "parentId": "examenklaar",
+      "nl": {
+        "title": "Een extremum numeriek benaderen",
+        "description": "Je kan het grootste of kleinste punt van een functie benaderen zoals een computer dat doet: de grootheid die optimaal moet zijn als functie schrijven, een waardetabel rond de beste waarde steeds fijner maken, het extremum zoeken als nulpunt van de numerieke helling, en controleren of je echt het grootste of kleinste punt gevonden hebt."
+      },
+      "en": {
+        "title": "Approximating an extremum numerically",
+        "description": "You can approximate the largest or smallest point of a function the way a computer does: write the quantity that has to be optimal as a function, make a table of values around the best value finer and finer, search for the extremum as a zero of the numeric slope, and check whether you really found the largest or smallest point."
+      },
+      "objectives": [
+        {
+          "id": "write_objective_function",
+          "nl": "Je kan voor een optimaliseringsvraagstuk de grootheid die zo groot of zo klein mogelijk moet zijn als Python-functie van één variabele schrijven, ook met de stelling van Pythagoras.",
+          "en": "You can write the quantity of an optimization problem that has to be as large or as small as possible as a Python function of one variable, also with the Pythagorean theorem."
+        },
+        {
+          "id": "write_refine_extremum",
+          "nl": "Je kan een extremum nauwkeuriger benaderen door een waardetabel te herhalen rond de beste x, met een telkens tien keer kleinere stap.",
+          "en": "You can approximate an extremum more precisely by repeating a table of values around the best x, each time with a step ten times smaller."
+        },
+        {
+          "id": "predict_refine_round",
+          "nl": "Je kan voorspellen welk interval en welke stap de volgende ronde van het verfijnen gebruikt, en hoe nauwkeurig de x dan is.",
+          "en": "You can predict which interval and which step the next round of refining uses, and how precise the x is then."
+        },
+        {
+          "id": "predict_slope_sign",
+          "nl": "Je kan uit het teken van de numerieke helling links en rechts van een punt voorspellen of daar een maximum, een minimum of geen van beide ligt.",
+          "en": "You can predict from the sign of the numeric slope to the left and to the right of a point whether there is a maximum, a minimum or neither."
+        },
+        {
+          "id": "write_extremum_via_slope",
+          "nl": "Je kan een extremum vinden als nulpunt van de numerieke helling, met de bisectie uit het doel over vergelijkingen.",
+          "en": "You can find an extremum as a zero of the numeric slope, with the bisection from the goal on equations."
+        },
+        {
+          "id": "reason_local_extremum",
+          "nl": "Je kan uitleggen waarom een zoekmethode een plaatselijk extremum of een randpunt kan geven in plaats van het grootste of kleinste punt van het interval, en hoe je dat controleert.",
+          "en": "You can explain why a search method can give a local extremum or an endpoint instead of the largest or smallest point of the interval, and how you check that."
+        }
+      ]
     }
   ]
 }
