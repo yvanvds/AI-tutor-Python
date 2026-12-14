@@ -86,7 +86,7 @@ tellingen, en pas na een "go" `apply`.
 |---|---|
 | `cosmos.py` | REST-client: query met continuation, read, upsert met etag, create zonder overschrijven, delete met etag (ook gebruikt door `tooling/translations`, `tooling/question_bank` en `tooling/xp`); de inhoud van de oefeningen van een leerling (`turn_contents`, #228); de balk per doel (`progress`, #352) |
 | `rules.py` | de regel: replay van `turn_history`, stempel, hoogste niveau, M en P; toezicht uit de lestijd van de klas (`by_timetable`), of uit het vinkje van een klas zonder lesuren (`always_lesson`, #365); oefeningen die niet meetellen (`is_excluded`, #342); signalen die wegvallen door een fout in de vraag (`fault_drops`, #374); de signalen die mee op het voorstel gaan; het punt met doelen meegeteld (`score_counting`) |
-| `diagnostics.py` | tijdlijn, afwezigheid, bijna-lijst met herkomst en laatste vragen, profiel, fossielen, weggegooide signalen, oefeningen die niet telden voor hun leerdoel, oefeningen met geblokkeerd plakken van buiten de app (#334; een record zonder de velden is onbekend, nooit 0), oefeningen met een fout in de vraag (#374), het verloop van een dag (`trace`, #228) |
+| `diagnostics.py` | tijdlijn, lessen zonder oefeningen, bijna-lijst met herkomst en laatste vragen, profiel, fossielen, weggegooide signalen, oefeningen die niet telden voor hun leerdoel, oefeningen met geblokkeerd plakken van buiten de app (#334; een record zonder de velden is onbekend, nooit 0), oefeningen met een fout in de vraag (#374), het verloop van een dag (`trace`, #228) |
 | `evaluate.py` | de acht commando's; rendert concept, sidecar en `trace` |
 | `tests/` | de commando's tegen een nep-Cosmos met verzonnen leerlingen: `python -m unittest discover -s tooling/evaluation/tests` |
 
@@ -507,7 +507,11 @@ niveau ≥ verwacht niveau, `M = 50·k + 50·k·(0,6·u + 0,4·d)`.
 
 - **per lesdag**: oefeningen, % juist, kalibratie, afgeronde subdoelen — een
   leerling die van 60% naar 84% ging, zie je hier en nergens anders;
-- **afwezigheid**: dagen waarop de klas werkte en deze leerling niet;
+- **lessen zonder oefeningen** (#396): dagen waarop de klas werkte (minstens
+  de helft, en minstens twee leerlingen) en deze leerling geen oefening
+  maakte. Het concept noemt ze "geen oefeningen in de les van <datum>",
+  niet *afwezig*: een leerling in de klas met een laptop die niet werkte,
+  geeft in de data hetzelfde beeld als een leerling die thuis bleef;
 - **verwacht niveau** (#189): in de kop van het concept en als
   `expectedDifficulty` in de sidecar, met wat het betekent: een aangetoond
   kerndoel telt pas als kern vanaf dat hoogste niveau;
@@ -516,15 +520,31 @@ niveau ≥ verwacht niveau, `M = 50·k + 50·k·(0,6·u + 0,4·d)`.
   om ooit aangetoond te kunnen worden staan gemarkeerd — een laag punt
   door dun bevraagde extra doelen is iets anders dan een laag punt door
   gemiste kerndoelen. Per leerdoel drie regels (#189):
-  - *herkomst*: waar μ vandaan komt — de vragen en hoeveel daarvan
-    juist, vervolgvragen, incidentele signalen (na de filter van de app:
-    hetzelfde doel, een eerder subdoel; een incidentele fout weegt niet,
-    #167) en transfer-krediet, geteld door de herspeling zelf. "μ 0,93,
-    2 vragen" las op 23-09 als twee juiste antwoorden; het waren twee
-    foute en 27 incidentele juiste (#188). Alleen een vraag geeft een
-    hoogste niveau en kan een leerdoel aangetoond maken;
+  - *herkomst*: waar μ vandaan komt, geteld door de herspeling zelf.
+    Eerst de *eigen vragen* over het leerdoel, hoeveel daarvan juist en
+    hoeveel van die juiste *open* (geen meerkeuze): `LoState.own_questions`,
+    `own_right` en `own_right_open`, de tellingen die de stempel van
+    formule 1.1 leest (minstens 2 juist, waarvan minstens 1 open, #279),
+    bv. "4 eigen vragen (3 juist, waarvan 1 open)". Een juiste
+    vervolgvraag die een deels juiste eigen vraag afmaakt, telt daar als
+    juist (#326). Dan apart wat de grader over het leerdoel zei *bij
+    vragen over een ander doel* (`n_other_pos`, `n_other_neg`): een
+    rechtstreeks signaal bij een vraag over een ander leerdoel van
+    hetzelfde subdoel, of bij een opfris- of controlevraag van het subdoel
+    waar de leerling mee bezig was. Het beweegt μ, maar is geen eigen
+    vraag. Tot #396 telde de herkomst die signalen mee als vragen
+    (`n_direct`), zodat ze meer vragen over het doel zelf toonde dan er
+    waren; op 14-12 moesten de juiste eigen vragen voor de bijna-doelen
+    met de hand uit `LoState` komen. Dan vervolgvragen, incidentele
+    signalen (na de filter van de app: hetzelfde doel, een eerder
+    subdoel; een incidentele fout weegt niet, #167) en transfer-krediet.
+    "μ 0,93, 2 vragen" las op 23-09 als twee juiste antwoorden; het waren
+    twee foute en 27 incidentele juiste (#188). Alleen een eigen vraag
+    geeft een hoogste niveau en kan een leerdoel aangetoond maken (#276;
+    vóór 2.12.0 ook een vraag over een ander doel van het subdoel);
   - *hoogste niveau*, of "nog geen rechtstreeks juist antwoord";
-  - *laatste vragen*: de laatste vijf uit `direct_signals`, per dag:
+  - *laatste vragen*: de laatste vijf uit `direct_signals`, per dag (ook
+    een oordeel bij een vraag over een ander doel staat erin):
     ✓ juist, ✗ fout, ○ neutraal, met het niveau (e/m/h), `c` voor een
     controlevraag, `o` voor een opfrisvraag en `s` als de sleutel van de
     vragenbank besliste (`gradedByKey`). Staan er aan het eind meer

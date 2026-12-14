@@ -86,29 +86,36 @@ def trend(rows: list[dict]) -> dict | None:
     }
 
 
-def absences(turns: list[dict], class_days: set[str]) -> list[str]:
-    """Days the class worked and this student did not."""
+def days_without_oefeningen(turns: list[dict], class_days: set[str]) -> list[str]:
+    """Days the class worked and this student made no oefening. Not an
+    absence: the data cannot tell a student who stayed home from one in
+    class whose laptop did not work (#396)."""
     mine = {t["turnAt"][:10] for t in turns}
     return sorted(class_days - mine)
 
 
 def evidence(s: LoState | None) -> dict:
-    """Where an LO's belief came from (#189), read off the replay: the
-    questions and how many were answered right, the follow-ups, the
-    incidental signals that passed the conductor's filter, the transfer
-    credits; and the last direct answers, with the run of right ones at the
-    end. A μ of 0.93 on "2 questions" may be two wrong answers and 27
-    incidental right ones (#188); this says which."""
+    """Where an LO's belief came from (#189), read off the replay: its own
+    questions, how many were answered right and how many of those were no
+    multiple choice — what the stamp of formula 1.1 counts (#279, #396) —
+    the direct signals from questions about another LO, the follow-ups,
+    the incidental signals that passed the conductor's filter, the
+    transfer credits; and the last direct answers, with the run of right
+    ones at the end. A μ of 0.93 on "2 questions" may be two wrong answers
+    and 27 incidental right ones (#188); this says which."""
     if s is None:
-        return {"n": 0, "n_pos": 0, "follow_up": (0, 0), "incidental": (0, 0), "transfer": 0, "recent": [], "streak": 0}
+        return {
+            "own": (0, 0, 0), "other": (0, 0), "follow_up": (0, 0), "incidental": (0, 0), "transfer": 0,
+            "recent": [], "streak": 0,
+        }
     streak = 0
     for d in reversed(s.direct_signals):
         if d.signal != "positive":
             break
         streak += 1
     return {
-        "n": s.n_direct,
-        "n_pos": s.n_direct_pos,
+        "own": (s.own_questions, s.own_right, s.own_right_open),
+        "other": (s.n_other_pos, s.n_other_neg),
         "follow_up": (s.n_follow_up_pos, s.n_follow_up_neg),
         "incidental": (s.n_incidental_pos, s.n_incidental_neg),
         "transfer": s.n_transfer,

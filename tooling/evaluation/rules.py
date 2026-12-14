@@ -569,6 +569,12 @@ class LoState:
     n_incidental_pos: int = 0
     n_incidental_neg: int = 0
     n_transfer: int = 0  # transfer credits (§3.7)
+    # The direct signals on this LO from a question about another LO — of
+    # the same subgoal, or of the active one on a warm-up or recheck — in
+    # `n_direct`, but no own question (#396). They move μ; since #276 they
+    # raise no ratchet. A neutral one is in neither.
+    n_other_pos: int = 0
+    n_other_neg: int = 0
     # The warm-up review flag `regressedAt` (#112, #167), as the app keeps
     # it: set by an incidental negative on a once-demonstrated LO, kept if
     # already set, cleared by every write that is not incidental (§2.4),
@@ -1032,6 +1038,11 @@ def replay(
             if direct:
                 lo.n_direct += 1
                 lo.last_direct_at = now
+                if not target:
+                    if kind == "positive":
+                        lo.n_other_pos += 1
+                    elif kind == "negative":
+                        lo.n_other_neg += 1
                 asked_as = ""
                 if target and t.get("isRecheck"):
                     asked_as = "recheck"

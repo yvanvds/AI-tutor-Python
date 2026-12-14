@@ -153,7 +153,8 @@ def cmd_draft(args) -> None:
         all_turns[a["uid"]] = [t for t in cosmos.turns(a["uid"]) if not rules.is_audit(t)]
     # Een klasdag is een dag waarop minstens de helft van de klas (en
     # minstens twee leerlingen) werkte; wie alleen thuis of in het weekend
-    # werkt, maakt geen klasdag en dus geen afwezigen.
+    # werkt, maakt geen klasdag. Een klasdag zonder oefeningen is geen
+    # afwezigheid: ook een laptop die niet werkte geeft er een (#396).
     active_per_day: dict[str, set[str]] = {}
     for uid_, ts in all_turns.items():
         for t in ts:
@@ -204,7 +205,7 @@ def cmd_draft(args) -> None:
                 "reached": [(title, day) for _, title, day in reached],
                 "stamp_first": min(stamps).date().isoformat() if stamps else None,
                 "stamp_last": max(stamps).date().isoformat() if stamps else None,
-                "absent": dx.absences(turns, class_days),
+                "no_oefeningen": dx.days_without_oefeningen(turns, class_days),
                 "near": dx.near_misses(los, st, milestone["expectedDifficulty"]),
                 "profile": dx.profile(turns),
                 "fossils": dx.fossils(los, st, turns, now),
@@ -230,7 +231,8 @@ def cmd_draft(args) -> None:
     print("\nOverzicht:")
     for p in sorted(per_student, key=lambda p: -p["score"].proposal):
         sc = p["score"]
-        flag = "  (geen data)" if not p["has_data"] else ("  afwezig: " + ", ".join(p["absent"]) if p["absent"] else "")
+        flag = "  (geen data)" if not p["has_data"] else (
+            "  geen oefeningen in de les van " + ", ".join(p["no_oefeningen"]) if p["no_oefeningen"] else "")
         print(f"  {p['name']:26} kern {sc.core_counted:2}/{sc.core_total}  uitbr {sc.extension_mastered}/{sc.extension_total}  moeilijk {sc.hard_count:2}/{sc.mastered_total:<2}  punt {sc.proposal:3}{flag}")
 
 
@@ -303,10 +305,19 @@ def _expected_level(exp: str) -> str:
 
 
 def _herkomst(ev: dict) -> str:
-    """Where μ came from: `dx.evidence`, in the concept's words (#189)."""
-    n = ev["n"]
-    parts = [f"{n} {'vraag' if n == 1 else 'vragen'}" + (f" ({ev['n_pos']} juist)" if n else "")]
-    for label, (pos, neg) in (("vervolgvragen", ev["follow_up"]), ("incidenteel", ev["incidental"])):
+    """Where μ came from: `dx.evidence`, in the concept's words (#189). The
+    own questions first, as the stamp of 1.1 counts them (#279, #396); the
+    signals from questions about another goal apart, never among them."""
+    n, right, open_right = ev["own"]
+    own = f"{n} eigen {'vraag' if n == 1 else 'vragen'}"
+    if n:
+        own += f" ({right} juist" + (f", waarvan {open_right} open" if right else "") + ")"
+    parts = [own]
+    for label, (pos, neg) in (
+        ("bij vragen over een ander doel", ev["other"]),
+        ("vervolgvragen", ev["follow_up"]),
+        ("incidenteel", ev["incidental"]),
+    ):
         if pos or neg:
             parts.append(f"{label} {pos} juist / {neg} fout")
     if ev["transfer"]:
@@ -355,11 +366,15 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start, alway
     L.append(f"**Mee op het voorstel, naast het getal** (de app toont ze bij het voorstel; ze raken het getal niet): *verouderd* telt de leerdoelen van de mijlpaal waarover de app langer dan {rules.WARM_UP_STALE_AFTER_DAYS} dagen vóór dit concept niets meer noteerde (ook een neutraal oordeel op een rechtstreekse vraag telt, al is het geen bewijs; een neutraal oordeel van opzij niet), of nog nooit iets — de drempel van de app, een andere vraag dan de fossielen in de diagnostiek. *Oefeningen deze periode* telt de beoordeelde oefeningen {since}, onder toezicht (in de lestijd van de klas, 10 minuten marge) of thuis, met dezelfde regel als de app (#219); heeft de klas geen lessen in de app, dan is elke oefening 'thuis' en toont de app die telling niet (#173), maar ze staat wel op het voorstel.")
     L.append("")
     L.append(
-        "**Zo lees je de leerdoelen onder *Bijna* en *Ver*.** *herkomst*: waar μ vandaan komt — de vragen over het leerdoel en hoeveel daarvan juist,"
-        " vervolgvragen, wat de grader er *incidenteel* over zei terwijl een ander leerdoel beoordeeld werd (na de filter van de app: hetzelfde doel,"
-        " een eerder subdoel; een incidentele fout weegt niet, #167), en transfer-krediet. Alleen een vraag geeft een hoogste niveau en kan het leerdoel"
-        " aangetoond maken; de rest beweegt alleen μ. *hoogste niveau*: het hoogste niveau waarop een vraag over het leerdoel juist beantwoord werd."
-        f" *laatste vragen*: de laatste {dx.LAST_ANSWERS}, per dag — ✓ juist, ✗ fout, ○ neutraal; e/m/h makkelijk/gewoon/moeilijk; c een controlevraag,"
+        "**Zo lees je de leerdoelen onder *Bijna* en *Ver*.** *herkomst*: waar μ vandaan komt — eerst de *eigen vragen* (een vraag met dit leerdoel"
+        " als doel, geen vervolgvraag), hoeveel daarvan juist en hoeveel van die juiste *open* (geen meerkeuze): sinds formule 1.1 is een leerdoel pas"
+        f" aangetoond met minstens {rules.STAMP_OWN_RIGHT_MIN} juiste eigen vragen, waarvan minstens {rules.STAMP_OWN_RIGHT_NON_MCQ_MIN} open (#279)."
+        " Dan wat de grader erover zei *bij vragen over een ander doel* (van hetzelfde subdoel, of bij een opfris- of controlevraag van het subdoel"
+        " waar de leerling mee bezig was): rechtstreeks, maar geen eigen vraag. Dan vervolgvragen, wat de grader er *incidenteel* over zei terwijl"
+        " een ander leerdoel beoordeeld werd (na de filter van de app: hetzelfde doel, een eerder subdoel; een incidentele fout weegt niet, #167),"
+        " en transfer-krediet. Alleen een eigen vraag geeft een hoogste niveau en kan het leerdoel aangetoond maken (#276; vóór 2.12.0 ook een vraag"
+        " over een ander doel); de rest beweegt alleen μ. *hoogste niveau*: het hoogste niveau waarop een vraag over het leerdoel juist beantwoord werd."
+        f" *laatste vragen*: de laatste {dx.LAST_ANSWERS} rechtstreekse oordelen, ook die bij een vraag over een ander doel, per dag — ✓ juist, ✗ fout, ○ neutraal; e/m/h makkelijk/gewoon/moeilijk; c een controlevraag,"
         " o een opfrisvraag (allebei gesteld terwijl de leerling aan een ander subdoel werkte); s nagekeken met de sleutel van de vragenbank, niet door de grader."
     )
     L.append("")
@@ -376,8 +391,8 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start, alway
         sig = []
         if not p["has_data"]:
             sig.append("geen data")
-        if p["absent"]:
-            sig.append("afwezig " + ", ".join(d[5:] for d in p["absent"]))
+        if p["no_oefeningen"]:
+            sig.append("geen oefeningen in de les van " + ", ".join(d[5:] for d in p["no_oefeningen"]))
         if p["fossils"]:
             sig.append(f"{len(p['fossils'])} fossiel")
         thin = sum(1 for r in p["near"] if r["thin"])
@@ -436,8 +451,11 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start, alway
         L.append("")
         for r in p["timeline"]:
             L.append(f"- {r['day']}: {r['turns']} · {r['correct_pct']}% · {r['calibration_end']} · {r['advanced']} · {r['subgoals']}")
-        if p["absent"]:
-            L.append(f"- **Afwezig** terwijl de klas werkte: {', '.join(p['absent'])}")
+        if p["no_oefeningen"]:
+            L.append(
+                f"- **Geen oefeningen in de les van** {', '.join(p['no_oefeningen'])}, terwijl de klas werkte"
+                " (afwezig, of in de klas met een laptop die niet werkte: de data zegt niet welk)"
+            )
         if p["level_start"]:
             nl = {"easy": "makkelijke", "medium": "gewone", "hard": "moeilijke"}
             path = f"begon met {nl.get(p['level_start'], p['level_start'])} oefeningen, eindigde met {nl.get(p['level_end'], p['level_end'])}"
@@ -511,7 +529,7 @@ def _render_md(milestone, klas, per_student, now, json_path, period_start, alway
             L.append("")
         L.append("### Voor de leerkracht (concept)")
         L.append("")
-        L.append("_[2 à 4 zinnen, vaktaal mag, blijft hier: wat moet de leerkracht weten om te beslissen — bijna-doelen, fossielen, afwezigheid, een profiel dat op iets wijst]_")
+        L.append("_[2 à 4 zinnen, vaktaal mag, blijft hier: wat moet de leerkracht weten om te beslissen — bijna-doelen, fossielen, lessen zonder oefeningen, een profiel dat op iets wijst]_")
         L.append("")
         L.append("**Observatie leerkracht:** ")
         L.append("")
