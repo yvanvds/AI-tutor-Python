@@ -77,6 +77,19 @@ SetupIconFile=windows\runner\resources\app_icon.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+
+; --- code signing (#354) -----------------------------------------------------
+; Smart App Control blocks unsigned code, so a release signs the installer and
+; the uninstaller. Inno Setup does it itself while it compiles: that way the
+; .tmp the installer unpacks and starts is signed too, which signing the
+; finished installer afterwards would leave out. tooling/build_release.ps1
+; defines the sign tool with /Scertum=... (signtool and the certificate) and
+; passes /DSignWith=certum. Without the define (-WithoutSigning, or a bare
+; `ISCC installer.iss` for a syntax check) nothing is signed.
+#ifdef SignWith
+SignTool={#SignWith}
+SignedUninstaller=yes
+#endif
 ; SourceDir is relative to the ISS file directory; sets base for [Files] Source: paths.
 SourceDir=..\..\..
 
