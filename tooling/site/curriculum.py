@@ -11,7 +11,8 @@ Only the goals in LIVE_GOALS (or --goals) are listed, in the order of the
 Leerpad (the root goal's `order`). When a goal goes live, add its file name
 to LIVE_GOALS and run this script: that is the step "site bijwerken" in the
 per-goal steps of ROADMAP.md. `--check-live` compares LIVE_GOALS with the
-`goals` container in Cosmos, read-only.
+`goals` container in Cosmos, read-only. A live goal in OFF_SITE stays off the
+pages on purpose (a goal of one traject only) and is not reported as missing.
 
 A page opts in with two markers; everything between them is replaced and the
 markers stay, so a second run with the same files changes nothing:
@@ -87,6 +88,14 @@ LIVE_GOALS = (
     "12-algoritmische-technieken",
     "13-tekst-en-bestanden",
 )
+
+# Live goals that stay off the start pages on purpose, with the reason. The
+# list on the site shows no trajecten, so a goal of one traject only would
+# promise every student a goal most of them never get. `--check-live` does
+# not count these as missing, but still compares their subgoals.
+OFF_SITE = {
+    "14-examenklaar": "only in the traject Middenjury, #395",
+}
 
 PAGES = {
     "nl": ROOT / "public" / "index.html",
@@ -234,11 +243,12 @@ def check_reference(entries: list[dict], ref: dict | None = None,
 # --- Cosmos (read-only) ------------------------------------------------------
 
 
-def check_live(names: list[str], goals_dir: Path = GOALS, cosmos=None) -> list[str]:
+def check_live(names: list[str], goals_dir: Path = GOALS, cosmos=None, off_site=None) -> list[str]:
     """What differs between [names] and the live `goals` container: a live
-    root goal with a file that is not listed, a listed goal that is not live,
-    and subgoals that are not the same. Only queries; [cosmos] defaults to
-    tooling/evaluation/cosmos.py."""
+    root goal with a file that is neither listed nor in [off_site] (default
+    OFF_SITE), a listed goal that is not live, and subgoals that are not the
+    same. Only queries; [cosmos] defaults to tooling/evaluation/cosmos.py."""
+    off_site = OFF_SITE if off_site is None else off_site
     if cosmos is None:
         sys.path.insert(0, str(ROOT / "tooling" / "evaluation"))
         import cosmos  # reads .env on import
@@ -258,7 +268,7 @@ def check_live(names: list[str], goals_dir: Path = GOALS, cosmos=None) -> list[s
         root = entry["goal"]["id"]
         if path.stem in listed and root not in live:
             problems.append(f"{path.stem} is listed but {root} is not live")
-        elif path.stem not in listed and root in live:
+        elif path.stem not in listed and path.stem not in off_site and root in live:
             problems.append(f"{root} is live but {path.stem} is not listed")
         elif root in live:
             in_file = {s["id"] for s in entry["subgoals"]}
@@ -299,6 +309,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"differs: {p}", file=sys.stderr)
             if not problems:
                 print(f"live goals match: {', '.join(names)}")
+                for name, reason in OFF_SITE.items():
+                    print(f"off the site on purpose: {name} ({reason})")
             return 1 if problems else 0
 
         entries = load_goals(names)

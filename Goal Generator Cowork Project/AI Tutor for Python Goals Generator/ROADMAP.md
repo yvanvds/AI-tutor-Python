@@ -39,7 +39,7 @@ Drie keuzes lopen door alle doelen:
 | 11 | Echte data onderzoeken (`echte-data`) | live sinds 9 december 2026 |
 | 12 | Recursie, verdeel en heers en dynamisch programmeren (`algoritmische-technieken`) | live sinds 9 december 2026 |
 | 13 | Tekst, sets en bestanden (`tekst-en-bestanden`) | live sinds 9 december 2026 |
-| 14 | Examenklaar (`examenklaar`) | live sinds 14 december 2026, alleen in het traject Middenjury; Engelse teksten live; nog niet op de site |
+| 14 | Examenklaar (`examenklaar`) | live sinds 14 december 2026, alleen in het traject Middenjury; Engelse teksten live; bewust niet op de site |
 
 ### 5. Functies
 
@@ -257,6 +257,11 @@ Het overzicht staat in `MIDDENJURY.md`.
   invoer van de `while True`-lus en de beweringen uit de tekst.
 - **Live zetten** met `push_goal.py push 14-examenklaar --traject middenjury`,
   zodat het standaardtraject het niet krijgt.
+- **Niet op de site** (beslist op 14 december 2026): de lijst "Wat leer je?"
+  toont geen trajecten, en zou de meeste leerlingen een doel beloven dat ze
+  niet krijgen. Het doel staat in `OFF_SITE` van `tooling/site/curriculum.py`,
+  zodat `--check-live` het niet als ontbrekend meldt. Daardoor hoeven
+  `list.copy` en `str()` ook niet in de naslag.
 
 ## Keuzedoelen
 
@@ -456,7 +461,9 @@ ze meeschaalt en de kleuren van de app volgt.
    Nederlandse in `public/index.html`, de Engelse in `public/en/index.html`
    (#294). Het script schrijft niets zolang een Engelse tekst uit stap 3
    ontbreekt. Commit en push: dat raakt alleen `public/` en `tooling/`, dus
-   rechtstreeks op main.
+   rechtstreeks op main. Een doel van één traject dat niet op de site hoort
+   (zoals doel 14), zet je in `OFF_SITE` in plaats van `LIVE_GOALS`; de
+   stappen 6 en 7 vallen dan weg.
 7. De naslag (#323): hetzelfde script schrijft ook "Naslag" op beide
    startpagina's, uit `assets/reference/python_reference.json`, het bestand
    dat het naslagpaneel en de keuzelijst na een punt in de app lezen. Het
