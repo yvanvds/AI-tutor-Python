@@ -233,6 +233,15 @@ class _NoticePill extends ConsumerWidget {
             ref.read(modeProvider.notifier).state = SessionMode.practice,
       );
     }
+    // Nothing left after the subgoal the student chose (#400): the next
+    // choice is made in the Leerpad, one click away.
+    if (notice.kind == ChatNoticeKind.chooseNextSubgoal) {
+      return ChatActionNotice(
+        text: l.chatNotice(notice),
+        actionLabel: l.chat_notice_toLearningPath_button,
+        onAction: () => ref.read(sectionProvider.notifier).state = Section.map,
+      );
+    }
     final goalId = notice.goalId;
     final shown = goalId == null || notice.args.isEmpty
         ? notice

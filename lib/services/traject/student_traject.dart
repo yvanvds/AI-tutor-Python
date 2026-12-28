@@ -21,6 +21,11 @@
 // The milestones the conductor reads (#356, [studentMilestonesProvider])
 // are those of the student's traject: a milestone of another traject is no
 // deadline of theirs, even on a root goal both trajecten share.
+//
+// Whether the student chooses their subgoal themselves (#400,
+// CONDUCTOR_POLICY §1.7) hangs on their class too, and is read the same way:
+// once per visit of the Leerpad ([studentFreeChoiceProvider]), and at a walk
+// only for a student who chose one ([chosenSubgoalProvider]).
 
 import 'package:ai_tutor_python/core/app_mode.dart';
 import 'package:ai_tutor_python/core/cosmos_client.dart';
@@ -108,6 +113,24 @@ class StudentTrajectReader {
     );
   }
 
+  /// Whether the students of class [className] choose their subgoal
+  /// themselves (#400, `SchoolClass.freeChoice`): `false` for a student
+  /// without a class (`''`), without a read. `null` when the class list
+  /// could not be read and none was read before. Never fails on the
+  /// database, as [readFollowed].
+  Future<bool?> readFreeChoice({required String className}) async {
+    final name = className.trim();
+    if (name.isEmpty) return false;
+    final classes = await _orLast(
+      () => ClassesService.readOnce(container: _configOverride),
+      last: _lastClasses,
+      keep: (v) => _lastClasses = v,
+      what: 'config/classes',
+      instead: 'free choice not known',
+    );
+    return classes?.isFreeChoice(name);
+  }
+
   /// [read] now, kept when it works; on a failure the value [last] read
   /// before — `null` when there is none — and a log line.
   static Future<T?> _orLast<T>(
@@ -161,6 +184,42 @@ final studentTrajectReadingProvider =
       final reader = ref.watch(_studentTrajectReaderInstance);
       return () => reader.readFollowed(className: _studentClassName(ref));
     });
+
+/// Reads whether the signed-in student chooses their subgoal themselves
+/// (#400), now: the setting of the class on their account, `null` when it
+/// could not be read ([StudentTrajectReader.readFreeChoice]). Off in the
+/// stand-alone app, which has no classes. Over the same reader as
+/// [studentTrajectReaderProvider]; override it in tests without a database.
+final studentFreeChoiceReaderProvider = Provider<Future<bool?> Function()>((
+  ref,
+) {
+  final reader = ref.watch(_studentTrajectReaderInstance);
+  return () => reader.readFreeChoice(className: _studentClassName(ref));
+});
+
+/// The subgoal the signed-in student chose to work on (#400), for the walk
+/// to the next subgoal; `null` when they chose none, or their class no
+/// longer has the setting. The class list is read only for a student who
+/// chose one: for every other the walk costs what it did. A setting that
+/// cannot be read follows the choice — it was on when the student chose.
+final chosenSubgoalProvider = Provider<Future<String?> Function()>(
+  (ref) => () async {
+    final chosen = ref.read(accountServiceProvider)?.chosenSubgoalId;
+    if (chosen == null) return null;
+    final on = await ref.read(studentFreeChoiceReaderProvider)();
+    return on == false ? null : chosen;
+  },
+);
+
+/// Whether the signed-in student chooses their subgoal themselves (#400),
+/// read once for as long as something watches it — the Leerpad — and again
+/// when the class on their account changes. When it cannot be read: on for
+/// a student who chose a subgoal before, off for every other.
+final studentFreeChoiceProvider = FutureProvider.autoDispose<bool>((ref) async {
+  ref.watch(accountServiceProvider.select((a) => a?.className ?? ''));
+  final on = await ref.watch(studentFreeChoiceReaderProvider)();
+  return on ?? ref.read(accountServiceProvider)?.chosenSubgoalId != null;
+});
 
 /// The milestones among [all] that belong to [traject] (#356): those that
 /// name it, and for the default traject those that name none or a traject

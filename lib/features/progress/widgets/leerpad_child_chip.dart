@@ -18,6 +18,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// back up (#280, [onPickUp]): "Afmaken" while one of its learning
 /// objectives is not demonstrated yet, "Herhalen" when all are. While the
 /// oefeningen are on it, the tile says so instead ([pickedUp]).
+///
+/// In a class whose students choose their subgoal themselves (#400), one
+/// that is not finished carries "Hier starten" ([onStart]).
 class LeerpadChildChip extends ConsumerWidget {
   const LeerpadChildChip({
     super.key,
@@ -28,6 +31,7 @@ class LeerpadChildChip extends ConsumerWidget {
     this.selected = false,
     this.onTap,
     this.onPickUp,
+    this.onStart,
     this.pickedUp = false,
   });
 
@@ -56,8 +60,13 @@ class LeerpadChildChip extends ConsumerWidget {
   /// when the tile has no such button.
   final VoidCallback? onPickUp;
 
+  /// Makes the subgoal the goal in progress (#400); `null` when the tile
+  /// has no such button. Never together with [onPickUp].
+  final VoidCallback? onStart;
+
   /// The student picked this subgoal back up and the oefeningen are on it
-  /// now (#280): the tile says so in place of the button.
+  /// now (#280) — or, where students choose themselves, it is the goal in
+  /// progress (#400): the tile says so in place of the button.
   final bool pickedUp;
 
   @override
@@ -68,6 +77,7 @@ class LeerpadChildChip extends ConsumerWidget {
     final value = progress.clamp(0.0, 1.0);
     final tap = onTap;
     final pickUp = onPickUp;
+    final start = onStart;
 
     final Color borderColor;
     if (selected) {
@@ -176,6 +186,15 @@ class LeerpadChildChip extends ConsumerWidget {
               review: count != null && count.demonstrated >= count.total,
               onPressed: pickUp,
             ),
+          ] else if (start != null) ...[
+            const SizedBox(height: 6),
+            _TileButton(
+              key: ValueKey('leerpad-start-${goal.id}'),
+              label: l.leerpad_child_button_start,
+              tooltip: l.leerpad_child_button_start_tooltip,
+              icon: Icons.play_arrow,
+              onPressed: start,
+            ),
           ],
         ],
       ),
@@ -220,11 +239,37 @@ class _PickUpButton extends StatelessWidget {
         : review
         ? l.leerpad_child_button_review
         : l.leerpad_child_button_practise;
+    return _TileButton(
+      label: label,
+      tooltip: l.leerpad_child_button_tooltip,
+      icon: finish ? Icons.flag_outlined : Icons.replay,
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// The one button of a subgoal tile, whatever it does.
+class _TileButton extends StatelessWidget {
+  const _TileButton({
+    super.key,
+    required this.label,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
     return Tooltip(
-      message: l.leerpad_child_button_tooltip,
+      message: tooltip,
       child: TextButton.icon(
         onPressed: onPressed,
-        icon: Icon(finish ? Icons.flag_outlined : Icons.replay, size: 14),
+        icon: Icon(icon, size: 14),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: TextButton.styleFrom(
           foregroundColor: AppColors.accent,

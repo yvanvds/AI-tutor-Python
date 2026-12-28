@@ -72,6 +72,10 @@ class _Fakes {
   final Map<String, List<String>> askedLoIds = {};
   bool askedFail = false;
 
+  /// The subgoal the student chose, in a class whose students choose
+  /// themselves (#400).
+  String? chosenSubgoalId;
+
   String _key(String subgoalId, String loId) => '${subgoalId}__$loId';
 }
 
@@ -138,6 +142,7 @@ ConductorDeps _buildDeps(_Fakes f) {
       if (f.askedFail) throw StateError('turn_history unavailable');
       return f.askedLoIds[id] ?? const [];
     },
+    getChosenSubgoalId: () async => f.chosenSubgoalId,
   );
 }
 
@@ -8645,6 +8650,304 @@ void main() {
       });
     },
   );
+  // ---- #400 free choice ----------------------------------------------------
+  group('#400 a subgoal the student chose freely (§1.7)', () {
+    Goal sub(String id, String root, int order, {List<String>? los}) => Goal(
+      id: id,
+      title: id.toUpperCase(),
+      parentId: root,
+      order: order,
+      objectives: [
+        for (final lo in los ?? ['lo-$id'])
+          LearningObjective(id: lo, statement: lo, kind: LoKind.apply),
+      ],
+    );
+    final rootA = Goal(id: 'ra', title: 'A', order: 1000);
+    final rootB = Goal(id: 'rb', title: 'B', order: 2000);
+    final rootC = Goal(id: 'rc', title: 'C', order: 3000);
+    final now = DateTime.now().toUtc();
+
+    // A: a1 a2 — B: b1 b2 — C: c1. Nothing done yet.
+    _Fakes fakes({String? chosen}) => _Fakes()
+      ..roots.addAll([rootA, rootB, rootC])
+      ..children['ra'] = [sub('a1', 'ra', 1000), sub('a2', 'ra', 2000)]
+      ..children['rb'] = [sub('b1', 'rb', 1000), sub('b2', 'rb', 2000)]
+      ..children['rc'] = [sub('c1', 'rc', 1000)]
+      ..chosenSubgoalId = chosen;
+
+    void finish(_Fakes f, String id) => f.progressById[id] = Progress(
+      goalID: id,
+      progress: 1.0,
+      advancedAt: now,
+    );
+
+    /// One right own question short of the stamp.
+    LoBelief nearly(String subgoalId, {String? loId}) => LoBelief(
+      subgoalId: subgoalId,
+      loId: loId ?? 'lo-$subgoalId',
+      alpha: 4.4,
+      beta: 1,
+      lastUpdatedAt: now.subtract(const Duration(days: 1)),
+      lastProbedAt: now.subtract(const Duration(days: 1)),
+      lastQuestionType: 'completeCodeQuestion',
+      lastPositiveAtCalibratedAt: now.subtract(const Duration(days: 1)),
+      highestPositiveDifficulty: QuestionDifficulty.medium,
+      ownQuestions: 1,
+      ownQuestionsRight: 1,
+      ownQuestionsRightNonMcq: 1,
+    );
+    LoBelief mastered(String subgoalId) =>
+        nearly(subgoalId).copyWith(alpha: 6, firstMasteredAt: now);
+
+    void put(_Fakes f, LoBelief b) =>
+        f.beliefs[f._key(b.subgoalId, b.loId)] = b;
+
+    ({String? root, String? child}) target(_Fakes f) => (
+      root: f.selection.activeRootGoal?.id,
+      child: f.selection.activeChildGoal?.id,
+    );
+
+    Future<TurnOutcome> answerRight(Conductor c, _Fakes f) async {
+      final plan = _expectQuestion(await c.planNext());
+      expect(plan.selfChosen, isFalse);
+      c.notePlannedQuestion(plan);
+      return c.integrateAnswer(
+        plan: plan,
+        answer: GradedAnswer(
+          overallQuality: AnswerQuality.correct,
+          signals: [
+            GradedSignal(
+              subgoalId: plan.targetSubgoalIdOr(target(f).child)!,
+              loId: plan.targetLOs.single.id,
+              kind: LoSignalKind.positive,
+              strength: LoSignalStrength.strong,
+            ),
+          ],
+        ),
+      );
+    }
+
+    test(
+      'the session starts on it, not on the first open one, and practises '
+      'it as the goal in progress: it calibrates and its bar moves',
+      () async {
+        final f = fakes(chosen: 'b2');
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        expect(target(f), (root: 'rb', child: 'b2'));
+        expect(f.selection.isSelfChosen, isFalse);
+        expect(f.notices.single.kind, ChatNoticeKind.newGoalSelected);
+        expect(f.notices.single.goalId, 'b2');
+
+        final outcome = await answerRight(c, f);
+        expect(outcome.appliedSignals.single.loId, 'lo-b2');
+        expect(f.calibration.recentAnswers, hasLength(1));
+        expect(f.loDisplay?.subgoalId, 'b2');
+        expect(f.progressById['b2']!.advancedAt, isNull);
+        // Nothing was written on what was skipped.
+        expect(f.progressById.containsKey('a1'), isFalse);
+      },
+    );
+
+    test('without a choice the walk is the ordinary one', () async {
+      final f = fakes();
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(target(f), (root: 'ra', child: 'a1'));
+    });
+
+    test('finished, the walk goes on with the next open one after it, into '
+        'the next root goal, never back to an earlier open one', () async {
+      final f = fakes(chosen: 'b1');
+      finish(f, 'b2');
+      put(f, nearly('b1'));
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+
+      final outcome = await answerRight(c, f);
+      expect(outcome.subgoalAdvanced, isTrue);
+      expect(f.progressById['b1']!.advancedAt, isNotNull);
+      expect(target(f), (root: 'rc', child: 'c1'));
+
+      // The next session starts there too: the choice is still `b1`.
+      await c.setTarget();
+      expect(target(f), (root: 'rc', child: 'c1'));
+
+      // The question and its signal are on the new root goal.
+      final next = await answerRight(c, f);
+      expect(next.appliedSignals.single.subgoalId, 'c1');
+      expect(next.droppedSignals, isEmpty);
+      expect(next.signalEvents, isEmpty);
+    });
+
+    test('the cascade cap still holds for subgoals mastered already: one is '
+        'skipped, the second is presented', () async {
+      final f = fakes(chosen: 'a2');
+      put(f, nearly('a2'));
+      put(f, mastered('b1'));
+      put(f, mastered('b2'));
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+
+      final outcome = await answerRight(c, f);
+      expect(outcome.subgoalAdvanced, isTrue);
+      expect(f.progressById['b1']!.advancedAt, isNotNull);
+      expect(f.progressById['b2']?.advancedAt, isNull);
+      expect(target(f), (root: 'rb', child: 'b2'));
+      expect(
+        outcome.signalEvents.map((e) => e.kind),
+        contains(TurnSignalEventKind.cascadeHalt),
+      );
+    });
+
+    test('nothing open after it, something before it: no question and no '
+        'jump back, the plan asks the student to choose', () async {
+      final f = fakes(chosen: 'c1');
+      put(f, nearly('c1'));
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      await answerRight(c, f);
+
+      expect(target(f), (root: null, child: null));
+      final plan = await c.planNext();
+      expect(plan.type, ChatRequestType.noResult);
+      expect(plan.blockedChooseNext, isTrue);
+
+      // The same after a restart, and "Verder" — which prefers a root —
+      // leaves none behind.
+      f.selection = f.selection.copyWith(preferredRoot: rootC);
+      await c.setTarget();
+      expect(target(f), (root: null, child: null));
+      expect((await c.planNext()).blockedChooseNext, isTrue);
+
+      // Another choice goes on from there.
+      f.chosenSubgoalId = 'a2';
+      await c.setTarget();
+      expect(target(f), (root: 'ra', child: 'a2'));
+      expect((await c.planNext()).blockedChooseNext, isFalse);
+    });
+
+    test(
+      'everything finished: no goals left, as in the ordinary walk',
+      () async {
+        final f = fakes(chosen: 'b1');
+        for (final id in ['a1', 'a2', 'b1', 'b2', 'c1']) {
+          finish(f, id);
+        }
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        final plan = await c.planNext();
+        expect(plan.type, ChatRequestType.noResult);
+        expect(plan.blockedChooseNext, isFalse);
+      },
+    );
+
+    test('a chosen subgoal that was deleted, or whose root goal left the '
+        'traject, falls back to the ordinary walk', () async {
+      final gone = fakes(chosen: 'weg');
+      await Conductor(deps: _buildDeps(gone)).setTarget();
+      expect(target(gone), (root: 'ra', child: 'a1'));
+      expect(
+        gone.debugEvents.map((e) => e.$1),
+        contains('conductor.chosen_subgoal_gone'),
+      );
+
+      final left = fakes(
+        chosen: 'b1',
+      )..traject = const Traject(id: 't', name: 'T', rootGoalIds: ['rc', 'ra']);
+      await Conductor(deps: _buildDeps(left)).setTarget();
+      expect(target(left), (root: 'rc', child: 'c1'));
+    });
+
+    test('a subgoal the teacher added to a finished root goal can be chosen: '
+        'the average of its root does not hide it', () async {
+      final f = fakes(chosen: 'a2');
+      finish(f, 'a1');
+      f.progressById['ra'] = Progress(goalID: 'ra', progress: 1.0);
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(target(f), (root: 'ra', child: 'a2'));
+    });
+
+    test('a jump to another root goal within a session: the question, its '
+        'signal and the bar are on the chosen one; what was left keeps its '
+        'belief and gets no stamp, and coming back goes on there', () async {
+      final f = fakes();
+      f.children['ra'] = [
+        sub('a1', 'ra', 1000, los: ['lo-x', 'lo-y']),
+        sub('a2', 'ra', 2000),
+      ];
+      final c = Conductor(deps: _buildDeps(f));
+      // "Verder" on the card of A, as #225 had it: a preferred root.
+      f.selection = f.selection.copyWith(preferredRoot: rootA);
+      await c.setTarget();
+      await answerRight(c, f);
+      final left = f.beliefs[f._key('a1', 'lo-x')]!;
+      final leftBar = f.progressById['a1']!.progress;
+
+      f.chosenSubgoalId = 'b2';
+      await c.setTarget();
+      expect(target(f), (root: 'rb', child: 'b2'));
+      final outcome = await answerRight(c, f);
+      expect(outcome.appliedSignals.map((a) => '${a.subgoalId}/${a.loId}'), [
+        'b2/lo-b2',
+      ]);
+      expect(outcome.droppedSignals, isEmpty);
+      expect(
+        outcome.signalEvents.map((e) => e.kind),
+        isNot(contains(TurnSignalEventKind.targetSignalLost)),
+      );
+      expect(f.beliefs[f._key('a1', 'lo-x')], same(left));
+      expect(left.firstMasteredAt, isNull);
+      expect(f.progressById['a1']!.progress, leftBar);
+      expect(f.progressById['a1']!.isAdvanced, isFalse);
+      expect(f.goalsReached, isEmpty);
+
+      // Back: the LO not asked yet is next, from the count of before.
+      f.askedLoIds['a1'] = ['lo-x'];
+      f.chosenSubgoalId = 'a1';
+      await c.setTarget();
+      expect(target(f), (root: 'ra', child: 'a1'));
+      final back = _expectQuestion(await c.planNext());
+      expect(back.targetLOs.single.id, 'lo-y');
+    });
+
+    test('"Verder" on the card of another root goal than the walk lands on '
+        'leaves no stale root: the signals on the asked LO count', () async {
+      final f = fakes(chosen: 'b1');
+      f.selection = GoalSelectionState(preferredRoot: rootA);
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      expect(target(f), (root: 'rb', child: 'b1'));
+      final outcome = await answerRight(c, f);
+      expect(outcome.appliedSignals.single.loId, 'lo-b1');
+    });
+
+    test('a finished subgoal picked back up (§1.6) keeps its own rules, and '
+        '"Verder" returns to the chosen one', () async {
+      final f = fakes(chosen: 'b1');
+      finish(f, 'a1');
+      put(f, mastered('a1'));
+      final c = Conductor(deps: _buildDeps(f));
+      f.selection = GoalSelectionState(
+        preferredRoot: rootA,
+        preferredChild: f.children['ra']!.first,
+        selfChosen: true,
+      );
+      await c.setTarget();
+      expect(f.selection.selectedChild?.id, 'b1');
+      expect(target(f), (root: 'ra', child: 'a1'));
+      final plan = _expectQuestion(await c.planNext());
+      expect(plan.selfChosen, isTrue);
+
+      f.selection = f.selection.copyWith(
+        preferredRoot: rootB,
+        clearPreferredChild: true,
+      );
+      await c.setTarget();
+      expect(target(f), (root: 'rb', child: 'b1'));
+      expect(_expectQuestion(await c.planNext()).selfChosen, isFalse);
+    });
+  });
+
   // ---- #355 trajecten ------------------------------------------------------
   group("#355 trajecten: the walk and the recheck stay inside the student's "
       'traject', () {

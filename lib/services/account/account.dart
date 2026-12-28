@@ -46,6 +46,16 @@ class Account {
   /// `AccountService.awardBadges`, which never lowers a tier.
   final EarnedBadges? badges;
 
+  /// The subgoal the student last chose to work on in the Leerpad (#400,
+  /// CONDUCTOR_POLICY §1.7), in a class whose students choose themselves
+  /// (`SchoolClass.freeChoice`): the walk to the next subgoal starts there
+  /// instead of at the first of the traject. It stays when that subgoal is
+  /// finished — the walk goes on after it. `null` when the student never
+  /// chose one. Read it through `chosenSubgoalProvider`, which knows whether
+  /// the class still has the setting; written by
+  /// `AccountService.setChosenSubgoal`.
+  final String? chosenSubgoalId;
+
   const Account({
     required this.uid,
     required this.email,
@@ -63,6 +73,7 @@ class Account {
     this.className = '',
     this.oefeningCount = 0,
     this.badges,
+    this.chosenSubgoalId,
   });
 
   String get displayFirstName => firstName;
@@ -95,11 +106,13 @@ class Account {
         for (final entry in badges!.byId.entries)
           entry.key: entry.value.toJson(),
       },
+    if (chosenSubgoalId != null) 'chosenSubgoalId': chosenSubgoalId,
   };
 
   factory Account.fromMap(Map<String, dynamic> data) {
     final created = data['createdAt'];
     final updated = data['updatedAt'];
+    final chosen = data['chosenSubgoalId'];
     final rawCal = data['calibration'];
     final cal = rawCal is Map
         ? StudentCalibration.fromJson(rawCal.cast<String, dynamic>())
@@ -121,6 +134,7 @@ class Account {
       className: data['className'] as String? ?? '',
       oefeningCount: oefeningCountOf(data),
       badges: EarnedBadges.fromDoc(data),
+      chosenSubgoalId: chosen is String && chosen.isNotEmpty ? chosen : null,
     );
   }
 }

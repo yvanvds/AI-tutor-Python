@@ -234,6 +234,9 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
   Future<void> _setAlwaysLesson(SchoolClass schoolClass, bool on) =>
       _run(() => _service.setAlwaysLesson(schoolClass.name, on));
 
+  Future<void> _setFreeChoice(SchoolClass schoolClass, bool on) =>
+      _run(() => _service.setFreeChoice(schoolClass.name, on));
+
   Future<void> _addLesson(SchoolClass schoolClass) {
     final lessons = schoolClass.lessons;
     // The next lesson is most likely the same period on another day.
@@ -540,6 +543,19 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
         ),
         const SizedBox(height: AppSpacing.s),
         _buildTrajectChoice(l, schoolClass),
+        const SizedBox(height: AppSpacing.s),
+        CheckboxListTile(
+          key: const Key('class-free-choice'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: schoolClass.freeChoice,
+          title: Text(l.classes_freeChoice_label),
+          subtitle: Text(l.classes_freeChoice_note),
+          onChanged: _busy
+              ? null
+              : (on) => _setFreeChoice(schoolClass, on ?? false),
+        ),
         const SizedBox(height: AppSpacing.lg),
         Text(
           l.classes_lessons_header,

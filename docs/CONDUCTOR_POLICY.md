@@ -424,7 +424,9 @@ slots again.
   oefening all the same (#217).
 - **It ends only when the student says so**: "Verder" on the card of the
   goal in progress — which stays that card meanwhile — clears the
-  preference. A restart keeps it; an app start does not.
+  preference. A restart keeps it; an app start does not. Where students
+  choose their subgoal themselves (1.7) this mode stays as it is for the
+  subgoals they finished, and "Verder" goes back to the one they chose.
 
 **Audit.** The turn record (8.1) carries `selfChosen: true`, follow-ups
 on its questions included, so the evaluation can tell these oefeningen
@@ -433,7 +435,64 @@ old, easy material in the lesson. `chosenReason` is `"self-chosen: finish,
 weakest open LO"` or `"self-chosen: review, weakest LO"`; the debug event
 `conductor.self_chosen_planned`.
 
-### 1.7 What this section deliberately does not address
+### 1.7 A subgoal the student chooses freely (#400)
+
+By default the app decides what comes next: the first subgoal not yet
+advanced past, in the order of the traject (4.5). A student who prepares
+for an exam on their own already knows part of the material, or wants to
+start with what they find hardest. The teacher can therefore let a class
+choose: `freeChoice` on its entry in `config/classes`, a tick on the
+Classes page, off when the field is missing. Decided by the teacher
+(December 2026): any subgoal of any root goal of the traject, forward and
+back, at any moment, with no minimum to reach first. Without the setting
+nothing in this section applies, and the stand-alone app has no classes,
+so no setting.
+
+**What the student sees.** On the Leerpad every subgoal not advanced past
+that has LOs carries **"Hier starten"**. The root goals that are neither
+in progress nor finished stay closed until the student opens them with
+"Toon subdoelen". A subgoal they were moved past keeps "Afmaken" /
+"Herhalen" (1.6).
+
+**It is ordinary practice.** The chosen subgoal becomes the goal in
+progress, not a review on the side: entry (1.4), the selection of 2.1 with
+its limit on the wait, the warm-up and the recheck, calibration, the bar
+and advancement all work as for any goal in progress. `selfChosen` stays
+off the turn record; that one is for 1.6.
+
+**Where the choice lives.** `chosenSubgoalId` on the student's account
+doc, so it holds after a restart, an app start and on another computer.
+It is stored before the session starts; when that fails, nothing starts
+and the student is told. The reset of all progress (Options) clears it.
+
+**The walk with a choice.** The choice is where the walk of 4.5 starts:
+the first subgoal not advanced past *from the chosen one on*, in the order
+of the traject, into the next root goals too.
+
+- While the chosen subgoal is open, that is the chosen one.
+- Once it is finished, the next open one after it. The walk never goes
+  back to an earlier open subgoal by itself. The choice is not rewritten;
+  it goes on pointing at the place the student started from.
+- The cascade cap (4.5) holds for subgoals mastered already.
+- Nothing open from there on, but something before it: no question. The
+  chat says so, with a button to the Leerpad, and the student chooses
+  (`QuestionPlan.chooseNext`).
+- Nothing open anywhere: the traject is done, as always.
+
+**What is left behind stays as it was.** Leaving a subgoal writes nothing
+on it: LOs, evidence and bar are kept, no stamp, no `advancedAt`, no badge.
+Coming back goes on from there; how long each LO has waited (2.1) is read
+again from `turn_history`.
+
+**Falling back.** A chosen subgoal that was deleted, or that is not in the
+student's traject (any more), is no choice: the ordinary walk, with the
+debug event `conductor.chosen_subgoal_gone`. The same when the teacher
+switches the setting off; the choice stays stored and counts again if the
+setting comes back. When the class list cannot be read, a choice that is
+stored is followed. The setting is read at a walk, only for a student with
+a stored choice, and once per visit of the Leerpad; it is not polled.
+
+### 1.8 What this section deliberately does not address
 
 - **Picking the next question after the first.** "Which LO next, given
   belief just updated?" is section 2.1. The entry algorithm above
@@ -2306,7 +2365,8 @@ Advancement:
   fraction (a doc written before #161 carries "finished" only as
   `progress == 1.0`, and still counts).
 - The conductor selects the next unmastered subgoal in curriculum
-  order.
+  order — for a student who chose a subgoal freely, the next one from
+  there on (1.7).
 - Any preference the student entered the old subgoal with goes first:
   the preferred root *and* the preferred child, as soon as either is
   set (#225). The walk sets the selection, and the active root and
@@ -2317,7 +2377,10 @@ Advancement:
   with the *old* root still active. The grader's scope (LLM_CONTRACT
   part 3) and the signal check then stayed on the old root, and every
   signal on the asked LO was dropped — oefening after oefening, until
-  the app restarted. A signal on the asked LO that still falls outside
+  the app restarted. A session start does the same with the root that
+  "Verder" prefers when its walk lands under another one (#400): a
+  subgoal chosen freely, or stored from another computer, need not be
+  under that card. A signal on the asked LO that still falls outside
   the scope is recorded as `targetSignalLost` (8.2).
 - The next question targets the new subgoal's first LO using the
   cold-start path (section 1.1) — fresh subgoal has no beliefs yet.
@@ -3117,7 +3180,9 @@ surface a message ("Je vorige onderwerp is verwijderd door je
 leerkracht. Ga verder met het volgende.") and advance to the next
 unmastered subgoal in curriculum order. Logged for teacher
 dashboard. A subgoal the student picked back up (1.6) that is deleted
-ends the choice: back to the goal in progress, as "Verder" would.
+ends the choice: back to the goal in progress, as "Verder" would. One the
+student chose freely (1.7) that is deleted is no choice any more: the
+ordinary walk.
 
 **Flag toggles** (e.g. `allowChains`, `optional`): read fresh on
 each evaluation. No retroactive effect on chains already in

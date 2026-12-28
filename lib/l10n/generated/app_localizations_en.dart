@@ -2676,6 +2676,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leerpad_child_practising => 'practising now';
 
   @override
+  String get leerpad_child_button_start => 'Start here';
+
+  @override
+  String get leerpad_child_button_start_tooltip =>
+      'Practise this subgoal now. Once it is done, you go on with the next one.';
+
+  @override
+  String get leerpad_card_button_showSubgoals => 'Show subgoals';
+
+  @override
+  String get leerpad_card_button_hideSubgoals => 'Hide subgoals';
+
+  @override
+  String get leerpad_choice_failed =>
+      'Your choice was not saved. Check your internet connection and try again.';
+
+  @override
   String leerpad_child_demonstrated(int demonstrated, int total) {
     return '$demonstrated of $total demonstrated';
   }
@@ -2969,6 +2986,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There are no goals left to work on. Congratulations!';
 
   @override
+  String get chat_notice_chooseNextSubgoal =>
+      'Nothing is left to do after the subgoal you chose. Pick where you want to go on in the learning path.';
+
+  @override
   String get chat_notice_emptyObjectives =>
       'This subgoal isn\'t quite finished yet — ask your teacher to complete it, or pick another subgoal.';
 
@@ -3031,6 +3052,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chat_notice_toQuestion_button => 'Go to the question';
+
+  @override
+  String get chat_notice_toLearningPath_button => 'Go to the learning path';
 
   @override
   String get questions_page_title => 'Questions';
@@ -3331,6 +3355,14 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get classes_freeChoice_label =>
+      'Students choose their subgoal themselves';
+
+  @override
+  String get classes_freeChoice_note =>
+      'In the learning path they can start any subgoal of the traject, forward and back, whenever they want.';
 
   @override
   String get classes_dialog_new_title => 'New class';

@@ -281,6 +281,39 @@ class AccountService extends Notifier<Account?> {
     await _patch(uid, {'className': className.trim()});
   }
 
+  /// Remembers on the current user's account doc that the student chose
+  /// [subgoalId] in the Leerpad (#400): the next walk starts there, also
+  /// after a restart and on another computer. Every other write on the doc
+  /// — this app's, the teacher's, an older build's — keeps the field, as
+  /// they all write the doc as they read it.
+  ///
+  /// Throws when it could not be stored: a session started on a choice that
+  /// is not there would open on another subgoal.
+  Future<void> setChosenSubgoal(String subgoalId) async {
+    final uid = currentUid;
+    if (uid == null) throw StateError('No authenticated user.');
+    var stored = false;
+    await _patchWith(uid, (doc) {
+      stored = true;
+      return {'chosenSubgoalId': subgoalId};
+    });
+    if (!stored) throw StateError('No account doc.');
+  }
+
+  /// Forgets the subgoal the student chose (#400): after a reset of all
+  /// progress the path starts at its beginning. Nothing is written when
+  /// there is none.
+  Future<void> clearChosenSubgoal() async {
+    final uid = currentUid;
+    if (uid == null) return;
+    await _patchWith(
+      uid,
+      (doc) => doc['chosenSubgoalId'] == null
+          ? const {}
+          : const {'chosenSubgoalId': null},
+    );
+  }
+
   /// Persists the calibration substructure on the current user's account
   /// doc. Called by the conductor after every graded answer, and by a
   /// progress reset or archive import.

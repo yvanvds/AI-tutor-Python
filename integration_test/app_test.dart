@@ -60,6 +60,7 @@ import 'flows/grade_proposal.dart' as grade_proposal;
 import 'flows/instructions_row_highlight.dart' as instructions_row_highlight;
 import 'flows/language_switch.dart' as language_switch;
 import 'flows/leerpad_demonstrated.dart' as leerpad_demonstrated;
+import 'flows/leerpad_free_choice.dart' as leerpad_free_choice;
 import 'flows/leerpad_pick_up.dart' as leerpad_pick_up;
 import 'flows/leerpad_subgoal_wrap.dart' as leerpad_subgoal_wrap;
 import 'flows/legacy_ratchet.dart' as legacy_ratchet;
@@ -221,6 +222,7 @@ void main() {
   right_answer_feedback.main();
   leerpad_demonstrated.main();
   leerpad_pick_up.main();
+  leerpad_free_choice.main();
   leerpad_subgoal_wrap.main();
   verder_slow_cosmos.main();
   restart_in_practice.main();

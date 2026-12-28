@@ -1586,6 +1586,23 @@
   "@leerpad_child_practising": {
     "description": "On the tile of the subgoal the student picked back up, while the exercises are on it (#280)"
   },
+  "leerpad_child_button_start": "Start here",
+  "@leerpad_child_button_start": {
+    "description": "Button on the tile of a subgoal that is not finished, in a class whose students choose their subgoal themselves (#400): practise it now, as the goal in progress"
+  },
+  "leerpad_child_button_start_tooltip": "Practise this subgoal now. Once it is done, you go on with the next one.",
+  "@leerpad_child_button_start_tooltip": {
+    "description": "Tooltip of the Start here button on a subgoal tile (#400)"
+  },
+  "leerpad_card_button_showSubgoals": "Show subgoals",
+  "@leerpad_card_button_showSubgoals": {
+    "description": "Button on the card of a goal that is neither in progress nor finished, in a class whose students choose their subgoal themselves (#400): shows its subgoal tiles"
+  },
+  "leerpad_card_button_hideSubgoals": "Hide subgoals",
+  "leerpad_choice_failed": "Your choice was not saved. Check your internet connection and try again.",
+  "@leerpad_choice_failed": {
+    "description": "Snack bar when the subgoal the student chose could not be stored (#400); the session does not start"
+  },
   "leerpad_child_demonstrated": "{demonstrated} of {total} demonstrated",
   "@leerpad_child_demonstrated": {
     "description": "Under a subgoal tile on the learning path (#243): how many of the subgoal's non-optional learning objectives the student has demonstrated (the mastery stamp the grade reads), out of how many.",
@@ -1745,6 +1762,10 @@
   "chat_notice_subgoalDeletedRedirect": "Your previous topic was removed by your teacher. Continuing with the next one.",
   "chat_notice_subgoalDeletedRedirect_standalone": "Your previous topic no longer exists. Continuing with the next one.",
   "chat_notice_noGoalsLeft": "There are no goals left to work on. Congratulations!",
+  "chat_notice_chooseNextSubgoal": "Nothing is left to do after the subgoal you chose. Pick where you want to go on in the learning path.",
+  "@chat_notice_chooseNextSubgoal": {
+    "description": "In the chat, with a button to the learning path: the student chose a subgoal themselves and finished everything after it, while an earlier subgoal is still open (#400)"
+  },
   "chat_notice_emptyObjectives": "This subgoal isn't quite finished yet — ask your teacher to complete it, or pick another subgoal.",
   "chat_notice_emptyObjectives_standalone": "This subgoal isn't quite finished yet. Pick another subgoal.",
   "chat_notice_preparingExercise": "Preparing your next exercise...",
@@ -1778,6 +1799,7 @@
   "chat_notice_disputedKeyPicked": "This question had a mistake in it, so your answer does not count.",
   "chat_notice_questionFlawed": "This exercise had a mistake in it, so what was not right does not count against you.",
   "chat_notice_toQuestion_button": "Go to the question",
+  "chat_notice_toLearningPath_button": "Go to the learning path",
 
   "questions_page_title": "Questions",
   "questions_page_subtitle": "A new question only lands here when the first student answers it correctly, and the app hides a question that is answered wrong too often by itself. Hide or delete what is still wrong or unclear: a hidden question is not asked again.",
@@ -1915,6 +1937,11 @@
     "description": "Under the note of a ticked class that still has lessons stored: they are kept, not deleted (#365)",
     "placeholders": { "count": { "type": "int" } }
   },
+  "classes_freeChoice_label": "Students choose their subgoal themselves",
+  "@classes_freeChoice_label": {
+    "description": "The tick on a class whose students may start any subgoal of their traject from the learning path (#400)"
+  },
+  "classes_freeChoice_note": "In the learning path they can start any subgoal of the traject, forward and back, whenever they want.",
   "classes_dialog_new_title": "New class",
   "classes_dialog_rename_title": "Rename class",
   "classes_dialog_name_label": "Class name",

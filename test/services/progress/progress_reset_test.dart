@@ -57,6 +57,7 @@ void main() {
   late InMemoryCosmos turns;
   late InMemoryCosmos contents;
   late List<StudentCalibration> calibrations;
+  late int choicesCleared;
   late ProgressReset reset;
 
   ProgressReset resetWith({required CosmosContainer turnContent}) =>
@@ -80,9 +81,11 @@ void main() {
           getUid: () => _uid,
         ),
         setCalibration: (c) async => calibrations.add(c),
+        clearChosenSubgoal: () async => choicesCleared++,
       );
 
   setUp(() {
+    choicesCleared = 0;
     goals = InMemoryCosmos([
       _goal('r1', 'Loops'),
       _goal('s1', 'For', parentId: 'r1'),
@@ -126,6 +129,8 @@ void main() {
     'resetAll clears the current user only and resets calibration',
     () async {
       await reset.resetAll();
+      // The path starts over, not where the student chose to go (#400).
+      expect(choicesCleared, 1);
 
       expect(progress.docs.keys, ['${_other}_s1']);
       expect(history.docs.keys, ['h3']);

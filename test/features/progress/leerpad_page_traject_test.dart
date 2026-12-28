@@ -9,6 +9,9 @@
 // with a traject, and the stand-alone default traject) lives in
 // `integration_test/flows/traject_leerpad.dart`.
 
+import 'package:ai_tutor_python/services/account/account.dart';
+import 'package:ai_tutor_python/services/account/account_service.dart';
+import 'package:ai_tutor_python/services/tutor/tutor_service.dart';
 import 'package:ai_tutor_python/features/progress/leerpad_page.dart';
 import 'package:ai_tutor_python/features/progress/widgets/leerpad_card.dart';
 import 'package:ai_tutor_python/features/shell/shell_state.dart';
@@ -57,13 +60,41 @@ const _examen = Traject(
   rootGoalIds: ['c', 'a'],
 );
 
+class _Account extends AccountService {
+  _Account(this.log, {required this.works});
+  final List<String> log;
+  final bool works;
+
+  @override
+  Account? build() => null;
+
+  @override
+  Future<void> setChosenSubgoal(String subgoalId) async {
+    log.add('choose $subgoalId');
+    if (!works) throw StateError('not stored');
+  }
+}
+
+class _Tutor extends TutorService {
+  _Tutor(this.log);
+  final List<String> log;
+
+  @override
+  TutorState build() => TutorState.idle;
+
+  @override
+  Future<void> startSession(SessionStart how) async =>
+      log.add('start ${how.name}');
+}
+
 void main() {
   /// The Leerpad with the student's traject from [traject]: its value, or
   /// the error it throws.
   Future<void> mount(
     WidgetTester tester,
-    Future<Traject?> Function() traject,
-  ) async {
+    Future<Traject?> Function() traject, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(1280, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -73,7 +104,12 @@ void main() {
       _goal('b', 2000),
       _goal('b1', 1000, parentId: 'b'),
       _goal('c', 3000),
-      _goal('c1', 1000, parentId: 'c'),
+      {
+        ..._goal('c1', 1000, parentId: 'c'),
+        'objectives': [
+          {'id': 'lo-c1', 'statement': 'Je kan c1.', 'kind': 'apply'},
+        ],
+      },
     ]);
     await tester.pumpWidget(
       ProviderScope(
@@ -100,6 +136,7 @@ void main() {
             (ref) async => MasteryStamps.fromBeliefs(const []),
           ),
           studentTrajectProvider.overrideWith((ref) => traject()),
+          ...overrides,
         ],
         child: localizedTestApp(const Scaffold(body: LeerpadPage())),
       ),
@@ -133,6 +170,57 @@ void main() {
     await mount(tester, () async => null);
     expect(cardRoots(tester), ['a', 'b', 'c']);
     await unmount(tester);
+  });
+
+  group('the student chooses (#400)', () {
+    final toggleC = find.byKey(const ValueKey('leerpad-subgoals-c'));
+
+    testWidgets('no toggle and no start button without the setting', (
+      tester,
+    ) async {
+      await mount(
+        tester,
+        () async => null,
+        overrides: [studentFreeChoiceProvider.overrideWith((ref) => false)],
+      );
+      expect(toggleC, findsNothing);
+      expect(find.text('Start here'), findsNothing);
+      await unmount(tester);
+    });
+
+    for (final works in [true, false]) {
+      testWidgets(
+        works
+            ? 'the choice is stored before the session starts'
+            : 'a choice that cannot be stored starts nothing and says so',
+        (tester) async {
+          final log = <String>[];
+          await mount(
+            tester,
+            () async => null,
+            overrides: [
+              studentFreeChoiceProvider.overrideWith((ref) => true),
+              accountServiceProvider.overrideWith(
+                () => _Account(log, works: works),
+              ),
+              tutorServiceProvider.overrideWith(() => _Tutor(log)),
+            ],
+          );
+          await tester.tap(toggleC);
+          await tester.pump();
+          await tester.tap(find.byKey(const ValueKey('leerpad-start-c1')));
+          for (var i = 0; i < 6; i++) {
+            await tester.pump();
+          }
+          expect(log, ['choose c1', if (works) 'start workOnGoal']);
+          expect(
+            find.text(testLocalizations()().leerpad_choice_failed),
+            works ? findsNothing : findsOneWidget,
+          );
+          await unmount(tester);
+        },
+      );
+    }
   });
 
   testWidgets('a traject that cannot be read: every root goal by order, '

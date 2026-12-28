@@ -209,6 +209,22 @@ class ClassesService extends Notifier<ClassList?> {
         ]);
       });
 
+  /// Sets whether the students of class [name] choose their subgoal
+  /// themselves in the Leerpad (#400, [SchoolClass.freeChoice]). A student's
+  /// app follows it from the next walk to a subgoal and the next visit to
+  /// the Leerpad on (`student_traject.dart`).
+  ///
+  /// Throws [UnknownClassException] when [name] is not in the list.
+  Future<void> setFreeChoice(String name, bool freeChoice) =>
+      _update((current) {
+        final key = name.trim();
+        if (!current.contains(key)) throw UnknownClassException(key);
+        return ClassList.sorted([
+          for (final c in current.classes)
+            if (c.name == key) c.copyWith(freeChoice: freeChoice) else c,
+        ]);
+      });
+
   static void _checkName(ClassList list, String name, {String? except}) {
     if (name.isEmpty) throw ClassNameException(name, taken: false);
     if (list.clashWith(name, except: except) != null) {

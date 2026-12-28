@@ -29,6 +29,11 @@
 // known. The goal in progress and the subgoals after it have none, nor
 // does a subgoal without learning objectives. The button does not open the
 // list; the subgoal the oefeningen are on says "practising now" instead.
+//
+// Issue #400 — where students choose their subgoal themselves, a subgoal
+// that is not finished carries "Start here", and a goal that is neither in
+// progress nor finished opens its chips with "Show subgoals"; closed at
+// first. Without that setting neither is there.
 
 import 'package:ai_tutor_python/core/cosmos_safety.dart';
 import 'package:ai_tutor_python/features/progress/widgets/leerpad_card.dart';
@@ -115,6 +120,7 @@ Widget _card(
   MasteryStamps? stamps,
   bool isActive = true,
   void Function(Goal child)? onPickUp,
+  void Function(Goal child)? onStart,
   String? pickedUpChildId,
 }) => ProviderScope(
   overrides: [
@@ -141,6 +147,7 @@ Widget _card(
           onContinue: () {},
           stamps: stamps,
           onPickUp: onPickUp,
+          onStart: onStart,
           pickedUpChildId: pickedUpChildId,
         ),
       ),
@@ -218,6 +225,88 @@ void main() {
     expect(_in(_chip('s1'), _check), findsOneWidget);
     expect(find.text('completed'), findsNothing);
     expect(find.text('75%'), findsOneWidget);
+  });
+
+  group('the student chooses (#400)', () {
+    final toggle = find.byKey(const ValueKey('leerpad-subgoals-r'));
+    Finder start(String id) => find.byKey(ValueKey('leerpad-start-$id'));
+
+    testWidgets('a goal not started yet shows its chips on "Show subgoals", '
+        'each with "Start here", and hides them again', (tester) async {
+      final started = <String>[];
+      await tester.pumpWidget(
+        _card(
+          const {},
+          isActive: false,
+          onPickUp: (_) => fail('nothing is finished'),
+          onStart: (g) => started.add(g.id),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_chip('s1'), findsNothing);
+      expect(find.text('Show subgoals'), findsOneWidget);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('Hide subgoals'), findsOneWidget);
+      expect(_in(start('s1'), find.text('Start here')), findsOneWidget);
+      await tester.tap(start('s2'));
+      await tester.pumpAndSettle();
+      expect(started, ['s2']);
+      // The button does not open the list.
+      expect(_panel, findsNothing);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(_chip('s1'), findsNothing);
+    });
+
+    testWidgets('on the goal in progress: a finished subgoal is picked back '
+        'up, the one in progress says so, the others start; one without '
+        'learning objectives has no button', (tester) async {
+      await tester.pumpWidget(
+        _card(
+          {'s1': Progress(goalID: 's1', progress: 1.0, advancedAt: _stamp)},
+          children: [
+            _print,
+            _vars,
+            Goal(
+              id: 's3',
+              title: 'Input',
+              parentId: 'r',
+              order: 3,
+              objectives: [_lo('lo-in', 'Je kan invoer lezen.')],
+            ),
+            Goal(id: 's4', title: 'Empty', parentId: 'r', order: 4),
+          ],
+          onPickUp: (_) {},
+          onStart: (_) {},
+          pickedUpChildId: 's2',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(toggle, findsNothing);
+      expect(find.byKey(const ValueKey('leerpad-pick-up-s1')), findsOneWidget);
+      expect(start('s1'), findsNothing);
+      expect(_in(_chip('s2'), find.text('practising now')), findsOneWidget);
+      expect(start('s2'), findsNothing);
+      expect(start('s3'), findsOneWidget);
+      expect(start('s4'), findsNothing);
+    });
+
+    testWidgets('without the setting there is neither', (tester) async {
+      await tester.pumpWidget(_card(const {}, onPickUp: (_) {}));
+      await tester.pumpAndSettle();
+      expect(_chip('s1'), findsOneWidget);
+      expect(find.text('Start here'), findsNothing);
+
+      await tester.pumpWidget(
+        _card(const {}, isActive: false, onPickUp: (_) {}),
+      );
+      await tester.pumpAndSettle();
+      expect(toggle, findsNothing);
+      expect(_chip('s1'), findsNothing);
+    });
   });
 
   group('demonstrated, as the grade counts it (#243)', () {

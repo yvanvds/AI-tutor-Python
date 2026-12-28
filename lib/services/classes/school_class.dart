@@ -30,6 +30,10 @@
 // weight. For such a class every moment is lesson time, its stored lessons
 // aside, and a moment's time no longer tells anything apart
 // ([SchoolClass.timetableDecides]).
+//
+// Since #400 a class can let its students choose in the Leerpad which
+// subgoal they work on ([SchoolClass.freeChoice]): any subgoal of their
+// traject, forward and back, at any moment (CONDUCTOR_POLICY §1.7).
 
 import 'package:flutter/foundation.dart';
 
@@ -157,6 +161,7 @@ class SchoolClass {
     this.lessons = const [],
     this.trajectId,
     this.alwaysLesson = false,
+    this.freeChoice = false,
     this.extra = const {},
   });
 
@@ -177,6 +182,12 @@ class SchoolClass {
   /// field, or anything but `true`, is a class whose lessons decide.
   final bool alwaysLesson;
 
+  /// The students of the class choose in the Leerpad which subgoal of
+  /// their traject they work on, forward and back, without a minimum (#400,
+  /// CONDUCTOR_POLICY §1.7). Stored as `freeChoice: true`; a missing field,
+  /// or anything but `true`, is a class the app walks through the traject.
+  final bool freeChoice;
+
   /// Fields on the stored entry this build does not know. Written back as
   /// they were, so a later build's field survives an edit made with this
   /// one.
@@ -188,6 +199,7 @@ class SchoolClass {
     'lessons',
     'trajectId',
     'alwaysLesson',
+    'freeChoice',
   };
 
   /// `null` for an entry without a name.
@@ -208,6 +220,7 @@ class SchoolClass {
           ? trajectId.trim()
           : null,
       alwaysLesson: map['alwaysLesson'] == true,
+      freeChoice: map['freeChoice'] == true,
       extra: {
         for (final entry in map.entries)
           if (!_known.contains(entry.key)) '${entry.key}': entry.value,
@@ -221,6 +234,7 @@ class SchoolClass {
     'lessons': [for (final lesson in lessons) lesson.toMap()],
     if (trajectId != null) 'trajectId': trajectId,
     if (alwaysLesson) 'alwaysLesson': true,
+    if (freeChoice) 'freeChoice': true,
   };
 
   /// Whether [at] falls in one of this class's lessons; see
@@ -246,6 +260,7 @@ class SchoolClass {
     String? trajectId,
     bool clearTrajectId = false,
     bool? alwaysLesson,
+    bool? freeChoice,
   }) => SchoolClass(
     name: name ?? this.name,
     lessons: lessons == null
@@ -255,6 +270,7 @@ class SchoolClass {
           ),
     trajectId: clearTrajectId ? null : (trajectId ?? this.trajectId),
     alwaysLesson: alwaysLesson ?? this.alwaysLesson,
+    freeChoice: freeChoice ?? this.freeChoice,
     extra: extra,
   );
 
@@ -268,11 +284,17 @@ class SchoolClass {
       listEquals(other.lessons, lessons) &&
       other.trajectId == trajectId &&
       other.alwaysLesson == alwaysLesson &&
+      other.freeChoice == freeChoice &&
       mapEquals(other.extra, extra);
 
   @override
-  int get hashCode =>
-      Object.hash(name, Object.hashAll(lessons), trajectId, alwaysLesson);
+  int get hashCode => Object.hash(
+    name,
+    Object.hashAll(lessons),
+    trajectId,
+    alwaysLesson,
+    freeChoice,
+  );
 }
 
 /// Every class the school has: the `classes` doc in the `config` container.
@@ -363,6 +385,11 @@ class ClassList {
   /// the list.
   bool isAlwaysLesson(String className) =>
       byName(className)?.alwaysLesson ?? false;
+
+  /// Whether the students of class [className] choose their subgoal
+  /// themselves ([SchoolClass.freeChoice], #400); `false` for a student
+  /// without a class (`''`) and a class that is not in the list.
+  bool isFreeChoice(String className) => byName(className)?.freeChoice ?? false;
 
   /// [SchoolClass.timetableDecides] for class [className]; `false` for a
   /// class that is not in the list.

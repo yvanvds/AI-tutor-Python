@@ -140,6 +140,12 @@ class QuestionPlan {
   /// callers should NOT also surface a "no more goals" celebration.
   final bool blockedDegraded;
 
+  /// Set when nothing is open any more after the subgoal the student chose
+  /// (#400, CONDUCTOR_POLICY §1.7), while an earlier one is: the student
+  /// chooses in the Leerpad where to go on, the app never goes back by
+  /// itself.
+  final bool blockedChooseNext;
+
   /// Set when this is the session's warm-up review question (§1.5): the
   /// single LO in [targetLOs] belongs to [WarmUpReview.subgoal], not to the
   /// active subgoal. `null` for every ordinary probe.
@@ -165,6 +171,7 @@ class QuestionPlan {
     required this.reason,
     this.blockedEmptyObjectives = false,
     this.blockedDegraded = false,
+    this.blockedChooseNext = false,
     this.warmUp,
     this.recheck,
     this.selfChosen = false,
@@ -212,6 +219,18 @@ class QuestionPlan {
       notchDropFired: false,
     ),
     blockedDegraded: true,
+  );
+
+  static const QuestionPlan chooseNext = QuestionPlan(
+    type: ChatRequestType.noResult,
+    difficulty: QuestionDifficulty.medium,
+    targetLOs: [],
+    reason: TurnSelectionReason(
+      candidateLOs: [],
+      chosenReason: 'nothing open after the chosen subgoal',
+      notchDropFired: false,
+    ),
+    blockedChooseNext: true,
   );
 
   factory QuestionPlan.emptyObjectives() {
@@ -502,6 +521,7 @@ class ConductorDeps {
     required this.appendTurnHistory,
     this.getMilestones = _noMilestones,
     this.getAskedLoIds = _nothingAsked,
+    this.getChosenSubgoalId = _noneChosen,
   });
 
   final GoalSelectionState Function() getGoalSelection;
@@ -583,6 +603,14 @@ class ConductorDeps {
   final Future<List<String>> Function(String subgoalId) getAskedLoIds;
 
   static Future<List<String>> _nothingAsked(String subgoalId) async => const [];
+
+  /// The subgoal the student chose to work on, in a class whose students
+  /// choose themselves (#400, §1.7): where the walk to the next subgoal
+  /// starts. `null` — none chosen, or a class without the setting — is the
+  /// ordinary walk. Read at every walk.
+  final Future<String?> Function() getChosenSubgoalId;
+
+  static Future<String?> _noneChosen() async => null;
 }
 
 class Conductor {
@@ -610,6 +638,10 @@ class Conductor {
   // Rolling cap on consecutive subgoal auto-skips during cascade-advance
   // (CONDUCTOR_POLICY §4.5). Also resets on `setTarget()`.
   int _cascadeDepth = 0;
+
+  /// The last walk started at the subgoal the student chose (#400, §1.7)
+  /// and found nothing open from there on, while something before it is.
+  bool _chooseNext = false;
 
   // Holds the id of the just-mastered subgoal for the post-mastery status
   // report. TutorService picks this up and fires a status query.
@@ -732,6 +764,7 @@ class Conductor {
     final selection = _deps.getGoalSelection();
     if (selection.preferredChild == null) {
       await _setTargetGoal();
+      _dropStalePreferredRoot();
     } else if (selection.isSelfChosen) {
       if (selection.selectedChild == null) {
         await _setTargetGoal(announce: false);
@@ -779,7 +812,7 @@ class Conductor {
     final selection = _deps.getGoalSelection();
     final subgoal = selection.activeChildGoal;
     if (subgoal == null) {
-      return QuestionPlan.noResult;
+      return _chooseNext ? QuestionPlan.chooseNext : QuestionPlan.noResult;
     }
 
     final objectives = subgoal.objectives;
@@ -3127,13 +3160,31 @@ class Conductor {
     }
   }
 
+  /// "Verder" in the Leerpad prefers the root of the card it stands on, and
+  /// the walk need not land there: a subgoal the student chose under another
+  /// root (#400), stored on another computer, or nothing at all. The
+  /// preference would then shadow the root of the subgoal the walk set, and
+  /// every signal on the asked LO be dropped (#225, #234): it goes.
+  void _dropStalePreferredRoot() {
+    final selection = _deps.getGoalSelection();
+    final preferred = selection.preferredRoot;
+    if (preferred == null || selection.preferredChild != null) return;
+    final walked = selection.selectedRoot;
+    if (walked == null ? _chooseNext : walked.id != preferred.id) {
+      _deps.clearPreferred();
+    }
+  }
+
   /// The next-subgoal walk: the first subgoal not advanced past, of the
-  /// first root not finished. [announce] off keeps the "new goal" pill out
-  /// of the chat — for the goal in progress read under a subgoal the
-  /// student picked back up (#280).
+  /// first root not finished — or, for a student who chose a subgoal
+  /// (#400, §1.7), the first one not advanced past from that one on.
+  /// [announce] off keeps the "new goal" pill out of the chat — for the
+  /// goal in progress read under a subgoal the student picked back up
+  /// (#280).
   Future<bool> _setTargetGoal({bool announce = true}) async {
     _deps.setSelectedRoot(null);
     _deps.setSelectedChild(null);
+    _chooseNext = false;
 
     final roots = await _deps.getRootGoals();
     final progressList = await _deps.getProgressAll();
@@ -3141,6 +3192,35 @@ class Conductor {
     Progress? docFor(Goal g) =>
         progressList.firstWhereOrNull((x) => x.goalID == g.id);
     double progressFor(Goal g) => docFor(g)?.progress ?? 0.0;
+
+    final chosenId = await _deps.getChosenSubgoalId();
+    if (chosenId != null) {
+      final children = await Future.wait([
+        for (final root in roots) _deps.getChildren(root.id),
+      ]);
+      final path = [
+        for (var i = 0; i < roots.length; i++)
+          for (final child in children[i]) (root: roots[i], child: child),
+      ];
+      final at = path.indexWhere((step) => step.child.id == chosenId);
+      if (at >= 0) {
+        // The stamp alone decides, not the root's average: a subgoal the
+        // teacher added to a finished root can be chosen too.
+        bool isOpen(({Goal root, Goal child}) step) =>
+            !(docFor(step.child)?.isAdvanced ?? false);
+        final next = path.skip(at).firstWhereOrNull(isOpen);
+        if (next != null) {
+          _selectTarget(next.root, next.child, announce: announce);
+          return true;
+        }
+        _chooseNext = path.take(at).any(isOpen);
+        return false;
+      }
+      // Deleted, or no longer in the student's traject: the ordinary walk.
+      _deps.recordDebugEvent('conductor.chosen_subgoal_gone', {
+        'subgoalId': chosenId,
+      });
+    }
 
     for (final root in roots) {
       // The root doc is a derived average; with a stuck-advanced child it
@@ -3154,24 +3234,27 @@ class Conductor {
         );
 
         if (targetChild != null) {
-          _deps.setSelectedRoot(root);
-          _deps.setSelectedChild(targetChild);
-          // The Dutch title plus the id: the chat pill names the subgoal in
-          // the app language (#212).
-          if (announce) {
-            _deps.addSystemNotice(
-              ChatNotice(
-                ChatNoticeKind.newGoalSelected,
-                args: [targetChild.title],
-                goalId: targetChild.id,
-              ),
-            );
-          }
+          _selectTarget(root, targetChild, announce: announce);
           return true;
         }
       }
     }
     return false;
+  }
+
+  void _selectTarget(Goal root, Goal child, {required bool announce}) {
+    _deps.setSelectedRoot(root);
+    _deps.setSelectedChild(child);
+    if (!announce) return;
+    // The Dutch title plus the id: the chat pill names the subgoal in the
+    // app language (#212).
+    _deps.addSystemNotice(
+      ChatNotice(
+        ChatNoticeKind.newGoalSelected,
+        args: [child.title],
+        goalId: child.id,
+      ),
+    );
   }
 
   /// Returns the id of the most recently mastered subgoal and clears the

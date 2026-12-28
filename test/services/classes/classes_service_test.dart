@@ -335,6 +335,52 @@ void main() {
     },
   );
 
+  test('setFreeChoice ticks a class whose students choose their subgoal, '
+      'keeps the rest of the doc, and unticks it (#400)', () async {
+    setUpWith([
+      _global,
+      {
+        ..._classesDoc([
+          {
+            'name': 'MJ',
+            'lessons': [],
+            'trajectId': 'examen',
+            'alwaysLesson': true,
+            'colour': 'green',
+          },
+          {'name': '6EWI', 'lessons': []},
+        ]),
+        'note': 'kept',
+      },
+    ]);
+    Map<String, dynamic> stored(String name) =>
+        (config['classes']!['classes'] as List)
+            .cast<Map<String, dynamic>>()
+            .firstWhere((c) => c['name'] == name);
+
+    await service().setFreeChoice('MJ', true);
+    expect(stored('MJ'), {
+      'colour': 'green',
+      'name': 'MJ',
+      'lessons': [],
+      'trajectId': 'examen',
+      'alwaysLesson': true,
+      'freeChoice': true,
+    });
+    expect(stored('6EWI').containsKey('freeChoice'), isFalse);
+    expect(config['classes']!['note'], 'kept');
+    expect(container.read(classesServiceProvider)!.isFreeChoice('MJ'), isTrue);
+
+    await service().setFreeChoice('MJ', false);
+    expect(stored('MJ').containsKey('freeChoice'), isFalse);
+    expect(stored('MJ')['alwaysLesson'], isTrue);
+
+    await expectLater(
+      service().setFreeChoice('7A', true),
+      throwsA(isA<UnknownClassException>()),
+    );
+  });
+
   group('renameClass', () {
     late List<(String, String)> moved;
 
