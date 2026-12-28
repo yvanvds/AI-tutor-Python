@@ -481,4 +481,8 @@ ze meeschaalt en de kleuren van de app volgt.
    een PR en bereikt de leerlingen met de volgende release, de site meteen.
 
 Een doel dat al live staat wijzig je via de import in de app. De id's van
-subdoelen en LO's dragen de voortgang van de leerlingen.
+subdoelen en LO's dragen de voortgang van de leerlingen. Zijn alleen lestips
+(of prompts in `instructions-export.md`) herschreven, dan zet
+`python tooling/curriculum/update_texts.py --base <commit>` juist die
+teksten over: eerst als proef met de oude en de nieuwe tekst, met
+`--apply` echt. `<commit>` is de laatste commit van voor de wijziging.

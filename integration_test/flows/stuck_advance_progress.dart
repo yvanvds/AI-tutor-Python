@@ -15,9 +15,10 @@
 // and "finished" travels as the `advancedAt` stamp on the progress doc,
 // which is what the next-subgoal walk skips on.
 //
-// Two oefeningen get it there: the planner asks the stuck `lo-cast` first
-// (the lowest mean), answered wrong; then, past the recency guard,
-// `lo-var` itself, whose right answer is its second right own question —
+// Two oefeningen get it there: the planner asks `lo-cast` first (the lowest
+// mean), and the wrong answer, its sixth own question, makes it stuck; then
+// `lo-var`, the open LO that goes before a stuck one (#399), whose right
+// answer is its second right own question —
 // what the stamp wants since formula 1.1 (#279, CONDUCTOR_POLICY §4.1). A
 // signal on `lo-var` from the side of a question on `lo-cast`, as this flow
 // had it until #282, no longer masters it.
@@ -56,8 +57,8 @@ const String kCastExercise = 'getal = ___(input("Getal: "))\nprint(getal + 1)';
 const String kExercise = 'stad = ___\nprint("Welkom in " + stad)';
 const String kNextExercise = 'for i in range(___):\n    print(i)';
 
-/// The turns in the order the app asks for them: the exercise on the stuck
-/// `lo-cast` and its wrong grade, the exercise on `lo-var` and the grade
+/// The turns in the order the app asks for them: the exercise on `lo-cast`
+/// and the wrong grade that makes it stuck, the exercise on `lo-var` and the grade
 /// that masters it (which advances the subgoal past the stuck `lo-cast`),
 /// the status report the app requests on a finished subgoal, and the next
 /// subgoal's first exercise.
@@ -196,12 +197,11 @@ void main() {
             ownQuestionsRight: 1,
             ownQuestionsRightNonMcq: 1,
           ),
-          // Low after six own questions: (6, 12) reads 0.33 — stuck (§4.4,
-          // #278). The planner asks it first, the lowest mean (since #278
-          // no LO is passed over as saturated); answered wrong, it stays
-          // stuck, and the recency guard puts the next question on
-          // `lo-var`.
-          belief(loId: 'lo-cast', alpha: 6, beta: 12, at: now, ownQuestions: 6),
+          // Low after five own questions: (6, 12) reads 0.33. One short of
+          // stuck (§4.4, #278), so it is open and the planner asks it
+          // first, the lowest mean; answered wrong, it is stuck, and the
+          // next question is on `lo-var`.
+          belief(loId: 'lo-cast', alpha: 6, beta: 12, at: now, ownQuestions: 5),
         ],
       },
     );
@@ -214,7 +214,7 @@ void main() {
     await pumpUntilFound(tester, find.byType(LeerpadPage));
     await tester.tap(find.text('Continue'));
     await pumpUntilFound(tester, find.byType(PracticeView));
-    // First the stuck `lo-cast`, answered wrong: no advance yet.
+    // First `lo-cast`, answered wrong: stuck now, no advance yet.
     await pumpUntil(
       tester,
       () => editorText(tester) == kCastExercise,

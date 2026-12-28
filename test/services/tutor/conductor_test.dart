@@ -67,6 +67,15 @@ class _Fakes {
   final List<Milestone> milestones = [];
   bool milestonesFail = false;
 
+  /// The LOs asked on a subgoal in earlier sessions, oldest first, as
+  /// `turn_history` has them (#399); with [askedFail] the read throws.
+  final Map<String, List<String>> askedLoIds = {};
+  bool askedFail = false;
+
+  /// The subgoal the student chose, in a class whose students choose
+  /// themselves (#400).
+  String? chosenSubgoalId;
+
   String _key(String subgoalId, String loId) => '${subgoalId}__$loId';
 }
 
@@ -129,6 +138,11 @@ ConductorDeps _buildDeps(_Fakes f) {
       if (f.milestonesFail) throw StateError('milestones unavailable');
       return f.milestones;
     },
+    getAskedLoIds: (id) async {
+      if (f.askedFail) throw StateError('turn_history unavailable');
+      return f.askedLoIds[id] ?? const [];
+    },
+    getChosenSubgoalId: () async => f.chosenSubgoalId,
   );
 }
 
@@ -7238,9 +7252,10 @@ void main() {
     test('stuck is not full: it shows the right answers it needs, and a '
         'right answer counts it down', () async {
       final f = onHard();
-      // Six own questions, μ 0.36: stuck (§4.4, #278), and under lo-b's
-      // 0.5, so the question goes to lo-a.
+      // Six own questions, μ 0.36: stuck (§4.4, #278). So is lo-b, at a
+      // higher μ: with no open LO left the question goes to lo-a (#399).
       seed(f, 'lo-a', 2, 3.5, atCalibration: false, ownQuestions: 6);
+      seed(f, 'lo-b', 3, 3, atCalibration: false, ownQuestions: 6);
       final c = Conductor(deps: _buildDeps(f));
       await c.setTarget();
       final b = f.beliefs[f._key('s1', 'lo-a')]!;
@@ -8635,6 +8650,304 @@ void main() {
       });
     },
   );
+  // ---- #400 free choice ----------------------------------------------------
+  group('#400 a subgoal the student chose freely (§1.7)', () {
+    Goal sub(String id, String root, int order, {List<String>? los}) => Goal(
+      id: id,
+      title: id.toUpperCase(),
+      parentId: root,
+      order: order,
+      objectives: [
+        for (final lo in los ?? ['lo-$id'])
+          LearningObjective(id: lo, statement: lo, kind: LoKind.apply),
+      ],
+    );
+    final rootA = Goal(id: 'ra', title: 'A', order: 1000);
+    final rootB = Goal(id: 'rb', title: 'B', order: 2000);
+    final rootC = Goal(id: 'rc', title: 'C', order: 3000);
+    final now = DateTime.now().toUtc();
+
+    // A: a1 a2 — B: b1 b2 — C: c1. Nothing done yet.
+    _Fakes fakes({String? chosen}) => _Fakes()
+      ..roots.addAll([rootA, rootB, rootC])
+      ..children['ra'] = [sub('a1', 'ra', 1000), sub('a2', 'ra', 2000)]
+      ..children['rb'] = [sub('b1', 'rb', 1000), sub('b2', 'rb', 2000)]
+      ..children['rc'] = [sub('c1', 'rc', 1000)]
+      ..chosenSubgoalId = chosen;
+
+    void finish(_Fakes f, String id) => f.progressById[id] = Progress(
+      goalID: id,
+      progress: 1.0,
+      advancedAt: now,
+    );
+
+    /// One right own question short of the stamp.
+    LoBelief nearly(String subgoalId, {String? loId}) => LoBelief(
+      subgoalId: subgoalId,
+      loId: loId ?? 'lo-$subgoalId',
+      alpha: 4.4,
+      beta: 1,
+      lastUpdatedAt: now.subtract(const Duration(days: 1)),
+      lastProbedAt: now.subtract(const Duration(days: 1)),
+      lastQuestionType: 'completeCodeQuestion',
+      lastPositiveAtCalibratedAt: now.subtract(const Duration(days: 1)),
+      highestPositiveDifficulty: QuestionDifficulty.medium,
+      ownQuestions: 1,
+      ownQuestionsRight: 1,
+      ownQuestionsRightNonMcq: 1,
+    );
+    LoBelief mastered(String subgoalId) =>
+        nearly(subgoalId).copyWith(alpha: 6, firstMasteredAt: now);
+
+    void put(_Fakes f, LoBelief b) =>
+        f.beliefs[f._key(b.subgoalId, b.loId)] = b;
+
+    ({String? root, String? child}) target(_Fakes f) => (
+      root: f.selection.activeRootGoal?.id,
+      child: f.selection.activeChildGoal?.id,
+    );
+
+    Future<TurnOutcome> answerRight(Conductor c, _Fakes f) async {
+      final plan = _expectQuestion(await c.planNext());
+      expect(plan.selfChosen, isFalse);
+      c.notePlannedQuestion(plan);
+      return c.integrateAnswer(
+        plan: plan,
+        answer: GradedAnswer(
+          overallQuality: AnswerQuality.correct,
+          signals: [
+            GradedSignal(
+              subgoalId: plan.targetSubgoalIdOr(target(f).child)!,
+              loId: plan.targetLOs.single.id,
+              kind: LoSignalKind.positive,
+              strength: LoSignalStrength.strong,
+            ),
+          ],
+        ),
+      );
+    }
+
+    test(
+      'the session starts on it, not on the first open one, and practises '
+      'it as the goal in progress: it calibrates and its bar moves',
+      () async {
+        final f = fakes(chosen: 'b2');
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        expect(target(f), (root: 'rb', child: 'b2'));
+        expect(f.selection.isSelfChosen, isFalse);
+        expect(f.notices.single.kind, ChatNoticeKind.newGoalSelected);
+        expect(f.notices.single.goalId, 'b2');
+
+        final outcome = await answerRight(c, f);
+        expect(outcome.appliedSignals.single.loId, 'lo-b2');
+        expect(f.calibration.recentAnswers, hasLength(1));
+        expect(f.loDisplay?.subgoalId, 'b2');
+        expect(f.progressById['b2']!.advancedAt, isNull);
+        // Nothing was written on what was skipped.
+        expect(f.progressById.containsKey('a1'), isFalse);
+      },
+    );
+
+    test('without a choice the walk is the ordinary one', () async {
+      final f = fakes();
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(target(f), (root: 'ra', child: 'a1'));
+    });
+
+    test('finished, the walk goes on with the next open one after it, into '
+        'the next root goal, never back to an earlier open one', () async {
+      final f = fakes(chosen: 'b1');
+      finish(f, 'b2');
+      put(f, nearly('b1'));
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+
+      final outcome = await answerRight(c, f);
+      expect(outcome.subgoalAdvanced, isTrue);
+      expect(f.progressById['b1']!.advancedAt, isNotNull);
+      expect(target(f), (root: 'rc', child: 'c1'));
+
+      // The next session starts there too: the choice is still `b1`.
+      await c.setTarget();
+      expect(target(f), (root: 'rc', child: 'c1'));
+
+      // The question and its signal are on the new root goal.
+      final next = await answerRight(c, f);
+      expect(next.appliedSignals.single.subgoalId, 'c1');
+      expect(next.droppedSignals, isEmpty);
+      expect(next.signalEvents, isEmpty);
+    });
+
+    test('the cascade cap still holds for subgoals mastered already: one is '
+        'skipped, the second is presented', () async {
+      final f = fakes(chosen: 'a2');
+      put(f, nearly('a2'));
+      put(f, mastered('b1'));
+      put(f, mastered('b2'));
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+
+      final outcome = await answerRight(c, f);
+      expect(outcome.subgoalAdvanced, isTrue);
+      expect(f.progressById['b1']!.advancedAt, isNotNull);
+      expect(f.progressById['b2']?.advancedAt, isNull);
+      expect(target(f), (root: 'rb', child: 'b2'));
+      expect(
+        outcome.signalEvents.map((e) => e.kind),
+        contains(TurnSignalEventKind.cascadeHalt),
+      );
+    });
+
+    test('nothing open after it, something before it: no question and no '
+        'jump back, the plan asks the student to choose', () async {
+      final f = fakes(chosen: 'c1');
+      put(f, nearly('c1'));
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      await answerRight(c, f);
+
+      expect(target(f), (root: null, child: null));
+      final plan = await c.planNext();
+      expect(plan.type, ChatRequestType.noResult);
+      expect(plan.blockedChooseNext, isTrue);
+
+      // The same after a restart, and "Verder" — which prefers a root —
+      // leaves none behind.
+      f.selection = f.selection.copyWith(preferredRoot: rootC);
+      await c.setTarget();
+      expect(target(f), (root: null, child: null));
+      expect((await c.planNext()).blockedChooseNext, isTrue);
+
+      // Another choice goes on from there.
+      f.chosenSubgoalId = 'a2';
+      await c.setTarget();
+      expect(target(f), (root: 'ra', child: 'a2'));
+      expect((await c.planNext()).blockedChooseNext, isFalse);
+    });
+
+    test(
+      'everything finished: no goals left, as in the ordinary walk',
+      () async {
+        final f = fakes(chosen: 'b1');
+        for (final id in ['a1', 'a2', 'b1', 'b2', 'c1']) {
+          finish(f, id);
+        }
+        final c = Conductor(deps: _buildDeps(f));
+        await c.setTarget();
+        final plan = await c.planNext();
+        expect(plan.type, ChatRequestType.noResult);
+        expect(plan.blockedChooseNext, isFalse);
+      },
+    );
+
+    test('a chosen subgoal that was deleted, or whose root goal left the '
+        'traject, falls back to the ordinary walk', () async {
+      final gone = fakes(chosen: 'weg');
+      await Conductor(deps: _buildDeps(gone)).setTarget();
+      expect(target(gone), (root: 'ra', child: 'a1'));
+      expect(
+        gone.debugEvents.map((e) => e.$1),
+        contains('conductor.chosen_subgoal_gone'),
+      );
+
+      final left = fakes(
+        chosen: 'b1',
+      )..traject = const Traject(id: 't', name: 'T', rootGoalIds: ['rc', 'ra']);
+      await Conductor(deps: _buildDeps(left)).setTarget();
+      expect(target(left), (root: 'rc', child: 'c1'));
+    });
+
+    test('a subgoal the teacher added to a finished root goal can be chosen: '
+        'the average of its root does not hide it', () async {
+      final f = fakes(chosen: 'a2');
+      finish(f, 'a1');
+      f.progressById['ra'] = Progress(goalID: 'ra', progress: 1.0);
+      await Conductor(deps: _buildDeps(f)).setTarget();
+      expect(target(f), (root: 'ra', child: 'a2'));
+    });
+
+    test('a jump to another root goal within a session: the question, its '
+        'signal and the bar are on the chosen one; what was left keeps its '
+        'belief and gets no stamp, and coming back goes on there', () async {
+      final f = fakes();
+      f.children['ra'] = [
+        sub('a1', 'ra', 1000, los: ['lo-x', 'lo-y']),
+        sub('a2', 'ra', 2000),
+      ];
+      final c = Conductor(deps: _buildDeps(f));
+      // "Verder" on the card of A, as #225 had it: a preferred root.
+      f.selection = f.selection.copyWith(preferredRoot: rootA);
+      await c.setTarget();
+      await answerRight(c, f);
+      final left = f.beliefs[f._key('a1', 'lo-x')]!;
+      final leftBar = f.progressById['a1']!.progress;
+
+      f.chosenSubgoalId = 'b2';
+      await c.setTarget();
+      expect(target(f), (root: 'rb', child: 'b2'));
+      final outcome = await answerRight(c, f);
+      expect(outcome.appliedSignals.map((a) => '${a.subgoalId}/${a.loId}'), [
+        'b2/lo-b2',
+      ]);
+      expect(outcome.droppedSignals, isEmpty);
+      expect(
+        outcome.signalEvents.map((e) => e.kind),
+        isNot(contains(TurnSignalEventKind.targetSignalLost)),
+      );
+      expect(f.beliefs[f._key('a1', 'lo-x')], same(left));
+      expect(left.firstMasteredAt, isNull);
+      expect(f.progressById['a1']!.progress, leftBar);
+      expect(f.progressById['a1']!.isAdvanced, isFalse);
+      expect(f.goalsReached, isEmpty);
+
+      // Back: the LO not asked yet is next, from the count of before.
+      f.askedLoIds['a1'] = ['lo-x'];
+      f.chosenSubgoalId = 'a1';
+      await c.setTarget();
+      expect(target(f), (root: 'ra', child: 'a1'));
+      final back = _expectQuestion(await c.planNext());
+      expect(back.targetLOs.single.id, 'lo-y');
+    });
+
+    test('"Verder" on the card of another root goal than the walk lands on '
+        'leaves no stale root: the signals on the asked LO count', () async {
+      final f = fakes(chosen: 'b1');
+      f.selection = GoalSelectionState(preferredRoot: rootA);
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      expect(target(f), (root: 'rb', child: 'b1'));
+      final outcome = await answerRight(c, f);
+      expect(outcome.appliedSignals.single.loId, 'lo-b1');
+    });
+
+    test('a finished subgoal picked back up (§1.6) keeps its own rules, and '
+        '"Verder" returns to the chosen one', () async {
+      final f = fakes(chosen: 'b1');
+      finish(f, 'a1');
+      put(f, mastered('a1'));
+      final c = Conductor(deps: _buildDeps(f));
+      f.selection = GoalSelectionState(
+        preferredRoot: rootA,
+        preferredChild: f.children['ra']!.first,
+        selfChosen: true,
+      );
+      await c.setTarget();
+      expect(f.selection.selectedChild?.id, 'b1');
+      expect(target(f), (root: 'ra', child: 'a1'));
+      final plan = _expectQuestion(await c.planNext());
+      expect(plan.selfChosen, isTrue);
+
+      f.selection = f.selection.copyWith(
+        preferredRoot: rootB,
+        clearPreferredChild: true,
+      );
+      await c.setTarget();
+      expect(target(f), (root: 'rb', child: 'b1'));
+      expect(_expectQuestion(await c.planNext()).selfChosen, isFalse);
+    });
+  });
+
   // ---- #355 trajecten ------------------------------------------------------
   group("#355 trajecten: the walk and the recheck stay inside the student's "
       'traject', () {
@@ -8984,6 +9297,371 @@ void main() {
       expect(outcome.droppedSignals, isEmpty);
       expect(s.f.calibration.recentAnswers, hasLength(1));
       expect(s.f.beliefs.values.single.beta, greaterThan(1.0));
+    });
+  });
+
+  // #399 (CONDUCTOR_POLICY §2.1): open LOs before stuck ones, and no open LO
+  // waits longer than `openLoMaxWait` questions on the subgoal's other LOs.
+  group('#399 open before stuck, and a limit on the wait (§2.1)', () {
+    const maxWait = PolicyConstants.openLoMaxWait;
+    final now = DateTime.now().toUtc();
+
+    LearningObjective lo(String id, {bool optional = false}) =>
+        LearningObjective(
+          id: id,
+          statement: id,
+          kind: LoKind.apply,
+          optional: optional,
+        );
+
+    LoBelief belief(
+      String loId,
+      double alpha,
+      double beta, {
+      int own = 2,
+      bool mastered = false,
+    }) => LoBelief(
+      subgoalId: 's',
+      loId: loId,
+      alpha: alpha,
+      beta: beta,
+      lastUpdatedAt: now,
+      lastQuestionType: 'completeCodeQuestion',
+      lastProbedAt: now,
+      ownQuestions: own,
+      ownQuestionsRight: mastered ? 2 : 0,
+      ownQuestionsRightNonMcq: mastered ? 2 : 0,
+      lastPositiveAtCalibratedAt: mastered ? now : null,
+      highestPositiveDifficulty: mastered ? QuestionDifficulty.medium : null,
+      firstMasteredAt: mastered ? now : null,
+    );
+    LoBelief stuck(String loId, {double beta = 6}) =>
+        belief(loId, 2, beta, own: 6);
+    LoBelief masteredLo(String loId) => belief(loId, 9, 1, mastered: true);
+
+    Future<({Conductor c, _Fakes f})> setup(
+      List<LearningObjective> objectives,
+      List<LoBelief> beliefs, {
+      List<String> asked = const [],
+      bool askedFail = false,
+    }) async {
+      final f = _Fakes();
+      final root = Goal(id: 'r', title: 'r', order: 0);
+      final subgoal = Goal(
+        id: 's',
+        title: 's',
+        parentId: 'r',
+        order: 0,
+        objectives: objectives,
+      );
+      final next = Goal(
+        id: 'next',
+        title: 'next',
+        parentId: 'r',
+        order: 1000,
+        objectives: [lo('n')],
+      );
+      f.roots.add(root);
+      f.children[root.id] = [subgoal, next];
+      f.selection = GoalSelectionState(
+        selectedRoot: root,
+        selectedChild: subgoal,
+      );
+      f.calibration = const StudentCalibration(
+        difficulty: QuestionDifficulty.medium,
+      );
+      f.askedLoIds['s'] = asked;
+      f.askedFail = askedFail;
+      for (final b in beliefs) {
+        f.beliefs[f._key('s', b.loId)] = b;
+      }
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      return (c: c, f: f);
+    }
+
+    Future<TurnOutcome> answer(
+      ({Conductor c, _Fakes f}) s,
+      QuestionPlan plan, {
+      AnswerQuality quality = AnswerQuality.wrong,
+      LoSignalKind kind = LoSignalKind.negative,
+      bool isFollowUp = false,
+    }) {
+      if (!isFollowUp) s.c.notePlannedQuestion(plan);
+      return s.c.integrateAnswer(
+        plan: plan,
+        answer: GradedAnswer(
+          overallQuality: quality,
+          isFollowUp: isFollowUp,
+          chainDepth: isFollowUp ? 1 : 0,
+          signals: [
+            GradedSignal(
+              subgoalId: 's',
+              loId: plan.targetLOs.single.id,
+              kind: kind,
+              strength: LoSignalStrength.strong,
+            ),
+          ],
+        ),
+      );
+    }
+
+    test(
+      'a stuck LO is not asked while an open one is left, however low its '
+      'mean — not even to avoid asking the open one twice in a row',
+      () async {
+        final s = await setup(
+          [lo('sunk'), lo('open'), lo('done')],
+          [stuck('sunk'), belief('open', 3, 1), masteredLo('done')],
+        );
+        for (var i = 0; i < 3; i++) {
+          final plan = _expectQuestion(await s.c.planNext());
+          expect(plan.targetLOs.single.id, 'open', reason: 'question $i');
+          expect(plan.reason.chosenReason, isNot(contains('stuck')));
+          // Neutral: `open` stays where it is.
+          await answer(
+            s,
+            plan,
+            quality: AnswerQuality.partial,
+            kind: LoSignalKind.neutral,
+          );
+        }
+      },
+    );
+
+    test('an open optional LO, too, goes before a stuck one', () async {
+      final s = await setup(
+        [lo('sunk'), lo('extra', optional: true)],
+        [stuck('sunk'), belief('extra', 3, 1)],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'extra');
+    });
+
+    test('five own questions are not stuck yet: the lowest mean goes '
+        'first', () async {
+      final s = await setup(
+        [lo('low'), lo('open')],
+        [belief('low', 2, 6, own: 5), belief('open', 3, 1)],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'low');
+    });
+
+    test('only stuck LOs left: they get their turn, the lowest mean first, '
+        'without a limit on the wait', () async {
+      final s = await setup(
+        [lo('a'), lo('b'), lo('c')],
+        [stuck('a'), stuck('b', beta: 9), stuck('c', beta: 5)],
+        asked: ['c', for (var i = 0; i < 10; i++) i.isEven ? 'a' : 'b'],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'b');
+      expect(plan.reason.chosenReason, contains('only stuck LOs left'));
+    });
+
+    test('a subgoal of mastered and stuck LOs only still advances, and names '
+        'the stuck one', () async {
+      final s = await setup(
+        [lo('sunk'), lo('last'), lo('done')],
+        [
+          stuck('sunk'),
+          // One right answer away from the bar.
+          belief('last', 5, 1).copyWith(
+            lastPositiveAtCalibratedAt: now,
+            ownQuestionsRight: 1,
+            ownQuestionsRightNonMcq: 1,
+          ),
+          masteredLo('done'),
+        ],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'last');
+      final outcome = await answer(
+        s,
+        plan,
+        quality: AnswerQuality.correct,
+        kind: LoSignalKind.positive,
+      );
+      expect(outcome.subgoalAdvanced, isTrue);
+      final event = outcome.signalEvents.singleWhere(
+        (e) => e.kind == TurnSignalEventKind.stuckLoAdvance,
+      );
+      expect(event.details['stuckLoIds'], ['sunk']);
+      expect(s.f.selection.activeChildGoal?.id, 'next');
+    });
+
+    test('an open LO that waited $maxWait questions goes first, whatever its '
+        'mean; one question earlier the lowest mean does', () async {
+      final objectives = [lo('weak1'), lo('weak2'), lo('nearly')];
+      final beliefs = [
+        belief('weak1', 2, 4),
+        belief('weak2', 2, 5),
+        belief('nearly', 5, 1),
+      ];
+      List<String> asked(int others) => [
+        'nearly',
+        for (var i = 0; i < others; i++) i.isEven ? 'weak1' : 'weak2',
+      ];
+      final early = await setup(objectives, beliefs, asked: asked(maxWait - 1));
+      final before = _expectQuestion(await early.c.planNext());
+      expect(before.targetLOs.single.id, 'weak2');
+      expect(before.reason.chosenReason, contains('lowest mean'));
+
+      final due = await setup(objectives, beliefs, asked: asked(maxWait));
+      final plan = _expectQuestion(await due.c.planNext());
+      expect(plan.targetLOs.single.id, 'nearly');
+      expect(plan.reason.chosenReason, contains('waited longest'));
+    });
+
+    test('an LO never asked has waited since the first question on the '
+        'subgoal', () async {
+      final s = await setup(
+        [lo('weak1'), lo('weak2'), lo('never')],
+        [belief('weak1', 2, 4), belief('weak2', 2, 5)],
+        asked: [for (var i = 0; i < maxWait; i++) i.isEven ? 'weak1' : 'weak2'],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'never');
+    });
+
+    test('several over the limit: the one that waited longest, on a tie the '
+        'lowest mean', () async {
+      final objectives = [lo('weak'), lo('b'), lo('c'), lo('d')];
+      final beliefs = [
+        belief('weak', 2, 4),
+        belief('b', 3, 1),
+        belief('c', 4, 1),
+        belief('d', 3, 2),
+      ];
+      final longest = await setup(
+        objectives,
+        beliefs,
+        asked: ['c', 'b', 'd', for (var i = 0; i < 7; i++) 'weak'],
+      );
+      expect(
+        (await longest.c.planNext()).targetLOs.single.id,
+        'c',
+        reason: 'asked longest ago, highest mean',
+      );
+      // Never asked, all three: `d` has the lowest mean.
+      final tie = await setup(
+        objectives,
+        beliefs,
+        asked: [for (var i = 0; i < 7; i++) 'weak'],
+      );
+      expect((await tie.c.planNext()).targetLOs.single.id, 'd');
+    });
+
+    test('with six open LOs, the most a subgoal has, none waits longer than '
+        '$maxWait questions, and the weak ones still get more', () async {
+      const weak = {'a', 'b'};
+      final ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+      final s = await setup([for (final id in ids) lo(id)], const []);
+      final asked = <String>[];
+      for (var i = 0; i < 60; i++) {
+        final plan = _expectQuestion(await s.c.planNext());
+        final target = plan.targetLOs.single.id;
+        for (final id in ids) {
+          final waited = asked.length - 1 - asked.lastIndexOf(id);
+          expect(
+            id == target ? 0 : waited,
+            lessThan(maxWait),
+            reason: 'question $i went to $target while $id waited $waited',
+          );
+        }
+        asked.add(target);
+        await answer(s, plan);
+        // Every LO stays open: held at its mean, never six own questions.
+        s.f.beliefs[s.f._key('s', target)] = weak.contains(target)
+            ? belief(target, 2, 4)
+            : belief(target, 3, 1);
+      }
+      int count(String id) => asked.where((a) => a == id).length;
+      expect(count('a') + count('b'), greaterThan(count('c') + count('d')));
+    });
+
+    test('the count goes on in the session, and starts there when the '
+        'history cannot be read', () async {
+      final s = await setup(
+        [lo('weak1'), lo('weak2'), lo('nearly')],
+        [belief('weak1', 2, 4), belief('weak2', 2, 5), belief('nearly', 5, 1)],
+        asked: ['nearly', 'weak1', 'weak2', 'weak1', 'weak2'],
+        askedFail: true,
+      );
+      final asked = <String>[];
+      for (var i = 0; i <= maxWait; i++) {
+        final plan = _expectQuestion(await s.c.planNext());
+        // Planning twice changes nothing: only an answer counts.
+        expect(
+          (await s.c.planNext()).targetLOs.single.id,
+          plan.targetLOs.single.id,
+        );
+        asked.add(plan.targetLOs.single.id);
+        await answer(
+          s,
+          plan,
+          quality: AnswerQuality.partial,
+          kind: LoSignalKind.neutral,
+        );
+        // A follow-up is no question on its own.
+        await answer(
+          s,
+          plan,
+          quality: AnswerQuality.partial,
+          kind: LoSignalKind.neutral,
+          isFollowUp: true,
+        );
+      }
+      expect(asked.sublist(0, maxWait), isNot(contains('nearly')));
+      expect(asked.last, 'nearly');
+      expect(
+        s.f.debugEvents.map((e) => e.$1),
+        contains('conductor.asked_los_unread'),
+      );
+    });
+
+    test('a warm-up review in between neither counts nor resets', () async {
+      final s = await setup(
+        [lo('weak1'), lo('weak2'), lo('nearly')],
+        [belief('weak1', 2, 4), belief('weak2', 2, 5), belief('nearly', 5, 1)],
+        asked: [
+          'nearly',
+          for (var i = 0; i < maxWait - 1; i++) i.isEven ? 'weak1' : 'weak2',
+        ],
+      );
+      // "next" was mastered long ago: the session opens with a review of it.
+      final old = now.subtract(const Duration(days: 40));
+      s.f.beliefs[s.f._key('next', 'n')] = LoBelief(
+        subgoalId: 'next',
+        loId: 'n',
+        alpha: 9,
+        beta: 1,
+        lastUpdatedAt: old,
+        lastPositiveAtCalibratedAt: old,
+        firstMasteredAt: old,
+      );
+      final review = await s.c.planNext();
+      expect(review.isWarmUp, isTrue);
+      s.c.notePlannedQuestion(review);
+      await s.c.integrateAnswer(
+        plan: review,
+        answer: const GradedAnswer(
+          overallQuality: AnswerQuality.correct,
+          signals: [
+            GradedSignal(
+              subgoalId: 'next',
+              loId: 'n',
+              kind: LoSignalKind.positive,
+              strength: LoSignalStrength.strong,
+            ),
+          ],
+        ),
+      );
+      final fifth = _expectQuestion(await s.c.planNext());
+      expect(fifth.targetLOs.single.id, 'weak2', reason: 'waited 5, not 6');
+      await answer(s, fifth);
+      expect((await s.c.planNext()).targetLOs.single.id, 'nearly');
     });
   });
 }

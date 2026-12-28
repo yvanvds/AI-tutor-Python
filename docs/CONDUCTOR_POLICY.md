@@ -120,7 +120,10 @@ practice; the system reflects that honestly.
 **LO selection.** First *unmastered* LO in curriculum order. "Mastered"
 means belief mean ≥ threshold AND evidence count ≥ minimum (exact
 numbers in section 4). Same rule as cold start, with mastered LOs
-skipped.
+skipped. In the code the entry and the questions after it share one path
+(`Conductor.planNext`): as soon as an LO has a belief, 2.1's order
+decides, with a stuck LO last and the wait counted on from the sessions
+before (#399).
 
 **The type rotation carries over (#312).** The variety rule "don't ask
 the same type as last time on this LO" (2.2) reads the stored
@@ -398,6 +401,10 @@ not the one in progress. The banner says "Zelf gekozen" over it.
   while the LO is not mastered now) and difficulty (2.3, notch drops
   included) as for any probe.
 
+2.1's order of #399 — a stuck LO last, a limit on the wait — does not
+hold here. The subgoal advances on nothing, so a stuck LO keeps nobody
+back, and it is often what the student came to finish.
+
 Nothing interrupts it: no warm-up review (1.5), no recheck (2.6), no
 chained return. The student chose what to practise; those wait until
 "Verder" starts a new session on the goal in progress, which opens both
@@ -417,7 +424,9 @@ slots again.
   oefening all the same (#217).
 - **It ends only when the student says so**: "Verder" on the card of the
   goal in progress — which stays that card meanwhile — clears the
-  preference. A restart keeps it; an app start does not.
+  preference. A restart keeps it; an app start does not. Where students
+  choose their subgoal themselves (1.7) this mode stays as it is for the
+  subgoals they finished, and "Verder" goes back to the one they chose.
 
 **Audit.** The turn record (8.1) carries `selfChosen: true`, follow-ups
 on its questions included, so the evaluation can tell these oefeningen
@@ -426,7 +435,64 @@ old, easy material in the lesson. `chosenReason` is `"self-chosen: finish,
 weakest open LO"` or `"self-chosen: review, weakest LO"`; the debug event
 `conductor.self_chosen_planned`.
 
-### 1.7 What this section deliberately does not address
+### 1.7 A subgoal the student chooses freely (#400)
+
+By default the app decides what comes next: the first subgoal not yet
+advanced past, in the order of the traject (4.5). A student who prepares
+for an exam on their own already knows part of the material, or wants to
+start with what they find hardest. The teacher can therefore let a class
+choose: `freeChoice` on its entry in `config/classes`, a tick on the
+Classes page, off when the field is missing. Decided by the teacher
+(December 2026): any subgoal of any root goal of the traject, forward and
+back, at any moment, with no minimum to reach first. Without the setting
+nothing in this section applies, and the stand-alone app has no classes,
+so no setting.
+
+**What the student sees.** On the Leerpad every subgoal not advanced past
+that has LOs carries **"Hier starten"**. The root goals that are neither
+in progress nor finished stay closed until the student opens them with
+"Toon subdoelen". A subgoal they were moved past keeps "Afmaken" /
+"Herhalen" (1.6).
+
+**It is ordinary practice.** The chosen subgoal becomes the goal in
+progress, not a review on the side: entry (1.4), the selection of 2.1 with
+its limit on the wait, the warm-up and the recheck, calibration, the bar
+and advancement all work as for any goal in progress. `selfChosen` stays
+off the turn record; that one is for 1.6.
+
+**Where the choice lives.** `chosenSubgoalId` on the student's account
+doc, so it holds after a restart, an app start and on another computer.
+It is stored before the session starts; when that fails, nothing starts
+and the student is told. The reset of all progress (Options) clears it.
+
+**The walk with a choice.** The choice is where the walk of 4.5 starts:
+the first subgoal not advanced past *from the chosen one on*, in the order
+of the traject, into the next root goals too.
+
+- While the chosen subgoal is open, that is the chosen one.
+- Once it is finished, the next open one after it. The walk never goes
+  back to an earlier open subgoal by itself. The choice is not rewritten;
+  it goes on pointing at the place the student started from.
+- The cascade cap (4.5) holds for subgoals mastered already.
+- Nothing open from there on, but something before it: no question. The
+  chat says so, with a button to the Leerpad, and the student chooses
+  (`QuestionPlan.chooseNext`).
+- Nothing open anywhere: the traject is done, as always.
+
+**What is left behind stays as it was.** Leaving a subgoal writes nothing
+on it: LOs, evidence and bar are kept, no stamp, no `advancedAt`, no badge.
+Coming back goes on from there; how long each LO has waited (2.1) is read
+again from `turn_history`.
+
+**Falling back.** A chosen subgoal that was deleted, or that is not in the
+student's traject (any more), is no choice: the ordinary walk, with the
+debug event `conductor.chosen_subgoal_gone`. The same when the teacher
+switches the setting off; the choice stays stored and counts again if the
+setting comes back. When the class list cannot be read, a choice that is
+stored is followed. The setting is read at a walk, only for a student with
+a stored choice, and once per visit of the Leerpad; it is not polled.
+
+### 1.8 What this section deliberately does not address
 
 - **Picking the next question after the first.** "Which LO next, given
   belief just updated?" is section 2.1. The entry algorithm above
@@ -450,16 +516,65 @@ question; this section picks every question after that.
 
 ### 2.1 Which LO to probe next
 
-**Lowest belief mean among unmastered LOs**, with `weight` as
-tiebreaker (higher weight wins on near-equal means), and a recency
-guard.
+Every LO of the subgoal is *mastered* (4.1), *stuck* (4.4) or, neither
+of the two, *open*. In this order (#399):
+
+1. **Open before stuck.** A stuck LO is a candidate only when every
+   unmastered LO is stuck.
+2. **No open LO waits too long.** One that would otherwise wait longer
+   than `openLoMaxWait` (6) questions on other LOs goes first, whatever
+   its mean.
+3. Else the **lowest belief mean**, with `weight` as tiebreaker (higher
+   weight wins on near-equal means).
+
+A recency guard holds in every step.
+
+**Why not the lowest mean alone (#399).** That was the rule until
+December 2026, and it let the weak LOs crowd out the ones nearly done. A
+student got 27 questions on a subgoal of five LOs: 18 went to the two
+weakest, which ended up stuck, while an LO answered right the first time
+was not asked again for 15 questions. The stuck ones no longer held the
+subgoal back; the three others each needed one right answer, and the next
+question went to a stuck one again. Lowest mean first stays the rule
+within the open LOs: a weak LO needs the practice.
+
+**A stuck LO is not dropped.** It gets its turn when nothing else is left
+in the subgoal, and the recheck slot (2.6) brings it back after the
+advance: a week later, a notch lower first. An answer on another LO can
+also lift its mean over 0.6; then it is open again.
+
+**The wait** is the number of questions answered on other LOs of the
+subgoal since the last one on this LO; for an LO never asked, all of them.
+
+- **What counts** is an answered question with a target LO in this
+  subgoal, right or wrong, with a fault (3.8) or not. Not a follow-up
+  (6): the same oefening continued. Not a warm-up review (1.5) or a
+  recheck (2.6) in between either: a question on another subgoal takes no
+  turn from these LOs. It does not reset the count.
+- **Across sessions.** The count is read from `turn_history` at the first
+  plan on the subgoal (`TurnHistoryService.listAskedLoIds`), so a restart
+  or a next lesson goes on where it was, and it is kept in memory from
+  there. When the read fails it starts at the session.
+- **Several at once.** One question serves one LO, so the LO that waited
+  longest goes first (on a tie the lowest mean), and it goes early enough
+  for the ones behind it: with the longest wait first, the LO at position
+  `i` gets its turn after `i` more questions, and once that would be past
+  the limit for any of them the first goes now. With up to seven open LOs
+  no wait gets over 6; a subgoal has at most six LOs. With six, about one
+  question in seven is left for the lowest mean.
+- **Which LOs.** Every open one, an optional LO too. Not a stuck one.
+  An LO that was mastered or stuck and is open again has waited since its
+  last question like any other.
+
+6 is the teacher's choice (2026-12-28).
 
 **Recency guard, `K = 1`.** Don't probe the LO that was probed in the
-immediately previous question, unless no other unmastered candidate
-exists. This avoids hammering the same LO repeatedly on consecutive
-turns — bad pedagogy and bad evidence policy. Two wrongs in a row on
-the same LO doesn't tell us more than one wrong; move on, come back
-later.
+immediately previous question, unless no other candidate exists. This
+avoids hammering the same LO repeatedly on consecutive turns — bad
+pedagogy and bad evidence policy. Two wrongs in a row on the same LO
+doesn't tell us more than one wrong; move on, come back later. The
+exception since #399: the last open LO is asked twice in a row rather
+than a stuck one in between.
 
 `K = 1` over `K = 2`: variety is real but secondary to picking the
 right LO. On small subgoals (3 LOs), `K = 2` would force a rigid
@@ -488,7 +603,7 @@ subgoals the student left *without* mastering — since #275 of earlier
 root goals too, stuck ones included, and stamps from before 1.1 on one
 right own question — get an occasional recheck question (2.6).
 
-**Every unmastered LO is a candidate (#278).** Until formula 1.1 an LO
+**Every open LO is a candidate (#278).** Until formula 1.1 an LO
 at `α + β ≥ cap − 2` was filtered out as "not practiceable": at the cap
 one answer hardly moved the mean, and the saturated branch of the stuck
 rule (4.4) was to mark it stuck. When every unmastered LO was saturated
@@ -880,13 +995,18 @@ nextQuestion(subgoal, student, lastQuestionLOId):
         recheck = pickRecheck(root, subgoal, student)
         if recheck: return recheck
     beliefs = read lo_beliefs for (student, subgoal), apply decay
-    candidates = unmastered LOs, excluding lastQuestionLOId
+    if every LO is mastered:
+        return entry(subgoal, student)             # section 1.3 behaviour
+    open = unmastered LOs that are not stuck       # 4.4, #399
+    group = open, or the unmastered LOs when open is empty
+    candidates = group, excluding lastQuestionLOId
     if candidates is empty:
-        candidates = unmastered LOs    # relax recency guard
-    if candidates is empty:
-        # all LOs mastered — fall through to section 1.3 behavior
-        return entry(subgoal, student)
+        candidates = group             # relax recency guard
     target_lo = candidates sorted by (mean ascending, weight descending)[0]
+    if open is non-empty:                          # the wait, 2.1, #399
+        waiting = candidates sorted by (waited descending, mean ascending)
+        if any waited(waiting[i]) + i >= openLoMaxWait:
+            target_lo = waiting[0]
     type = pickType(target_lo, beliefs[target_lo])
     difficulty = student.calibration.difficulty
     if shouldDropNotch(target_lo, beliefs[target_lo]):   # either rule, one notch
@@ -2176,10 +2296,18 @@ around 40% of the stuck-advances in the class came after at least two
 right answers in a row. With forgetting μ ends that series at 0.75.
 
 **Stuck is computed live, not stored.** Every mastery check evaluates
-each LO as `mastered | stuck | neither` from the decayed mean and the
-stored count. No flag. The count only grows, so an LO leaves stuck
+each LO as `mastered | stuck | neither` (open) from the decayed mean and
+the stored count. No flag. The count only grows, so an LO leaves stuck
 when its mean climbs back to 0.6 — with forgetting a few right answers
 do that — and decay alone, which pulls the mean toward 0.5, does not.
+
+**A stuck LO waits for the open ones (#399).** While the subgoal has an
+open LO — one that is neither mastered nor stuck — the next question is
+on that one (2.1). The open LOs are what holds the subgoal back; more
+questions on the stuck one, whose mean is mostly the lowest, only put off
+the advance. Once every other LO is mastered the subgoal advances; when
+all that is left is stuck and none is mastered, the stuck ones are asked
+again (7.7).
 
 **Stuck is "not now", not "never" (#275).** Once its subgoal advanced, a
 stuck LO comes back as a recheck (2.6): a week after its last direct
@@ -2198,7 +2326,8 @@ that day a student answered right and the bar did not move: one LO was
 stuck at the session start, so its segment was full, the subgoal could
 not advance on four other open LOs, and the app asked the stuck LO 12 of
 26 oefeningen — climbing from μ 0.19 past 0.6, where it was no longer
-stuck — while its segment, full, stayed full. Correct information
+stuck — while its segment, full, stayed full. (Since #399 the open LOs
+would have had those questions.) Correct information
 frustrates less than a bar that disagrees with the questions, the
 student already sees the stamps per subgoal in the Leerpad (#243), and
 demotivation by a goal not reached does not show in practice. So a
@@ -2236,7 +2365,8 @@ Advancement:
   fraction (a doc written before #161 carries "finished" only as
   `progress == 1.0`, and still counts).
 - The conductor selects the next unmastered subgoal in curriculum
-  order.
+  order — for a student who chose a subgoal freely, the next one from
+  there on (1.7).
 - Any preference the student entered the old subgoal with goes first:
   the preferred root *and* the preferred child, as soon as either is
   set (#225). The walk sets the selection, and the active root and
@@ -2247,7 +2377,10 @@ Advancement:
   with the *old* root still active. The grader's scope (LLM_CONTRACT
   part 3) and the signal check then stayed on the old root, and every
   signal on the asked LO was dropped — oefening after oefening, until
-  the app restarted. A signal on the asked LO that still falls outside
+  the app restarted. A session start does the same with the root that
+  "Verder" prefers when its walk lands under another one (#400): a
+  subgoal chosen freely, or stored from another computer, need not be
+  under that card. A signal on the asked LO that still falls outside
   the scope is recorded as `targetSignalLost` (8.2).
 - The next question targets the new subgoal's first LO using the
   cold-start path (section 1.1) — fresh subgoal has no beliefs yet.
@@ -3047,7 +3180,9 @@ surface a message ("Je vorige onderwerp is verwijderd door je
 leerkracht. Ga verder met het volgende.") and advance to the next
 unmastered subgoal in curriculum order. Logged for teacher
 dashboard. A subgoal the student picked back up (1.6) that is deleted
-ends the choice: back to the goal in progress, as "Verder" would.
+ends the choice: back to the goal in progress, as "Verder" would. One the
+student chose freely (1.7) that is deleted is no choice any more: the
+ordinary walk.
 
 **Flag toggles** (e.g. `allowChains`, `optional`): read fresh on
 each evaluation. No retroactive effect on chains already in
@@ -3195,7 +3330,7 @@ TurnRecord {
   // Why these were picked (section 2 decisions)
   selectionReason: {
     candidateLOs: [{loId, mean, evidence}]   // top 3
-    chosenReason: string                     // "lowest mean", "recency relaxed", "stuck-fallback", "warm-up review: …", "recheck: …"
+    chosenReason: string                     // "lowest mean", "recency relaxed", "waited longest", "only stuck LOs left", "warm-up review: …", "recheck: …"
     notchDropFired: bool
     notchDropRules: string[]                 // 2.3, #227: strongNegatives | attemptsWithoutCorrect; #275: stuckReturn (2.6); omitted when none fired
   }

@@ -612,6 +612,11 @@ class TutorService extends Notifier<TutorState> {
       // The recheck slot's core LOs and order (#275): the milestones of the
       // student's traject only (#356).
       getMilestones: () => ref.read(studentMilestonesProvider)(),
+      // How long each LO has waited, across sessions (#399).
+      getAskedLoIds: (id) =>
+          ref.read(turnHistoryServiceProvider).listAskedLoIds(id),
+      // Where the walk starts for a student who chose a subgoal (#400).
+      getChosenSubgoalId: () => ref.read(chosenSubgoalProvider)(),
     );
   }
 
@@ -705,9 +710,22 @@ class TutorService extends Notifier<TutorState> {
       // moment of degradation. Stay quiet on follow-up planNext calls.
       return;
     }
-    if (plan.type == ChatRequestType.noResult) {
+    if (plan.type == ChatRequestType.noResult) _surfaceNothingLeft(plan);
+  }
+
+  /// Says why there is no exercise: the traject is done, or nothing is open
+  /// after the subgoal the student chose (#400) — then it asks them to
+  /// choose in the Leerpad, once: a session start and the practice view's
+  /// ask for its first exercise both come here.
+  void _surfaceNothingLeft(QuestionPlan plan) {
+    if (!plan.blockedChooseNext) {
       _chat.addSystemNotice(const ChatNotice(ChatNoticeKind.noGoalsLeft));
+      return;
     }
+    const notice = ChatNotice(ChatNoticeKind.chooseNextSubgoal);
+    final last = _chat.controller.messages.lastOrNull;
+    final shown = ChatNotice.fromJson(last?.metadata?[ChatNotice.metadataKey]);
+    if (shown != notice) _chat.addSystemNotice(notice);
   }
 
   /// Surface the empty-objectives system message and, on the first
@@ -2236,7 +2254,7 @@ class TutorService extends Notifier<TutorState> {
       return;
     }
     if (plan.type == ChatRequestType.noResult) {
-      _chat.addSystemNotice(const ChatNotice(ChatNoticeKind.noGoalsLeft));
+      _surfaceNothingLeft(plan);
       return;
     }
 

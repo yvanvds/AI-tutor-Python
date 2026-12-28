@@ -104,7 +104,9 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - where it happens: another place in the program (the condition, the body of a loop, before or after it, the output), in code that is built differently;
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
-Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+An objective often has several aspects: the different things a student has to know or see to master it. The teaching tips may name them. Decide which aspect the latest lines on the same learning objective test. When they test the same one (the same contrast, the same rule, the same surprise, also in other code or in another form of question), test another aspect of that objective now.
+
+Stay within the target learning objectives, the teaching tips and the requested difficulty: another aspect of the objective, never another objective.
 
 ## 06 Data files
 
@@ -329,7 +331,9 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - where it happens: another place in the program (the condition, the body of a loop, before or after it, the output), in code that is built differently;
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
-Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+An objective often has several aspects: the different things a student has to know or see to master it. The teaching tips may name them. Decide which aspect the latest lines on the same learning objective test. When they test the same one (the same contrast, the same rule, the same surprise, also in other code or in another form of question), test another aspect of that objective now.
+
+Stay within the target learning objectives, the teaching tips and the requested difficulty: another aspect of the objective, never another objective.
 
 ## 06 Data files
 
@@ -621,7 +625,9 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - where it happens: another place in the program (the condition, the body of a loop, before or after it, the output), in code that is built differently;
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
-Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+An objective often has several aspects: the different things a student has to know or see to master it. The teaching tips may name them. Decide which aspect the latest lines on the same learning objective test. When they test the same one (the same contrast, the same rule, the same surprise, also in other code or in another form of question), test another aspect of that objective now.
+
+Stay within the target learning objectives, the teaching tips and the requested difficulty: another aspect of the objective, never another objective.
 
 # requestHint
 
@@ -835,7 +841,9 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - where it happens: another place in the program (the condition, the body of a loop, before or after it, the output), in code that is built differently;
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
-Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+An objective often has several aspects: the different things a student has to know or see to master it. The teaching tips may name them. Decide which aspect the latest lines on the same learning objective test. When they test the same one (the same contrast, the same rule, the same surprise, also in other code or in another form of question), test another aspect of that objective now.
+
+Stay within the target learning objectives, the teaching tips and the requested difficulty: another aspect of the objective, never another objective.
 
 # status
 
@@ -1141,7 +1149,9 @@ Compare the code and what is asked, not the wording. Look at every earlier line 
 - where it happens: another place in the program (the condition, the body of a loop, before or after it, the output), in code that is built differently;
 - how it asks: another form of question within the requested question type (predict the output, find the mistake, make the code give a certain output, choose the code that does something).
 
-Vary how the objective is tested, not what is tested: stay within the target learning objectives, the teaching tips and the requested difficulty.
+An objective often has several aspects: the different things a student has to know or see to master it. The teaching tips may name them. Decide which aspect the latest lines on the same learning objective test. When they test the same one (the same contrast, the same rule, the same surprise, also in other code or in another form of question), test another aspect of that objective now.
+
+Stay within the target learning objectives, the teaching tips and the requested difficulty: another aspect of the objective, never another objective.
 
 ## 06 Data files
 

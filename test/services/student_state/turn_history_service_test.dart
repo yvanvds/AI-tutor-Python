@@ -115,6 +115,43 @@ void main() {
     expect(await signedOut.listQuestionIdsFor('s1'), isEmpty);
   });
 
+  test('listAskedLoIds names the LO of every question on one subgoal, oldest '
+      'first, without follow-ups and audit stubs (#399)', () async {
+    Map<String, dynamic> doc(
+      String id, {
+      required int minute,
+      String uid = 'u1',
+      String subgoalId = 's1',
+      List<String> los = const ['a'],
+      bool isFollowUp = false,
+    }) => {
+      'id': id,
+      'type': 'turn_history',
+      'uid': uid,
+      'subgoalId': subgoalId,
+      'turnAt': DateTime.utc(2026, 12, 1, 9, minute).toIso8601String(),
+      'targetLOIds': los,
+      'isFollowUp': isFollowUp,
+    };
+    store = InMemoryCosmos([
+      doc('t4', minute: 4, los: ['c']),
+      doc('t1', minute: 1),
+      doc('t2', minute: 2, isFollowUp: true),
+      doc('t3', minute: 3, los: ['b']),
+      doc('audit', minute: 5, los: const []),
+      doc('other-subgoal', minute: 6, subgoalId: 's0'),
+      doc('other-student', minute: 7, uid: 'u2'),
+    ]);
+
+    expect(await service().listAskedLoIds('s1'), ['a', 'b', 'c']);
+    expect(await service().listAskedLoIds('s9'), isEmpty);
+    final signedOut = TurnHistoryService(
+      container: store.container,
+      getUid: () => null,
+    );
+    expect(await signedOut.listAskedLoIds('s1'), isEmpty);
+  });
+
   test('listSubgoalSince reads one student\'s records on one subgoal from a '
       'moment on, audit records included, oldest first (#107)', () async {
     Map<String, dynamic> doc(

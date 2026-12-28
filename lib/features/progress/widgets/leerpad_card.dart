@@ -28,6 +28,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// A chip of a subgoal the student has been moved past, with learning
 /// objectives, carries the button that picks it back up ([onPickUp], #280);
 /// the one the oefeningen are on now ([pickedUpChildId]) says so instead.
+///
+/// In a class whose students choose their subgoal themselves (#400,
+/// [onStart]) every root shows its chips: the active and the finished ones
+/// at once, every other behind "Toon subdoelen", so the page stays as calm
+/// as it was. A chip of a subgoal that is not finished then starts it.
 class LeerpadCard extends ConsumerStatefulWidget {
   const LeerpadCard({
     super.key,
@@ -39,6 +44,7 @@ class LeerpadCard extends ConsumerStatefulWidget {
     required this.onContinue,
     this.stamps,
     this.onPickUp,
+    this.onStart,
     this.pickedUpChildId,
   });
 
@@ -52,8 +58,13 @@ class LeerpadCard extends ConsumerStatefulWidget {
   /// Picks a subgoal of this root back up (#280); `null`: no such buttons.
   final void Function(Goal child)? onPickUp;
 
+  /// Makes a subgoal of this root the goal in progress (#400); `null`: the
+  /// student does not choose, the app walks them through the traject.
+  final void Function(Goal child)? onStart;
+
   /// The subgoal the student picked back up, while the oefeningen are on
-  /// it (#280); `null` otherwise.
+  /// it (#280), or, with [onStart], the goal in progress (#400); `null`
+  /// otherwise.
   final String? pickedUpChildId;
 
   /// The student's mastery stamps; `null` while they load or when they
@@ -64,9 +75,23 @@ class LeerpadCard extends ConsumerStatefulWidget {
   ConsumerState<LeerpadCard> createState() => _LeerpadCardState();
 }
 
-class _LeerpadCardState extends ConsumerState<LeerpadCard> {
+class _LeerpadCardState extends ConsumerState<LeerpadCard>
+    with AutomaticKeepAliveClientMixin {
   /// The subgoal whose learning objectives are open under the chips.
   String? _openChildId;
+
+  /// The student opened the chips of a root that does not show them by
+  /// itself (#400).
+  bool _expanded = false;
+
+  /// An opened card stays open when it scrolls out of view.
+  @override
+  bool get wantKeepAlive => _expanded;
+
+  void _toggleExpanded() {
+    setState(() => _expanded = !_expanded);
+    updateKeepAlive();
+  }
 
   DemonstratedCount? _countOf(Goal child) {
     final count = widget.stamps?.countFor(child);
@@ -83,6 +108,7 @@ class _LeerpadCardState extends ConsumerState<LeerpadCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final root = widget.root;
     final children = widget.children;
     final progressById = widget.progressById;
@@ -99,7 +125,11 @@ class _LeerpadCardState extends ConsumerState<LeerpadCard> {
     final completed =
         required.isNotEmpty &&
         required.every((c) => progressById[c.id]?.isAdvanced ?? false);
-    final showChildren = (isActive || completed) && children.isNotEmpty;
+    final alwaysShown = isActive || completed;
+    final canExpand =
+        widget.onStart != null && !alwaysShown && children.isNotEmpty;
+    final showChildren =
+        (alwaysShown || (canExpand && _expanded)) && children.isNotEmpty;
     final open = showChildren
         ? children.where((c) => c.id == _openChildId).firstOrNull
         : null;
@@ -131,8 +161,19 @@ class _LeerpadCardState extends ConsumerState<LeerpadCard> {
           ),
           const SizedBox(height: AppSpacing.m),
           _ProgressRow(value: progress, completed: completed),
+          if (canExpand) ...[
+            const SizedBox(height: AppSpacing.s),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _SubgoalsToggle(
+                key: ValueKey('leerpad-subgoals-${root.id}'),
+                expanded: _expanded,
+                onPressed: _toggleExpanded,
+              ),
+            ),
+          ],
           if (showChildren) ...[
-            const SizedBox(height: AppSpacing.lg),
+            SizedBox(height: canExpand ? AppSpacing.s : AppSpacing.lg),
             _ChildrenRow(
               children: children,
               progressById: progressById,
@@ -141,6 +182,7 @@ class _LeerpadCardState extends ConsumerState<LeerpadCard> {
               openChildId: open?.id,
               onTap: _toggle,
               onPickUp: widget.onPickUp,
+              onStart: widget.onStart,
               pickedUpChildId: widget.pickedUpChildId,
             ),
             AnimatedSize(
@@ -167,6 +209,41 @@ class _LeerpadCardState extends ConsumerState<LeerpadCard> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// "Toon subdoelen" / "Verberg subdoelen" on the card of a root goal that
+/// does not show its chips by itself (#400).
+class _SubgoalsToggle extends StatelessWidget {
+  const _SubgoalsToggle({
+    super.key,
+    required this.expanded,
+    required this.onPressed,
+  });
+
+  final bool expanded;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 16),
+      label: Text(
+        expanded
+            ? l.leerpad_card_button_hideSubgoals
+            : l.leerpad_card_button_showSubgoals,
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.fgMute,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s),
+        minimumSize: const Size(0, 28),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -339,6 +416,7 @@ class _ChildrenRow extends StatelessWidget {
     required this.openChildId,
     required this.onTap,
     required this.onPickUp,
+    required this.onStart,
     required this.pickedUpChildId,
   });
 
@@ -349,6 +427,7 @@ class _ChildrenRow extends StatelessWidget {
   final String? openChildId;
   final void Function(String childId) onTap;
   final void Function(Goal child)? onPickUp;
+  final void Function(Goal child)? onStart;
   final String? pickedUpChildId;
 
   /// "Terug oppakken" (#280): a subgoal the student was moved past — the
@@ -358,6 +437,13 @@ class _ChildrenRow extends StatelessWidget {
       onPickUp != null &&
       child.objectives.isNotEmpty &&
       (progressById[child.id]?.isAdvanced ?? false);
+
+  /// "Hier starten" (#400): a subgoal that is not finished, with something
+  /// to ask. A finished one is picked back up instead.
+  bool _canStart(Goal child) =>
+      onStart != null &&
+      child.objectives.isNotEmpty &&
+      !(progressById[child.id]?.isAdvanced ?? false);
 
   // A wrap, not a sideways scroll (#252): Flutter does not drag a
   // scroll view with the mouse, and shows no bar, so tiles past the edge
@@ -377,6 +463,7 @@ class _ChildrenRow extends StatelessWidget {
             selected: c.id == openChildId,
             onTap: c.objectives.isEmpty ? null : () => onTap(c.id),
             onPickUp: _canPickUp(c) ? () => onPickUp!(c) : null,
+            onStart: _canStart(c) ? () => onStart!(c) : null,
             pickedUp: c.id == pickedUpChildId,
           ),
       ],

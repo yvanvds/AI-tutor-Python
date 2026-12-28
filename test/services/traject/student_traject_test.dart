@@ -56,6 +56,7 @@ const _classes = {
     {'name': '6EWI', 'lessons': []},
     {'name': '6XY', 'lessons': [], 'trajectId': 'examen'},
     {'name': '6ZZ', 'lessons': [], 'trajectId': 'weg'},
+    {'name': 'VRIJ', 'lessons': [], 'freeChoice': true},
   ],
 };
 
@@ -83,8 +84,9 @@ class _Flaky implements CosmosContainer {
 
 /// The signed-in student, without the account poll.
 class _Signed extends AccountService {
-  _Signed(this.className);
+  _Signed(this.className, {this.chosenSubgoalId});
   final String className;
+  final String? chosenSubgoalId;
 
   @override
   Account? build() => Account(
@@ -94,6 +96,7 @@ class _Signed extends AccountService {
     lastName: 'Voorbeeld',
     targetGoal: '',
     className: className,
+    chosenSubgoalId: chosenSubgoalId,
   );
 }
 
@@ -347,6 +350,82 @@ void main() {
         'm-examen',
         'm-weg',
       ]);
+    });
+  });
+
+  group('the student chooses their subgoal (#400)', () {
+    late InMemoryCosmos store;
+    late _Flaky config;
+
+    setUp(() {
+      store = InMemoryCosmos(const [_global, _classes]);
+      config = _Flaky(store.container);
+      InMemoryCosmosClient(const {})
+        ..install()
+        ..route('config', config);
+      addTearDown(() => CosmosClient.overrideInstance(InMemoryCosmosClient()));
+    });
+
+    ProviderContainer signedIn(
+      String className, {
+      String? chosen,
+      AppMode? mode,
+    }) {
+      final c = ProviderContainer(
+        overrides: [
+          appModeProvider.overrideWithValue(mode ?? kTestSchoolMode),
+          accountServiceProvider.overrideWith(
+            () => _Signed(className, chosenSubgoalId: chosen),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    Future<bool> onLeerpad(ProviderContainer c) {
+      c.listen(studentFreeChoiceProvider, (_, _) {});
+      return c.read(studentFreeChoiceProvider.future);
+    }
+
+    test('the Leerpad: on for a class with the setting, off for one without, '
+        'for no class and in the stand-alone app', () async {
+      expect(await onLeerpad(signedIn('VRIJ')), isTrue);
+      expect(await onLeerpad(signedIn('6EWI')), isFalse);
+      expect(await onLeerpad(signedIn('7A')), isFalse);
+      final reads = store.reads;
+      expect(await onLeerpad(signedIn('')), isFalse);
+      expect(
+        await onLeerpad(signedIn('VRIJ', mode: const StandaloneMode())),
+        isFalse,
+      );
+      expect(store.reads, reads);
+    });
+
+    test('the walk: the stored choice while the class has the setting, none '
+        'once it is off; no read for a student who never chose', () async {
+      Future<String?> walk(ProviderContainer c) =>
+          c.read(chosenSubgoalProvider)();
+      expect(await walk(signedIn('VRIJ', chosen: 's5')), 's5');
+      expect(await walk(signedIn('6EWI', chosen: 's5')), isNull);
+      final reads = store.reads;
+      expect(await walk(signedIn('VRIJ')), isNull);
+      expect(store.reads, reads);
+    });
+
+    test('a class list that cannot be read keeps the choice; the setting '
+        'read before counts', () async {
+      config.failing.add('classes');
+      final chose = signedIn('6EWI', chosen: 's5');
+      expect(await chose.read(chosenSubgoalProvider)(), 's5');
+      expect(await onLeerpad(chose), isTrue);
+      expect(await onLeerpad(signedIn('VRIJ')), isFalse);
+
+      final knew = signedIn('6EWI', chosen: 's5');
+      config.failing.clear();
+      expect(await knew.read(chosenSubgoalProvider)(), isNull);
+      config.failing.add('classes');
+      expect(await knew.read(chosenSubgoalProvider)(), isNull);
     });
   });
 

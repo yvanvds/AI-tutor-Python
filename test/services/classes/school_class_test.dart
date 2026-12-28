@@ -191,6 +191,30 @@ void main() {
       }
     });
 
+    test('a class whose students choose their subgoal (#400): off when the '
+        'field is missing or anything but true', () {
+      final c = SchoolClass.fromMap({'name': 'MJ', 'freeChoice': true})!;
+      expect(c.freeChoice, isTrue);
+      expect(c.extra, isEmpty);
+      expect(c.toMap(), {'name': 'MJ', 'lessons': [], 'freeChoice': true});
+      expect(c.copyWith(name: 'MJ-A').freeChoice, isTrue);
+      expect(c.copyWith(freeChoice: false), const SchoolClass(name: 'MJ'));
+      expect(c == const SchoolClass(name: 'MJ'), isFalse);
+
+      for (final value in <Object?>[false, 'true', 1, null]) {
+        final off = SchoolClass.fromMap({'name': 'MJ', 'freeChoice': value})!;
+        expect(off.freeChoice, isFalse, reason: '$value');
+        expect(off.toMap().containsKey('freeChoice'), isFalse);
+      }
+      expect(SchoolClass.fromMap({'name': 'MJ'})!.freeChoice, isFalse);
+
+      final list = ClassList([c, const SchoolClass(name: '6EWI')]);
+      expect(list.isFreeChoice('MJ'), isTrue);
+      expect(list.isFreeChoice('6EWI'), isFalse);
+      expect(list.isFreeChoice('7A'), isFalse);
+      expect(list.isFreeChoice(''), isFalse);
+    });
+
     test('with the flag the stored lessons stay but no longer decide; '
         'without it they do again (#365)', () {
       final withLessons = SchoolClass(name: '6EWI', lessons: const [_tuesday]);

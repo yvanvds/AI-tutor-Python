@@ -2,7 +2,8 @@
 //
 // `resetAll` is the former debug-dialog "wipe": every progress /
 // progress_history / lo_beliefs / turn_history doc of the signed-in user
-// goes, and the account calibration returns to medium.
+// goes, the account calibration returns to medium, and the subgoal the
+// student chose to work on (#400) is forgotten: the path starts over.
 //
 // `resetGoal` is the granular variant. For a subgoal it removes that
 // subgoal's progress cache, history samples, LO beliefs and turn records,
@@ -36,6 +37,7 @@ class ProgressReset {
     required this._turnHistory,
     required this._turnContent,
     required this._setCalibration,
+    required this._clearChosenSubgoal,
   });
 
   final GoalsService _goals;
@@ -44,12 +46,14 @@ class ProgressReset {
   final TurnHistoryService _turnHistory;
   final TurnContentService _turnContent;
   final Future<void> Function(StudentCalibration) _setCalibration;
+  final Future<void> Function() _clearChosenSubgoal;
 
   Future<void> resetAll() async {
     await _progress.deleteAllForCurrentUser();
     await _loBeliefs.deleteAllForCurrentUser();
     await _turnHistory.deleteAllForCurrentUser();
     await _setCalibration(StudentCalibration.fresh());
+    await _clearChosenSubgoal();
     await _turnContent.deleteAllForCurrentUser();
   }
 
@@ -106,5 +110,7 @@ final progressResetProvider = Provider<ProgressReset>((ref) {
     turnContent: ref.watch(turnContentServiceProvider),
     setCalibration: (c) =>
         ref.read(accountServiceProvider.notifier).setCalibration(c),
+    clearChosenSubgoal: () =>
+        ref.read(accountServiceProvider.notifier).clearChosenSubgoal(),
   );
 });

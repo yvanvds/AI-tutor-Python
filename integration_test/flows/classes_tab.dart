@@ -23,7 +23,9 @@
 //      a warning, and picking 6WEWI from the class list fixes it;
 //   6. (#365) 6WEWI gets the tick of a class without lesson hours: every
 //      moment is lesson time for the app's own provider, its lesson
-//      controls are put away, and unticking brings them back.
+//      controls are put away, and unticking brings them back;
+//   7. (#400) 6WEWI gets the tick that lets its students choose their
+//      subgoal, and loses it again; 6EWI is untouched.
 //
 // Run (all flows, one app process — see app_test.dart):
 //   flutter test integration_test -d windows
@@ -322,6 +324,23 @@ void main() {
       reason: 'unticking should take the flag off the class',
     );
     await pumpUntilFound(tester, find.byKey(const Key('lesson-add')));
+
+    // 7. The students of 6WEWI choose their subgoal themselves (#400); the
+    // other class is left alone.
+    await tester.tap(find.byKey(const Key('class-free-choice')));
+    await pumpUntil(
+      tester,
+      () => classEntry('6WEWI')?['freeChoice'] == true,
+      reason: 'the tick should be written to config/classes',
+    );
+    expect(classEntry('6EWI-A')!.containsKey('freeChoice'), isFalse);
+    expect(lessonsOf('6EWI-A').single['start'], '10:50');
+    await tester.tap(find.byKey(const Key('class-free-choice')));
+    await pumpUntil(
+      tester,
+      () => classEntry('6WEWI')?.containsKey('freeChoice') == false,
+      reason: 'unticking should take the setting off the class',
+    );
 
     await harness.dispose(tester);
   });

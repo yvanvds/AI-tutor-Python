@@ -305,6 +305,36 @@ class TurnHistoryService {
     });
   }
 
+  /// The target LO of every question the current student answered on
+  /// [subgoalId], oldest first (#399): what the conductor counts an LO's
+  /// wait from (CONDUCTOR_POLICY §2.1). Without the follow-ups, which are
+  /// no questions of their own, and the audit stubs, which name no LO; a
+  /// warm-up review or a recheck of the subgoal is a question like any
+  /// other. Empty when nobody is signed in. Throws, like the other reads.
+  Future<List<String>> listAskedLoIds(String subgoalId) async {
+    final uid = _uid;
+    if (uid == null) return const [];
+    return safeCosmos(() async {
+      final docs = await _container.query(
+        'SELECT c.uid, c.subgoalId, c.turnAt, c.targetLOIds, c.isFollowUp '
+        'FROM c WHERE c.uid = @uid AND c.subgoalId = @sid',
+        parameters: {'@uid': uid, '@sid': subgoalId},
+        partitionKey: uid,
+      );
+      final asked = <({DateTime at, String loId})>[
+        for (final doc in docs)
+          // Re-applied client-side, as in [listTurnsBetween].
+          if (doc['uid'] == uid &&
+              doc['subgoalId'] == subgoalId &&
+              doc['isFollowUp'] != true)
+            if ((DateTime.tryParse('${doc['turnAt']}'), doc['targetLOIds'])
+                case (final DateTime at, [final String loId, ...]))
+              (at: at, loId: loId),
+      ]..sort((a, b) => a.at.compareTo(b.at));
+      return [for (final q in asked) q.loId];
+    });
+  }
+
   /// The token usage of every student's turn records since [from] (#183),
   /// read teacher-side for the usage card on the Students page. Records
   /// without a usage block — audit stubs, docs written before the field

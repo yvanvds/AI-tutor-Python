@@ -340,6 +340,13 @@ answer to a question, whatever the grade, never for a follow-up. It only
 goes up and feeds the XP (`kXpPerOefening` each) — no belief, calibration
 or grade reads it.
 
+`chosenSubgoalId` (#400) is the subgoal the student chose to work on, in a
+class whose students choose themselves (`freeChoice` in `config/classes`);
+absent or null without a choice. It is where the walk to the next subgoal
+starts (CONDUCTOR_POLICY 1.7). Written by the student's own app from the
+Leerpad, kept by every other write of the doc, also by apps from before it.
+No belief, calibration, XP or grade reads it.
+
 The badges (#220) sit on the same doc, in a write of their own after the
 graded answer (`AccountService.awardBadges`, queued behind the calibration
 write so neither loses the other's field):

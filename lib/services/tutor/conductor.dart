@@ -140,6 +140,12 @@ class QuestionPlan {
   /// callers should NOT also surface a "no more goals" celebration.
   final bool blockedDegraded;
 
+  /// Set when nothing is open any more after the subgoal the student chose
+  /// (#400, CONDUCTOR_POLICY §1.7), while an earlier one is: the student
+  /// chooses in the Leerpad where to go on, the app never goes back by
+  /// itself.
+  final bool blockedChooseNext;
+
   /// Set when this is the session's warm-up review question (§1.5): the
   /// single LO in [targetLOs] belongs to [WarmUpReview.subgoal], not to the
   /// active subgoal. `null` for every ordinary probe.
@@ -165,6 +171,7 @@ class QuestionPlan {
     required this.reason,
     this.blockedEmptyObjectives = false,
     this.blockedDegraded = false,
+    this.blockedChooseNext = false,
     this.warmUp,
     this.recheck,
     this.selfChosen = false,
@@ -212,6 +219,18 @@ class QuestionPlan {
       notchDropFired: false,
     ),
     blockedDegraded: true,
+  );
+
+  static const QuestionPlan chooseNext = QuestionPlan(
+    type: ChatRequestType.noResult,
+    difficulty: QuestionDifficulty.medium,
+    targetLOs: [],
+    reason: TurnSelectionReason(
+      candidateLOs: [],
+      chosenReason: 'nothing open after the chosen subgoal',
+      notchDropFired: false,
+    ),
+    blockedChooseNext: true,
   );
 
   factory QuestionPlan.emptyObjectives() {
@@ -501,6 +520,8 @@ class ConductorDeps {
     required this.upsertLoBelief,
     required this.appendTurnHistory,
     this.getMilestones = _noMilestones,
+    this.getAskedLoIds = _nothingAsked,
+    this.getChosenSubgoalId = _noneChosen,
   });
 
   final GoalSelectionState Function() getGoalSelection;
@@ -573,6 +594,23 @@ class ConductorDeps {
   final Future<List<Milestone>> Function() getMilestones;
 
   static Future<List<Milestone>> _noMilestones() async => const [];
+
+  /// The LO of every question the student answered on a subgoal, oldest
+  /// first, follow-ups left out — from `turn_history`, so that how long an
+  /// LO has waited (§2.1, #399) carries over to the next session. Read once
+  /// per session and subgoal; after a failed read the count starts at the
+  /// session.
+  final Future<List<String>> Function(String subgoalId) getAskedLoIds;
+
+  static Future<List<String>> _nothingAsked(String subgoalId) async => const [];
+
+  /// The subgoal the student chose to work on, in a class whose students
+  /// choose themselves (#400, §1.7): where the walk to the next subgoal
+  /// starts. `null` — none chosen, or a class without the setting — is the
+  /// ordinary walk. Read at every walk.
+  final Future<String?> Function() getChosenSubgoalId;
+
+  static Future<String?> _noneChosen() async => null;
 }
 
 class Conductor {
@@ -583,6 +621,15 @@ class Conductor {
   // Per-subgoal in-flight state. Reset on every advance.
   String? _lastTargetLoId;
 
+  /// The LO of every question answered on the active subgoal, oldest first:
+  /// what an LO's wait is counted from ([_waited], §2.1, #399). Read from
+  /// `turn_history` at the first ordinary plan on the subgoal
+  /// ([_askedOn]), and extended by each answer after that. An answer, not a
+  /// fired question, counts: that is what the history has, so a restart
+  /// reads the same count — and an LO whose question was never answered is
+  /// still waiting.
+  ({String subgoalId, List<String> loIds})? _asked;
+
   // Sustained-failure counter (CONDUCTOR_POLICY §7.3). Per-session, not
   // persisted: a fresh `setTarget()` clears it.
   final List<bool> _recentFallbacks = [];
@@ -591,6 +638,10 @@ class Conductor {
   // Rolling cap on consecutive subgoal auto-skips during cascade-advance
   // (CONDUCTOR_POLICY §4.5). Also resets on `setTarget()`.
   int _cascadeDepth = 0;
+
+  /// The last walk started at the subgoal the student chose (#400, §1.7)
+  /// and found nothing open from there on, while something before it is.
+  bool _chooseNext = false;
 
   // Holds the id of the just-mastered subgoal for the post-mastery status
   // report. TutorService picks this up and fires a status query.
@@ -713,6 +764,7 @@ class Conductor {
     final selection = _deps.getGoalSelection();
     if (selection.preferredChild == null) {
       await _setTargetGoal();
+      _dropStalePreferredRoot();
     } else if (selection.isSelfChosen) {
       if (selection.selectedChild == null) {
         await _setTargetGoal(announce: false);
@@ -728,6 +780,7 @@ class Conductor {
     }
     final goal = _activeChildGoal;
     _lastTargetLoId = null;
+    _asked = null;
     _recentFallbacks.clear();
     _degraded = false;
     _cascadeDepth = 0;
@@ -759,7 +812,7 @@ class Conductor {
     final selection = _deps.getGoalSelection();
     final subgoal = selection.activeChildGoal;
     if (subgoal == null) {
-      return QuestionPlan.noResult;
+      return _chooseNext ? QuestionPlan.chooseNext : QuestionPlan.noResult;
     }
 
     final objectives = subgoal.objectives;
@@ -811,6 +864,7 @@ class Conductor {
     // Snapshots after applying decay.
     final snapshots = <String, BeliefSnapshot>{};
     final masteredLoIds = <String>{};
+    final stuckLoIds = <String>{};
     for (final lo in objectives) {
       final b = byId[lo.id];
       if (b == null) {
@@ -829,6 +883,8 @@ class Conductor {
       snapshots[lo.id] = snap;
       if (isMastered(snap, b)) {
         masteredLoIds.add(lo.id);
+      } else if (isStuck(snap, ownQuestions: b.ownQuestions)) {
+        stuckLoIds.add(lo.id);
       }
     }
 
@@ -847,25 +903,38 @@ class Conductor {
     String chosenReason;
 
     if (unmastered.isNotEmpty) {
-      // Lowest mean, weight as tiebreaker (CONDUCTOR_POLICY §2.1). Every
-      // unmastered LO is a candidate: since forgetting per answer (#278) an
-      // LO's mean moves on every answer, so there is no saturated LO left
-      // to filter out and no highest-mean fallback for one — an old doc at
-      // the cap shrinks to below it at its next write.
-      // Recency guard skips the previously-probed LO if alternatives exist.
-      var pool = unmastered
-          .where((lo) => lo.id != _lastTargetLoId)
+      // #399 (CONDUCTOR_POLICY §2.1): a stuck LO (§4.4) only gets a turn
+      // when every unmastered LO is stuck. It no longer holds the subgoal
+      // back, the open ones do; the recheck slot (§2.6) brings it back once
+      // the subgoal has advanced.
+      final open = unmastered
+          .where((lo) => !stuckLoIds.contains(lo.id))
           .toList(growable: false);
-      if (pool.isEmpty) pool = unmastered;
-      pool = pool.toList()
-        ..sort((a, b) {
-          final ma = snapshots[a.id]!.mean;
-          final mb = snapshots[b.id]!.mean;
-          if (ma != mb) return ma.compareTo(mb);
-          // Higher weight wins on near-equal means.
-          return b.weight.compareTo(a.weight);
-        });
+      final group = open.isNotEmpty ? open : unmastered;
+      // Recency guard skips the previously-probed LO if the group has
+      // another one.
+      var pool = group.where((lo) => lo.id != _lastTargetLoId).toList();
+      if (pool.isEmpty) pool = group.toList();
+      // Lowest mean, weight as tiebreaker. Every open LO is a candidate:
+      // since forgetting per answer (#278) an LO's mean moves on every
+      // answer, so there is no saturated LO left to filter out and no
+      // highest-mean fallback for one — an old doc at the cap shrinks to
+      // below it at its next write.
+      int byNeed(LearningObjective a, LearningObjective b) {
+        final ma = snapshots[a.id]!.mean;
+        final mb = snapshots[b.id]!.mean;
+        if (ma != mb) return ma.compareTo(mb);
+        // Higher weight wins on near-equal means.
+        return b.weight.compareTo(a.weight);
+      }
+
+      pool.sort(byNeed);
       target = pool.first;
+      // #399: no open LO waits longer than `openLoMaxWait` questions on the
+      // subgoal's other LOs.
+      final waitedLongest = open.isEmpty
+          ? null
+          : _waitedLongest(pool, await _askedOn(subgoal.id), byNeed);
       // Curriculum-order short-circuit during cold start: if every
       // snapshot is the prior, "lowest mean" ties on every LO — pick the
       // first in authoring order (CONDUCTOR_POLICY §1.1).
@@ -874,10 +943,15 @@ class Conductor {
         return snap.alpha == PolicyConstants.prior &&
             snap.beta == PolicyConstants.prior;
       });
-      if (allFresh) {
+      if (waitedLongest != null) {
+        target = waitedLongest;
+        chosenReason = 'open LO that waited longest';
+      } else if (allFresh) {
         target = unmastered.first;
         chosenReason = 'cold start: first LO in order';
-      } else if (pool.length < unmastered.length) {
+      } else if (open.isEmpty) {
+        chosenReason = 'only stuck LOs left: lowest mean';
+      } else if (pool.length < group.length) {
         chosenReason = 'lowest mean (recency relaxed)';
       } else {
         chosenReason = 'lowest mean unmastered';
@@ -938,6 +1012,54 @@ class Conductor {
     );
   }
 
+  /// The LOs asked on [subgoalId] so far ([_asked]), read on first use.
+  Future<List<String>> _askedOn(String subgoalId) async {
+    final known = _asked;
+    if (known != null && known.subgoalId == subgoalId) return known.loIds;
+    var loIds = <String>[];
+    try {
+      loIds = [...await _deps.getAskedLoIds(subgoalId)];
+    } catch (e) {
+      _deps.recordDebugEvent('conductor.asked_los_unread', {'error': '$e'});
+    }
+    _asked = (subgoalId: subgoalId, loIds: loIds);
+    return loIds;
+  }
+
+  /// How many questions on other LOs came since the last one on [loId]; all
+  /// of [asked] when it was never asked.
+  static int _waited(String loId, List<String> asked) =>
+      asked.length - 1 - asked.lastIndexOf(loId);
+
+  /// The LO of [pool] that must be asked now, so that none of them waits
+  /// longer than `openLoMaxWait` questions (§2.1, #399): the one that
+  /// waited longest, on a tie the first by [byNeed]. `null` when nothing is
+  /// pressing.
+  ///
+  /// One question serves one LO, so several near the limit at once have to
+  /// start before it: with the longest wait first, the LO at position `i`
+  /// gets its turn after `i` more questions. When that would be past the
+  /// limit for any of them, the first goes now. With up to seven open LOs
+  /// that keeps every wait within the limit; with more, no order can.
+  static LearningObjective? _waitedLongest(
+    List<LearningObjective> pool,
+    List<String> asked,
+    int Function(LearningObjective, LearningObjective) byNeed,
+  ) {
+    if (asked.isEmpty) return null;
+    final waiting = pool.toList()
+      ..sort((a, b) {
+        final byWait = _waited(b.id, asked).compareTo(_waited(a.id, asked));
+        return byWait != 0 ? byWait : byNeed(a, b);
+      });
+    for (var i = 0; i < waiting.length; i++) {
+      if (_waited(waiting[i].id, asked) + i >= PolicyConstants.openLoMaxWait) {
+        return waiting.first;
+      }
+    }
+    return null;
+  }
+
   /// The next question on a subgoal the student picked back up from the
   /// Leerpad (#280, CONDUCTOR_POLICY §1.6), to finish it or to review it.
   ///
@@ -949,6 +1071,10 @@ class Conductor {
   /// the question before is skipped while the group has another. The type
   /// as for any probe (§2.2), with #279's rule while the LO is not mastered
   /// now, at the calibration and its notch drops (§2.3).
+  ///
+  /// The order of #399 (a stuck LO last, a limit on the wait) is not used
+  /// here: this subgoal advances on nothing, and a stuck LO is what the
+  /// student may have come back for.
   Future<QuestionPlan> _planSelfChosen(Goal subgoal) async {
     final objectives = subgoal.objectives;
     final beliefs = await _deps.getLoBeliefsForSubgoal(subgoal.id);
@@ -1989,6 +2115,18 @@ class Conductor {
       }
     }
 
+    // #399: one more question on the active subgoal, for how long its other
+    // LOs have waited (§2.1) — whatever the answer or its signals. Not a
+    // follow-up, and not a question on another subgoal.
+    final asked = _asked;
+    if (targetLo != null &&
+        !answer.isFollowUp &&
+        !plan.isOffSubgoal &&
+        asked != null &&
+        asked.subgoalId == subgoal.id) {
+      asked.loIds.add(targetLo.id);
+    }
+
     // ---- Belief updates --------------------------------------------------
     // For follow-up grading: cap strength at `weak` and treat the
     // difficulty multiplier as `medium` regardless of the original probe's
@@ -3022,13 +3160,31 @@ class Conductor {
     }
   }
 
+  /// "Verder" in the Leerpad prefers the root of the card it stands on, and
+  /// the walk need not land there: a subgoal the student chose under another
+  /// root (#400), stored on another computer, or nothing at all. The
+  /// preference would then shadow the root of the subgoal the walk set, and
+  /// every signal on the asked LO be dropped (#225, #234): it goes.
+  void _dropStalePreferredRoot() {
+    final selection = _deps.getGoalSelection();
+    final preferred = selection.preferredRoot;
+    if (preferred == null || selection.preferredChild != null) return;
+    final walked = selection.selectedRoot;
+    if (walked == null ? _chooseNext : walked.id != preferred.id) {
+      _deps.clearPreferred();
+    }
+  }
+
   /// The next-subgoal walk: the first subgoal not advanced past, of the
-  /// first root not finished. [announce] off keeps the "new goal" pill out
-  /// of the chat — for the goal in progress read under a subgoal the
-  /// student picked back up (#280).
+  /// first root not finished — or, for a student who chose a subgoal
+  /// (#400, §1.7), the first one not advanced past from that one on.
+  /// [announce] off keeps the "new goal" pill out of the chat — for the
+  /// goal in progress read under a subgoal the student picked back up
+  /// (#280).
   Future<bool> _setTargetGoal({bool announce = true}) async {
     _deps.setSelectedRoot(null);
     _deps.setSelectedChild(null);
+    _chooseNext = false;
 
     final roots = await _deps.getRootGoals();
     final progressList = await _deps.getProgressAll();
@@ -3036,6 +3192,35 @@ class Conductor {
     Progress? docFor(Goal g) =>
         progressList.firstWhereOrNull((x) => x.goalID == g.id);
     double progressFor(Goal g) => docFor(g)?.progress ?? 0.0;
+
+    final chosenId = await _deps.getChosenSubgoalId();
+    if (chosenId != null) {
+      final children = await Future.wait([
+        for (final root in roots) _deps.getChildren(root.id),
+      ]);
+      final path = [
+        for (var i = 0; i < roots.length; i++)
+          for (final child in children[i]) (root: roots[i], child: child),
+      ];
+      final at = path.indexWhere((step) => step.child.id == chosenId);
+      if (at >= 0) {
+        // The stamp alone decides, not the root's average: a subgoal the
+        // teacher added to a finished root can be chosen too.
+        bool isOpen(({Goal root, Goal child}) step) =>
+            !(docFor(step.child)?.isAdvanced ?? false);
+        final next = path.skip(at).firstWhereOrNull(isOpen);
+        if (next != null) {
+          _selectTarget(next.root, next.child, announce: announce);
+          return true;
+        }
+        _chooseNext = path.take(at).any(isOpen);
+        return false;
+      }
+      // Deleted, or no longer in the student's traject: the ordinary walk.
+      _deps.recordDebugEvent('conductor.chosen_subgoal_gone', {
+        'subgoalId': chosenId,
+      });
+    }
 
     for (final root in roots) {
       // The root doc is a derived average; with a stuck-advanced child it
@@ -3049,24 +3234,27 @@ class Conductor {
         );
 
         if (targetChild != null) {
-          _deps.setSelectedRoot(root);
-          _deps.setSelectedChild(targetChild);
-          // The Dutch title plus the id: the chat pill names the subgoal in
-          // the app language (#212).
-          if (announce) {
-            _deps.addSystemNotice(
-              ChatNotice(
-                ChatNoticeKind.newGoalSelected,
-                args: [targetChild.title],
-                goalId: targetChild.id,
-              ),
-            );
-          }
+          _selectTarget(root, targetChild, announce: announce);
           return true;
         }
       }
     }
     return false;
+  }
+
+  void _selectTarget(Goal root, Goal child, {required bool announce}) {
+    _deps.setSelectedRoot(root);
+    _deps.setSelectedChild(child);
+    if (!announce) return;
+    // The Dutch title plus the id: the chat pill names the subgoal in the
+    // app language (#212).
+    _deps.addSystemNotice(
+      ChatNotice(
+        ChatNoticeKind.newGoalSelected,
+        args: [child.title],
+        goalId: child.id,
+      ),
+    );
   }
 
   /// Returns the id of the most recently mastered subgoal and clears the

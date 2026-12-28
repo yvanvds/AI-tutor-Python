@@ -53,6 +53,8 @@ extension ChatNoticeText on AppLocalizations {
             : chat_notice_subgoalDeletedRedirect;
       case ChatNoticeKind.noGoalsLeft:
         return chat_notice_noGoalsLeft;
+      case ChatNoticeKind.chooseNextSubgoal:
+        return chat_notice_chooseNextSubgoal;
       case ChatNoticeKind.emptyObjectives:
         return standalone
             ? chat_notice_emptyObjectives_standalone

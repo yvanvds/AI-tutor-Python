@@ -2701,6 +2701,23 @@ class AppLocalizationsNl extends AppLocalizations {
   String get leerpad_child_practising => 'nu bezig';
 
   @override
+  String get leerpad_child_button_start => 'Hier starten';
+
+  @override
+  String get leerpad_child_button_start_tooltip =>
+      'Oefen nu op dit subdoel. Is het klaar, dan ga je verder met het volgende.';
+
+  @override
+  String get leerpad_card_button_showSubgoals => 'Toon subdoelen';
+
+  @override
+  String get leerpad_card_button_hideSubgoals => 'Verberg subdoelen';
+
+  @override
+  String get leerpad_choice_failed =>
+      'Je keuze is niet bewaard. Kijk je internet na en probeer het opnieuw.';
+
+  @override
   String leerpad_child_demonstrated(int demonstrated, int total) {
     return '$demonstrated van $total aangetoond';
   }
@@ -2998,6 +3015,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Er zijn geen doelen meer om aan te werken. Gefeliciteerd!';
 
   @override
+  String get chat_notice_chooseNextSubgoal =>
+      'Na het subdoel dat je koos, staat er niets meer open. Kies in het Leerpad waar je verder wil werken.';
+
+  @override
   String get chat_notice_emptyObjectives =>
       'Dit subdoel is nog niet helemaal klaar — vraag je leerkracht om het af te ronden, of kies een ander subdoel.';
 
@@ -3061,6 +3082,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get chat_notice_toQuestion_button => 'Naar de vraag';
+
+  @override
+  String get chat_notice_toLearningPath_button => 'Naar het Leerpad';
 
   @override
   String get questions_page_title => 'Vragen';
@@ -3362,6 +3386,13 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get classes_freeChoice_label => 'Leerlingen kiezen zelf hun subdoel';
+
+  @override
+  String get classes_freeChoice_note =>
+      'In het Leerpad kunnen ze elk subdoel van het traject starten, vooruit en terug, wanneer ze willen.';
 
   @override
   String get classes_dialog_new_title => 'Nieuwe klas';

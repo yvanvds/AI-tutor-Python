@@ -66,7 +66,10 @@ traject; a student follows the traject of their class.
 - **The root goals of a traject come in the traject's order.** That order,
   not the goals' own `order`, is what the Leerpad shows, what the conductor
   walks to find the next subgoal and what the recheck of earlier root goals
-  looks back over. "Order is the prerequisite chain" holds per traject.
+  looks back over. "Order is the prerequisite chain" holds per traject. A
+  class can be set to let its students start any subgoal of the traject
+  themselves (#400, CONDUCTOR_POLICY 1.7); the order is then advice, and
+  what comes after the subgoal they chose.
 - **The subgoals of a root goal keep their own `order`**, in every traject.
 - **Trajecten share root goals.** Everything that hangs on a subgoal — the
   LOs, lessons, translations, the question bank, the per-student beliefs

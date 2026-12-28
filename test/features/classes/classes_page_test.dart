@@ -418,6 +418,32 @@ void main() {
     expect(find.text('Tuesday'), findsOneWidget);
   });
 
+  testWidgets('the tick that lets the students of a class choose their '
+      'subgoal is stored on that class only (#400)', (tester) async {
+    await mount(tester);
+    await select(tester, '5A');
+    CheckboxListTile tick() => tester.widget<CheckboxListTile>(
+      find.byKey(const Key('class-free-choice')),
+    );
+    Map<String, dynamic> stored(String name) =>
+        storedClasses().firstWhere((c) => c['name'] == name);
+    expect(tick().value, isFalse);
+    expect(
+      find.text('Students choose their subgoal themselves'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('class-free-choice')));
+    await settle(tester);
+    expect(stored('5A'), {'name': '5A', 'lessons': [], 'freeChoice': true});
+    expect(tick().value, isTrue);
+    expect(stored('6EWI').containsKey('freeChoice'), isFalse);
+
+    await tester.tap(find.byKey(const Key('class-free-choice')));
+    await settle(tester);
+    expect(stored('5A').containsKey('freeChoice'), isFalse);
+  });
+
   testWidgets('in Dutch the weekdays and counts are Dutch', (tester) async {
     await mount(tester, locale: const Locale('nl'));
 

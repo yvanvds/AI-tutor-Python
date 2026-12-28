@@ -13,15 +13,18 @@
 // stays when the fill drops. The segment of the exercise on screen is
 // framed. Only the display: the `progress` doc keeps the mastered share.
 //
-// The student is on hard, on "Print" with two LOs and an optional one
-// (already mastered, so no question goes to it). lo-b is stuck: six own
-// questions, μ 0.27. A new LO on hard needs two right answers.
-//   0. start                     → lo-a 2, lo-b 4 (stuck, not full); the
-//                                  first question is on lo-b, framed
+// The student is on hard, on "Print" with three LOs and an optional one
+// (already mastered, so no question goes to it). lo-b is weak, μ 0.27 on
+// four own questions; lo-d has the same mean on six, so it is stuck, and no
+// question goes to it while the others are open (#399): its segment stays
+// at 4. A new LO on hard needs two right answers.
+//   0. start                     → lo-a 2, lo-b 4, lo-d 4 (stuck, not
+//                                  full); the first question is on lo-b,
+//                                  framed
 //   1. lo-b right                → lo-b 3
 //   2. lo-a right                → lo-a 1, half filled; framed
 //   3. lo-b right                → lo-b 2
-//   4. lo-a right                → lo-a 0, full, ticked (cached share 0.5)
+//   4. lo-a right                → lo-a 0, full, ticked (cached share 1/3)
 //   5. lo-b wrong, and a mistake on lo-a from the side
 //                                → lo-b 3 "after an answer that was not
 //                                  right"; lo-a 2 "after a mistake on this in
@@ -102,17 +105,18 @@ Map<String, dynamic> _hardStudent() {
   };
 }
 
-/// lo-b, stuck: six own questions, none right, μ 0.27 (§4.4).
-Map<String, dynamic> _stuck() {
+/// An LO at μ 0.27, none of its [ownQuestions] right: stuck from six on
+/// (§4.4).
+Map<String, dynamic> _weak(String loId, {required int ownQuestions}) {
   final at = DateTime.now().toUtc().subtract(const Duration(days: 1));
   return LoBelief(
     subgoalId: 's1',
-    loId: 'lo-b',
+    loId: loId,
     alpha: 1.5,
     beta: 4,
     lastUpdatedAt: at,
     lastProbedAt: at,
-    ownQuestions: 6,
+    ownQuestions: ownQuestions,
     ownQuestionsRight: 0,
     ownQuestionsRightNonMcq: 0,
   ).toMap(uid: kStudentUid);
@@ -252,11 +256,16 @@ void main() {
             objectives: [
               objective('lo-a', _sentence),
               objective('lo-b', _values),
+              objective('lo-d', 'Print an empty line'),
               {...objective('lo-c', 'Choose the separator'), 'optional': true},
             ],
           ),
         ],
-        'lo_beliefs': [_stuck(), _optionalMastered()],
+        'lo_beliefs': [
+          _weak('lo-b', ownQuestions: 4),
+          _weak('lo-d', ownQuestions: 6),
+          _optionalMastered(),
+        ],
       },
     );
     await harness.boot(tester);
@@ -272,20 +281,22 @@ void main() {
                 0)
             .toDouble();
 
-    // 0. Two segments — the optional LO has none. lo-a new: two right
-    //    answers on hard. lo-b stuck: its real count, not full. The app
-    //    asks the stuck LO first, and its segment is framed.
+    // 0. Three segments — the optional LO has none. lo-a new: two right
+    //    answers on hard. lo-d stuck: its real count, not full. The app
+    //    asks lo-b first, the weakest open LO, and its segment is framed.
     await waitForExercise(tester, 0);
-    await waitForCounts(tester, [2, 4]);
+    await waitForCounts(tester, [2, 4, 4]);
     expect(numberIn(tester, 'lo-a'), '2');
     expect(numberIn(tester, 'lo-b'), '4');
+    expect(numberIn(tester, 'lo-d'), '4');
     expect(segmentWidgets(tester).map((s) => s.entry.fill).toList(), [
+      0.0,
       0.0,
       0.0,
     ]);
     expect(framed(tester), 'lo-b');
     expect(
-      find.byTooltip('0 of 2 parts mastered, 6 more right answers to go'),
+      find.byTooltip('0 of 3 parts mastered, 10 more right answers to go'),
       findsOneWidget,
     );
     expect(ambientShare(tester), 0.0);
@@ -293,34 +304,34 @@ void main() {
     // 1. lo-b right: one fewer.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForExercise(tester, 1);
-    await waitForCounts(tester, [2, 3]);
+    await waitForCounts(tester, [2, 3, 4]);
     expect(framed(tester), 'lo-a');
 
     // 2. lo-a right: one right answer away, half filled. The cached share
     //    does not move.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForExercise(tester, 2);
-    await waitForCounts(tester, [1, 3]);
+    await waitForCounts(tester, [1, 3, 4]);
     expect(segmentWidgets(tester).first.entry.fill, 0.5);
     expect(cachedShare(), 0.0);
-    expect(ambientShare(tester), closeTo(0.25, 1e-9));
+    expect(ambientShare(tester), closeTo(0.5 / 3, 1e-9));
 
     // 3. lo-b right again.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForExercise(tester, 3);
-    await waitForCounts(tester, [1, 2]);
+    await waitForCounts(tester, [1, 2, 4]);
 
     // 4. lo-a right: mastered — full, no number, the tick of its stamp.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForExercise(tester, 4);
-    await waitForCounts(tester, [0, 2]);
+    await waitForCounts(tester, [0, 2, 4]);
     expect(numberIn(tester, 'lo-a'), isNull);
     expect(tickIn('lo-a'), isTrue);
     expect(tickIn('lo-b'), isFalse);
-    expect(cachedShare(), 0.5);
-    expect(ambientShare(tester), closeTo(0.5, 1e-9));
+    expect(cachedShare(), closeTo(1 / 3, 1e-9));
+    expect(ambientShare(tester), closeTo(1 / 3, 1e-9));
     expect(
-      find.byTooltip('1 of 2 parts mastered, 2 more right answers to go'),
+      find.byTooltip('1 of 3 parts mastered, 6 more right answers to go'),
       findsOneWidget,
     );
 
@@ -328,7 +339,7 @@ void main() {
     //    lo-a keeps its tick. The next question is on lo-a, framed.
     await tester.tap(find.byTooltip('Send to tutor'));
     await waitForExercise(tester, 5);
-    await waitForCounts(tester, [2, 3]);
+    await waitForCounts(tester, [2, 3, 4]);
     expect(tickIn('lo-a'), isTrue);
     expect(numberIn(tester, 'lo-a'), '2');
     expect(framed(tester), 'lo-a');
@@ -336,7 +347,7 @@ void main() {
       segmentWidgets(tester).first.entry.rose,
       LoDisplayRise.otherQuestion,
     );
-    expect(segmentWidgets(tester).last.entry.rose, LoDisplayRise.notRight);
+    expect(segmentWidgets(tester)[1].entry.rose, LoDisplayRise.notRight);
     await pumpUntil(
       tester,
       () => cachedShare() == 0.0,
@@ -378,7 +389,7 @@ void main() {
       lessThan(tester.getRect(find.byType(CodeField)).top),
     );
 
-    // A narrow window: both segments keep their number and tick, side by
+    // A narrow window: the segments keep their number and tick, side by
     // side inside the banner, without overflow.
     // (No pumpAndSettle: the practice view never settles — the editor's
     // cursor blinks.)
@@ -394,7 +405,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final bar = tester.getRect(find.byType(SubgoalProgressBar));
     expect(bar.right, lessThanOrEqualTo(_narrow));
-    for (final lo in ['lo-a', 'lo-b']) {
+    for (final lo in ['lo-a', 'lo-b', 'lo-d']) {
       final rect = tester.getRect(segment(lo));
       expect(rect.width, greaterThan(40), reason: lo);
       expect(rect.left, greaterThanOrEqualTo(bar.left - 0.01), reason: lo);

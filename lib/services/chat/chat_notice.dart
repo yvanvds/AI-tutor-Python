@@ -77,6 +77,11 @@ enum ChatNoticeKind {
 
   subgoalDeletedRedirect,
   noGoalsLeft,
+
+  /// Nothing is open any more after the subgoal the student chose (#400,
+  /// CONDUCTOR_POLICY §1.7), while an earlier one is: the student chooses
+  /// where to go on. The chat draws it with a button to the Leerpad.
+  chooseNextSubgoal,
   emptyObjectives,
   preparingExercise,
   feedbackDegraded,

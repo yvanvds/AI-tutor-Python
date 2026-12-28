@@ -92,6 +92,7 @@ import 'fake_github_server.dart';
 import 'fake_release_server.dart';
 import 'scripted_llm.dart';
 import 'seed.dart';
+import 'webview_warm_up.dart';
 
 /// The fallback for the school's key, as every flow sees it (#126): the
 /// school's key while `config/global` has no `ApiKey` (#337), as in the
@@ -596,6 +597,9 @@ class AppHarness {
     bool waitForShell = true,
     bool waitForContent = true,
   }) async {
+    // Once per process: the cold start of WebView2 is the machine's, not the
+    // flow's to time.
+    await warmUpWebView();
     // Logical size times the machine's ratio: the layout is the same on a
     // 100 % desktop and a 150 % laptop. Reset in a tear-down, not in
     // [dispose], so a failed flow cannot hand its size to the next one in

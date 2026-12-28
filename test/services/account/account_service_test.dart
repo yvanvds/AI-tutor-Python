@@ -645,6 +645,93 @@ void main() {
     });
   });
 
+  group('the subgoal the student chose (#400)', () {
+    late InMemoryCosmos store;
+
+    Future<AccountService> signedIn() async {
+      store = InMemoryCosmos([
+        {
+          'id': _uid,
+          'uid': _uid,
+          'email': 'a@b.c',
+          'firstName': 'Test',
+          'lastName': 'User',
+          'className': 'MJ',
+          'oefeningCount': 7,
+          'later': 'kept',
+        },
+      ]);
+      pc.dispose();
+      pc = ProviderContainer(
+        overrides: [
+          authServiceProvider.overrideWith(_ControlledAuth.new),
+          accountServiceProvider.overrideWith(
+            () => AccountService(container: store.container),
+          ),
+        ],
+      );
+      final service = pc.read(accountServiceProvider.notifier);
+      (pc.read(authServiceProvider.notifier) as _ControlledAuth).set(
+        _identity(),
+      );
+      return service;
+    }
+
+    test('is stored on the account doc and known at once; every other field '
+        'stays, and the writes of an answer keep it', () async {
+      final service = await signedIn();
+      await service.setChosenSubgoal('s5');
+      expect(store[_uid]!['chosenSubgoalId'], 's5');
+      expect(store[_uid]!['later'], 'kept');
+      expect(store[_uid]!['className'], 'MJ');
+      expect(pc.read(accountServiceProvider)!.chosenSubgoalId, 's5');
+
+      // An answer, a teacher's write and a rewritten profile.
+      await service.setCalibration(
+        StudentCalibration.fresh(),
+        countOefening: true,
+      );
+      await service.setClassName(uid: _uid, className: '6EWI');
+      await service.upsertAccount(
+        uid: _uid,
+        firstName: 'Test',
+        lastName: 'User',
+        email: 'a@b.c',
+      );
+      expect(store[_uid]!['chosenSubgoalId'], 's5');
+      expect(store[_uid]!['oefeningCount'], 8);
+
+      await service.setChosenSubgoal('s1');
+      expect(pc.read(accountServiceProvider)!.chosenSubgoalId, 's1');
+    });
+
+    test('clearing forgets it, and writes nothing without one', () async {
+      final service = await signedIn();
+      await service.clearChosenSubgoal();
+      expect(store[_uid]!.containsKey('chosenSubgoalId'), isFalse);
+      expect(store[_uid]!.containsKey('updatedAt'), isFalse);
+
+      await service.setChosenSubgoal('s5');
+      await service.clearChosenSubgoal();
+      expect(store[_uid]!['chosenSubgoalId'], isNull);
+      expect(pc.read(accountServiceProvider)!.chosenSubgoalId, isNull);
+    });
+
+    test('throws when it cannot be stored', () async {
+      expect(
+        () => pc.read(accountServiceProvider.notifier).setChosenSubgoal('s5'),
+        throwsStateError,
+      );
+      final service = await signedIn();
+      await pumpEventQueue();
+      await service.deleteAccountDoc(_uid);
+      await expectLater(
+        service.setChosenSubgoal('s5'),
+        throwsA(isA<StateError>()),
+      );
+    });
+  });
+
   group('setMayUseGlobalKey', () {
     test('patches mayUseGlobalKey for the requested uid', () async {
       when(

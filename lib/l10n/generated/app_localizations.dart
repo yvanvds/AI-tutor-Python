@@ -4420,6 +4420,36 @@ abstract class AppLocalizations {
   /// **'practising now'**
   String get leerpad_child_practising;
 
+  /// Button on the tile of a subgoal that is not finished, in a class whose students choose their subgoal themselves (#400): practise it now, as the goal in progress
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get leerpad_child_button_start;
+
+  /// Tooltip of the Start here button on a subgoal tile (#400)
+  ///
+  /// In en, this message translates to:
+  /// **'Practise this subgoal now. Once it is done, you go on with the next one.'**
+  String get leerpad_child_button_start_tooltip;
+
+  /// Button on the card of a goal that is neither in progress nor finished, in a class whose students choose their subgoal themselves (#400): shows its subgoal tiles
+  ///
+  /// In en, this message translates to:
+  /// **'Show subgoals'**
+  String get leerpad_card_button_showSubgoals;
+
+  /// No description provided for @leerpad_card_button_hideSubgoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide subgoals'**
+  String get leerpad_card_button_hideSubgoals;
+
+  /// Snack bar when the subgoal the student chose could not be stored (#400); the session does not start
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice was not saved. Check your internet connection and try again.'**
+  String get leerpad_choice_failed;
+
   /// Under a subgoal tile on the learning path (#243): how many of the subgoal's non-optional learning objectives the student has demonstrated (the mastery stamp the grade reads), out of how many.
   ///
   /// In en, this message translates to:
@@ -4888,6 +4918,12 @@ abstract class AppLocalizations {
   /// **'There are no goals left to work on. Congratulations!'**
   String get chat_notice_noGoalsLeft;
 
+  /// In the chat, with a button to the learning path: the student chose a subgoal themselves and finished everything after it, while an earlier subgoal is still open (#400)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left to do after the subgoal you chose. Pick where you want to go on in the learning path.'**
+  String get chat_notice_chooseNextSubgoal;
+
   /// No description provided for @chat_notice_emptyObjectives.
   ///
   /// In en, this message translates to:
@@ -4977,6 +5013,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to the question'**
   String get chat_notice_toQuestion_button;
+
+  /// No description provided for @chat_notice_toLearningPath_button.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the learning path'**
+  String get chat_notice_toLearningPath_button;
 
   /// No description provided for @questions_page_title.
   ///
@@ -5427,6 +5469,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{The stored lesson counts again once you untick this.} other{The {count} stored lessons count again once you untick this.}}'**
   String classes_alwaysLesson_kept(int count);
+
+  /// The tick on a class whose students may start any subgoal of their traject from the learning path (#400)
+  ///
+  /// In en, this message translates to:
+  /// **'Students choose their subgoal themselves'**
+  String get classes_freeChoice_label;
+
+  /// No description provided for @classes_freeChoice_note.
+  ///
+  /// In en, this message translates to:
+  /// **'In the learning path they can start any subgoal of the traject, forward and back, whenever they want.'**
+  String get classes_freeChoice_note;
 
   /// No description provided for @classes_dialog_new_title.
   ///
