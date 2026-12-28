@@ -79,6 +79,7 @@ import 'flows/no_follow_up_after_right.dart' as no_follow_up_after_right;
 import 'flows/no_progress.dart' as no_progress;
 import 'flows/notch_drop_attempts.dart' as notch_drop_attempts;
 import 'flows/oefening_xp.dart' as oefening_xp;
+import 'flows/open_lo_before_stuck.dart' as open_lo_before_stuck;
 import 'flows/options_panel.dart' as options_panel;
 import 'flows/output_panel_idle.dart' as output_panel_idle;
 import 'flows/own_key.dart' as own_key;
@@ -209,6 +210,7 @@ void main() {
   status_report_retry.main();
   stuck_advance_progress.main();
   stuck_own_questions.main();
+  open_lo_before_stuck.main();
   subgoal_segments.main();
   mastery_guard.main();
   follow_up_after_partial.main();

@@ -612,6 +612,9 @@ class TutorService extends Notifier<TutorState> {
       // The recheck slot's core LOs and order (#275): the milestones of the
       // student's traject only (#356).
       getMilestones: () => ref.read(studentMilestonesProvider)(),
+      // How long each LO has waited, across sessions (#399).
+      getAskedLoIds: (id) =>
+          ref.read(turnHistoryServiceProvider).listAskedLoIds(id),
     );
   }
 

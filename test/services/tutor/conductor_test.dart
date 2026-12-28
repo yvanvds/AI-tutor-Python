@@ -67,6 +67,11 @@ class _Fakes {
   final List<Milestone> milestones = [];
   bool milestonesFail = false;
 
+  /// The LOs asked on a subgoal in earlier sessions, oldest first, as
+  /// `turn_history` has them (#399); with [askedFail] the read throws.
+  final Map<String, List<String>> askedLoIds = {};
+  bool askedFail = false;
+
   String _key(String subgoalId, String loId) => '${subgoalId}__$loId';
 }
 
@@ -128,6 +133,10 @@ ConductorDeps _buildDeps(_Fakes f) {
     getMilestones: () async {
       if (f.milestonesFail) throw StateError('milestones unavailable');
       return f.milestones;
+    },
+    getAskedLoIds: (id) async {
+      if (f.askedFail) throw StateError('turn_history unavailable');
+      return f.askedLoIds[id] ?? const [];
     },
   );
 }
@@ -7238,9 +7247,10 @@ void main() {
     test('stuck is not full: it shows the right answers it needs, and a '
         'right answer counts it down', () async {
       final f = onHard();
-      // Six own questions, μ 0.36: stuck (§4.4, #278), and under lo-b's
-      // 0.5, so the question goes to lo-a.
+      // Six own questions, μ 0.36: stuck (§4.4, #278). So is lo-b, at a
+      // higher μ: with no open LO left the question goes to lo-a (#399).
       seed(f, 'lo-a', 2, 3.5, atCalibration: false, ownQuestions: 6);
+      seed(f, 'lo-b', 3, 3, atCalibration: false, ownQuestions: 6);
       final c = Conductor(deps: _buildDeps(f));
       await c.setTarget();
       final b = f.beliefs[f._key('s1', 'lo-a')]!;
@@ -8984,6 +8994,371 @@ void main() {
       expect(outcome.droppedSignals, isEmpty);
       expect(s.f.calibration.recentAnswers, hasLength(1));
       expect(s.f.beliefs.values.single.beta, greaterThan(1.0));
+    });
+  });
+
+  // #399 (CONDUCTOR_POLICY §2.1): open LOs before stuck ones, and no open LO
+  // waits longer than `openLoMaxWait` questions on the subgoal's other LOs.
+  group('#399 open before stuck, and a limit on the wait (§2.1)', () {
+    const maxWait = PolicyConstants.openLoMaxWait;
+    final now = DateTime.now().toUtc();
+
+    LearningObjective lo(String id, {bool optional = false}) =>
+        LearningObjective(
+          id: id,
+          statement: id,
+          kind: LoKind.apply,
+          optional: optional,
+        );
+
+    LoBelief belief(
+      String loId,
+      double alpha,
+      double beta, {
+      int own = 2,
+      bool mastered = false,
+    }) => LoBelief(
+      subgoalId: 's',
+      loId: loId,
+      alpha: alpha,
+      beta: beta,
+      lastUpdatedAt: now,
+      lastQuestionType: 'completeCodeQuestion',
+      lastProbedAt: now,
+      ownQuestions: own,
+      ownQuestionsRight: mastered ? 2 : 0,
+      ownQuestionsRightNonMcq: mastered ? 2 : 0,
+      lastPositiveAtCalibratedAt: mastered ? now : null,
+      highestPositiveDifficulty: mastered ? QuestionDifficulty.medium : null,
+      firstMasteredAt: mastered ? now : null,
+    );
+    LoBelief stuck(String loId, {double beta = 6}) =>
+        belief(loId, 2, beta, own: 6);
+    LoBelief masteredLo(String loId) => belief(loId, 9, 1, mastered: true);
+
+    Future<({Conductor c, _Fakes f})> setup(
+      List<LearningObjective> objectives,
+      List<LoBelief> beliefs, {
+      List<String> asked = const [],
+      bool askedFail = false,
+    }) async {
+      final f = _Fakes();
+      final root = Goal(id: 'r', title: 'r', order: 0);
+      final subgoal = Goal(
+        id: 's',
+        title: 's',
+        parentId: 'r',
+        order: 0,
+        objectives: objectives,
+      );
+      final next = Goal(
+        id: 'next',
+        title: 'next',
+        parentId: 'r',
+        order: 1000,
+        objectives: [lo('n')],
+      );
+      f.roots.add(root);
+      f.children[root.id] = [subgoal, next];
+      f.selection = GoalSelectionState(
+        selectedRoot: root,
+        selectedChild: subgoal,
+      );
+      f.calibration = const StudentCalibration(
+        difficulty: QuestionDifficulty.medium,
+      );
+      f.askedLoIds['s'] = asked;
+      f.askedFail = askedFail;
+      for (final b in beliefs) {
+        f.beliefs[f._key('s', b.loId)] = b;
+      }
+      final c = Conductor(deps: _buildDeps(f));
+      await c.setTarget();
+      return (c: c, f: f);
+    }
+
+    Future<TurnOutcome> answer(
+      ({Conductor c, _Fakes f}) s,
+      QuestionPlan plan, {
+      AnswerQuality quality = AnswerQuality.wrong,
+      LoSignalKind kind = LoSignalKind.negative,
+      bool isFollowUp = false,
+    }) {
+      if (!isFollowUp) s.c.notePlannedQuestion(plan);
+      return s.c.integrateAnswer(
+        plan: plan,
+        answer: GradedAnswer(
+          overallQuality: quality,
+          isFollowUp: isFollowUp,
+          chainDepth: isFollowUp ? 1 : 0,
+          signals: [
+            GradedSignal(
+              subgoalId: 's',
+              loId: plan.targetLOs.single.id,
+              kind: kind,
+              strength: LoSignalStrength.strong,
+            ),
+          ],
+        ),
+      );
+    }
+
+    test(
+      'a stuck LO is not asked while an open one is left, however low its '
+      'mean — not even to avoid asking the open one twice in a row',
+      () async {
+        final s = await setup(
+          [lo('sunk'), lo('open'), lo('done')],
+          [stuck('sunk'), belief('open', 3, 1), masteredLo('done')],
+        );
+        for (var i = 0; i < 3; i++) {
+          final plan = _expectQuestion(await s.c.planNext());
+          expect(plan.targetLOs.single.id, 'open', reason: 'question $i');
+          expect(plan.reason.chosenReason, isNot(contains('stuck')));
+          // Neutral: `open` stays where it is.
+          await answer(
+            s,
+            plan,
+            quality: AnswerQuality.partial,
+            kind: LoSignalKind.neutral,
+          );
+        }
+      },
+    );
+
+    test('an open optional LO, too, goes before a stuck one', () async {
+      final s = await setup(
+        [lo('sunk'), lo('extra', optional: true)],
+        [stuck('sunk'), belief('extra', 3, 1)],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'extra');
+    });
+
+    test('five own questions are not stuck yet: the lowest mean goes '
+        'first', () async {
+      final s = await setup(
+        [lo('low'), lo('open')],
+        [belief('low', 2, 6, own: 5), belief('open', 3, 1)],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'low');
+    });
+
+    test('only stuck LOs left: they get their turn, the lowest mean first, '
+        'without a limit on the wait', () async {
+      final s = await setup(
+        [lo('a'), lo('b'), lo('c')],
+        [stuck('a'), stuck('b', beta: 9), stuck('c', beta: 5)],
+        asked: ['c', for (var i = 0; i < 10; i++) i.isEven ? 'a' : 'b'],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'b');
+      expect(plan.reason.chosenReason, contains('only stuck LOs left'));
+    });
+
+    test('a subgoal of mastered and stuck LOs only still advances, and names '
+        'the stuck one', () async {
+      final s = await setup(
+        [lo('sunk'), lo('last'), lo('done')],
+        [
+          stuck('sunk'),
+          // One right answer away from the bar.
+          belief('last', 5, 1).copyWith(
+            lastPositiveAtCalibratedAt: now,
+            ownQuestionsRight: 1,
+            ownQuestionsRightNonMcq: 1,
+          ),
+          masteredLo('done'),
+        ],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'last');
+      final outcome = await answer(
+        s,
+        plan,
+        quality: AnswerQuality.correct,
+        kind: LoSignalKind.positive,
+      );
+      expect(outcome.subgoalAdvanced, isTrue);
+      final event = outcome.signalEvents.singleWhere(
+        (e) => e.kind == TurnSignalEventKind.stuckLoAdvance,
+      );
+      expect(event.details['stuckLoIds'], ['sunk']);
+      expect(s.f.selection.activeChildGoal?.id, 'next');
+    });
+
+    test('an open LO that waited $maxWait questions goes first, whatever its '
+        'mean; one question earlier the lowest mean does', () async {
+      final objectives = [lo('weak1'), lo('weak2'), lo('nearly')];
+      final beliefs = [
+        belief('weak1', 2, 4),
+        belief('weak2', 2, 5),
+        belief('nearly', 5, 1),
+      ];
+      List<String> asked(int others) => [
+        'nearly',
+        for (var i = 0; i < others; i++) i.isEven ? 'weak1' : 'weak2',
+      ];
+      final early = await setup(objectives, beliefs, asked: asked(maxWait - 1));
+      final before = _expectQuestion(await early.c.planNext());
+      expect(before.targetLOs.single.id, 'weak2');
+      expect(before.reason.chosenReason, contains('lowest mean'));
+
+      final due = await setup(objectives, beliefs, asked: asked(maxWait));
+      final plan = _expectQuestion(await due.c.planNext());
+      expect(plan.targetLOs.single.id, 'nearly');
+      expect(plan.reason.chosenReason, contains('waited longest'));
+    });
+
+    test('an LO never asked has waited since the first question on the '
+        'subgoal', () async {
+      final s = await setup(
+        [lo('weak1'), lo('weak2'), lo('never')],
+        [belief('weak1', 2, 4), belief('weak2', 2, 5)],
+        asked: [for (var i = 0; i < maxWait; i++) i.isEven ? 'weak1' : 'weak2'],
+      );
+      final plan = _expectQuestion(await s.c.planNext());
+      expect(plan.targetLOs.single.id, 'never');
+    });
+
+    test('several over the limit: the one that waited longest, on a tie the '
+        'lowest mean', () async {
+      final objectives = [lo('weak'), lo('b'), lo('c'), lo('d')];
+      final beliefs = [
+        belief('weak', 2, 4),
+        belief('b', 3, 1),
+        belief('c', 4, 1),
+        belief('d', 3, 2),
+      ];
+      final longest = await setup(
+        objectives,
+        beliefs,
+        asked: ['c', 'b', 'd', for (var i = 0; i < 7; i++) 'weak'],
+      );
+      expect(
+        (await longest.c.planNext()).targetLOs.single.id,
+        'c',
+        reason: 'asked longest ago, highest mean',
+      );
+      // Never asked, all three: `d` has the lowest mean.
+      final tie = await setup(
+        objectives,
+        beliefs,
+        asked: [for (var i = 0; i < 7; i++) 'weak'],
+      );
+      expect((await tie.c.planNext()).targetLOs.single.id, 'd');
+    });
+
+    test('with six open LOs, the most a subgoal has, none waits longer than '
+        '$maxWait questions, and the weak ones still get more', () async {
+      const weak = {'a', 'b'};
+      final ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+      final s = await setup([for (final id in ids) lo(id)], const []);
+      final asked = <String>[];
+      for (var i = 0; i < 60; i++) {
+        final plan = _expectQuestion(await s.c.planNext());
+        final target = plan.targetLOs.single.id;
+        for (final id in ids) {
+          final waited = asked.length - 1 - asked.lastIndexOf(id);
+          expect(
+            id == target ? 0 : waited,
+            lessThan(maxWait),
+            reason: 'question $i went to $target while $id waited $waited',
+          );
+        }
+        asked.add(target);
+        await answer(s, plan);
+        // Every LO stays open: held at its mean, never six own questions.
+        s.f.beliefs[s.f._key('s', target)] = weak.contains(target)
+            ? belief(target, 2, 4)
+            : belief(target, 3, 1);
+      }
+      int count(String id) => asked.where((a) => a == id).length;
+      expect(count('a') + count('b'), greaterThan(count('c') + count('d')));
+    });
+
+    test('the count goes on in the session, and starts there when the '
+        'history cannot be read', () async {
+      final s = await setup(
+        [lo('weak1'), lo('weak2'), lo('nearly')],
+        [belief('weak1', 2, 4), belief('weak2', 2, 5), belief('nearly', 5, 1)],
+        asked: ['nearly', 'weak1', 'weak2', 'weak1', 'weak2'],
+        askedFail: true,
+      );
+      final asked = <String>[];
+      for (var i = 0; i <= maxWait; i++) {
+        final plan = _expectQuestion(await s.c.planNext());
+        // Planning twice changes nothing: only an answer counts.
+        expect(
+          (await s.c.planNext()).targetLOs.single.id,
+          plan.targetLOs.single.id,
+        );
+        asked.add(plan.targetLOs.single.id);
+        await answer(
+          s,
+          plan,
+          quality: AnswerQuality.partial,
+          kind: LoSignalKind.neutral,
+        );
+        // A follow-up is no question on its own.
+        await answer(
+          s,
+          plan,
+          quality: AnswerQuality.partial,
+          kind: LoSignalKind.neutral,
+          isFollowUp: true,
+        );
+      }
+      expect(asked.sublist(0, maxWait), isNot(contains('nearly')));
+      expect(asked.last, 'nearly');
+      expect(
+        s.f.debugEvents.map((e) => e.$1),
+        contains('conductor.asked_los_unread'),
+      );
+    });
+
+    test('a warm-up review in between neither counts nor resets', () async {
+      final s = await setup(
+        [lo('weak1'), lo('weak2'), lo('nearly')],
+        [belief('weak1', 2, 4), belief('weak2', 2, 5), belief('nearly', 5, 1)],
+        asked: [
+          'nearly',
+          for (var i = 0; i < maxWait - 1; i++) i.isEven ? 'weak1' : 'weak2',
+        ],
+      );
+      // "next" was mastered long ago: the session opens with a review of it.
+      final old = now.subtract(const Duration(days: 40));
+      s.f.beliefs[s.f._key('next', 'n')] = LoBelief(
+        subgoalId: 'next',
+        loId: 'n',
+        alpha: 9,
+        beta: 1,
+        lastUpdatedAt: old,
+        lastPositiveAtCalibratedAt: old,
+        firstMasteredAt: old,
+      );
+      final review = await s.c.planNext();
+      expect(review.isWarmUp, isTrue);
+      s.c.notePlannedQuestion(review);
+      await s.c.integrateAnswer(
+        plan: review,
+        answer: const GradedAnswer(
+          overallQuality: AnswerQuality.correct,
+          signals: [
+            GradedSignal(
+              subgoalId: 'next',
+              loId: 'n',
+              kind: LoSignalKind.positive,
+              strength: LoSignalStrength.strong,
+            ),
+          ],
+        ),
+      );
+      final fifth = _expectQuestion(await s.c.planNext());
+      expect(fifth.targetLOs.single.id, 'weak2', reason: 'waited 5, not 6');
+      await answer(s, fifth);
+      expect((await s.c.planNext()).targetLOs.single.id, 'nearly');
     });
   });
 }

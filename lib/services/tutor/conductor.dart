@@ -501,6 +501,7 @@ class ConductorDeps {
     required this.upsertLoBelief,
     required this.appendTurnHistory,
     this.getMilestones = _noMilestones,
+    this.getAskedLoIds = _nothingAsked,
   });
 
   final GoalSelectionState Function() getGoalSelection;
@@ -573,6 +574,15 @@ class ConductorDeps {
   final Future<List<Milestone>> Function() getMilestones;
 
   static Future<List<Milestone>> _noMilestones() async => const [];
+
+  /// The LO of every question the student answered on a subgoal, oldest
+  /// first, follow-ups left out — from `turn_history`, so that how long an
+  /// LO has waited (§2.1, #399) carries over to the next session. Read once
+  /// per session and subgoal; after a failed read the count starts at the
+  /// session.
+  final Future<List<String>> Function(String subgoalId) getAskedLoIds;
+
+  static Future<List<String>> _nothingAsked(String subgoalId) async => const [];
 }
 
 class Conductor {
@@ -582,6 +592,15 @@ class Conductor {
 
   // Per-subgoal in-flight state. Reset on every advance.
   String? _lastTargetLoId;
+
+  /// The LO of every question answered on the active subgoal, oldest first:
+  /// what an LO's wait is counted from ([_waited], §2.1, #399). Read from
+  /// `turn_history` at the first ordinary plan on the subgoal
+  /// ([_askedOn]), and extended by each answer after that. An answer, not a
+  /// fired question, counts: that is what the history has, so a restart
+  /// reads the same count — and an LO whose question was never answered is
+  /// still waiting.
+  ({String subgoalId, List<String> loIds})? _asked;
 
   // Sustained-failure counter (CONDUCTOR_POLICY §7.3). Per-session, not
   // persisted: a fresh `setTarget()` clears it.
@@ -728,6 +747,7 @@ class Conductor {
     }
     final goal = _activeChildGoal;
     _lastTargetLoId = null;
+    _asked = null;
     _recentFallbacks.clear();
     _degraded = false;
     _cascadeDepth = 0;
@@ -811,6 +831,7 @@ class Conductor {
     // Snapshots after applying decay.
     final snapshots = <String, BeliefSnapshot>{};
     final masteredLoIds = <String>{};
+    final stuckLoIds = <String>{};
     for (final lo in objectives) {
       final b = byId[lo.id];
       if (b == null) {
@@ -829,6 +850,8 @@ class Conductor {
       snapshots[lo.id] = snap;
       if (isMastered(snap, b)) {
         masteredLoIds.add(lo.id);
+      } else if (isStuck(snap, ownQuestions: b.ownQuestions)) {
+        stuckLoIds.add(lo.id);
       }
     }
 
@@ -847,25 +870,38 @@ class Conductor {
     String chosenReason;
 
     if (unmastered.isNotEmpty) {
-      // Lowest mean, weight as tiebreaker (CONDUCTOR_POLICY §2.1). Every
-      // unmastered LO is a candidate: since forgetting per answer (#278) an
-      // LO's mean moves on every answer, so there is no saturated LO left
-      // to filter out and no highest-mean fallback for one — an old doc at
-      // the cap shrinks to below it at its next write.
-      // Recency guard skips the previously-probed LO if alternatives exist.
-      var pool = unmastered
-          .where((lo) => lo.id != _lastTargetLoId)
+      // #399 (CONDUCTOR_POLICY §2.1): a stuck LO (§4.4) only gets a turn
+      // when every unmastered LO is stuck. It no longer holds the subgoal
+      // back, the open ones do; the recheck slot (§2.6) brings it back once
+      // the subgoal has advanced.
+      final open = unmastered
+          .where((lo) => !stuckLoIds.contains(lo.id))
           .toList(growable: false);
-      if (pool.isEmpty) pool = unmastered;
-      pool = pool.toList()
-        ..sort((a, b) {
-          final ma = snapshots[a.id]!.mean;
-          final mb = snapshots[b.id]!.mean;
-          if (ma != mb) return ma.compareTo(mb);
-          // Higher weight wins on near-equal means.
-          return b.weight.compareTo(a.weight);
-        });
+      final group = open.isNotEmpty ? open : unmastered;
+      // Recency guard skips the previously-probed LO if the group has
+      // another one.
+      var pool = group.where((lo) => lo.id != _lastTargetLoId).toList();
+      if (pool.isEmpty) pool = group.toList();
+      // Lowest mean, weight as tiebreaker. Every open LO is a candidate:
+      // since forgetting per answer (#278) an LO's mean moves on every
+      // answer, so there is no saturated LO left to filter out and no
+      // highest-mean fallback for one — an old doc at the cap shrinks to
+      // below it at its next write.
+      int byNeed(LearningObjective a, LearningObjective b) {
+        final ma = snapshots[a.id]!.mean;
+        final mb = snapshots[b.id]!.mean;
+        if (ma != mb) return ma.compareTo(mb);
+        // Higher weight wins on near-equal means.
+        return b.weight.compareTo(a.weight);
+      }
+
+      pool.sort(byNeed);
       target = pool.first;
+      // #399: no open LO waits longer than `openLoMaxWait` questions on the
+      // subgoal's other LOs.
+      final waitedLongest = open.isEmpty
+          ? null
+          : _waitedLongest(pool, await _askedOn(subgoal.id), byNeed);
       // Curriculum-order short-circuit during cold start: if every
       // snapshot is the prior, "lowest mean" ties on every LO — pick the
       // first in authoring order (CONDUCTOR_POLICY §1.1).
@@ -874,10 +910,15 @@ class Conductor {
         return snap.alpha == PolicyConstants.prior &&
             snap.beta == PolicyConstants.prior;
       });
-      if (allFresh) {
+      if (waitedLongest != null) {
+        target = waitedLongest;
+        chosenReason = 'open LO that waited longest';
+      } else if (allFresh) {
         target = unmastered.first;
         chosenReason = 'cold start: first LO in order';
-      } else if (pool.length < unmastered.length) {
+      } else if (open.isEmpty) {
+        chosenReason = 'only stuck LOs left: lowest mean';
+      } else if (pool.length < group.length) {
         chosenReason = 'lowest mean (recency relaxed)';
       } else {
         chosenReason = 'lowest mean unmastered';
@@ -938,6 +979,54 @@ class Conductor {
     );
   }
 
+  /// The LOs asked on [subgoalId] so far ([_asked]), read on first use.
+  Future<List<String>> _askedOn(String subgoalId) async {
+    final known = _asked;
+    if (known != null && known.subgoalId == subgoalId) return known.loIds;
+    var loIds = <String>[];
+    try {
+      loIds = [...await _deps.getAskedLoIds(subgoalId)];
+    } catch (e) {
+      _deps.recordDebugEvent('conductor.asked_los_unread', {'error': '$e'});
+    }
+    _asked = (subgoalId: subgoalId, loIds: loIds);
+    return loIds;
+  }
+
+  /// How many questions on other LOs came since the last one on [loId]; all
+  /// of [asked] when it was never asked.
+  static int _waited(String loId, List<String> asked) =>
+      asked.length - 1 - asked.lastIndexOf(loId);
+
+  /// The LO of [pool] that must be asked now, so that none of them waits
+  /// longer than `openLoMaxWait` questions (§2.1, #399): the one that
+  /// waited longest, on a tie the first by [byNeed]. `null` when nothing is
+  /// pressing.
+  ///
+  /// One question serves one LO, so several near the limit at once have to
+  /// start before it: with the longest wait first, the LO at position `i`
+  /// gets its turn after `i` more questions. When that would be past the
+  /// limit for any of them, the first goes now. With up to seven open LOs
+  /// that keeps every wait within the limit; with more, no order can.
+  static LearningObjective? _waitedLongest(
+    List<LearningObjective> pool,
+    List<String> asked,
+    int Function(LearningObjective, LearningObjective) byNeed,
+  ) {
+    if (asked.isEmpty) return null;
+    final waiting = pool.toList()
+      ..sort((a, b) {
+        final byWait = _waited(b.id, asked).compareTo(_waited(a.id, asked));
+        return byWait != 0 ? byWait : byNeed(a, b);
+      });
+    for (var i = 0; i < waiting.length; i++) {
+      if (_waited(waiting[i].id, asked) + i >= PolicyConstants.openLoMaxWait) {
+        return waiting.first;
+      }
+    }
+    return null;
+  }
+
   /// The next question on a subgoal the student picked back up from the
   /// Leerpad (#280, CONDUCTOR_POLICY §1.6), to finish it or to review it.
   ///
@@ -949,6 +1038,10 @@ class Conductor {
   /// the question before is skipped while the group has another. The type
   /// as for any probe (§2.2), with #279's rule while the LO is not mastered
   /// now, at the calibration and its notch drops (§2.3).
+  ///
+  /// The order of #399 (a stuck LO last, a limit on the wait) is not used
+  /// here: this subgoal advances on nothing, and a stuck LO is what the
+  /// student may have come back for.
   Future<QuestionPlan> _planSelfChosen(Goal subgoal) async {
     final objectives = subgoal.objectives;
     final beliefs = await _deps.getLoBeliefsForSubgoal(subgoal.id);
@@ -1987,6 +2080,18 @@ class Conductor {
       } else {
         _attemptsWithoutCorrect[key] = (_attemptsWithoutCorrect[key] ?? 0) + 1;
       }
+    }
+
+    // #399: one more question on the active subgoal, for how long its other
+    // LOs have waited (§2.1) — whatever the answer or its signals. Not a
+    // follow-up, and not a question on another subgoal.
+    final asked = _asked;
+    if (targetLo != null &&
+        !answer.isFollowUp &&
+        !plan.isOffSubgoal &&
+        asked != null &&
+        asked.subgoalId == subgoal.id) {
+      asked.loIds.add(targetLo.id);
     }
 
     // ---- Belief updates --------------------------------------------------

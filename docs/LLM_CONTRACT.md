@@ -69,8 +69,10 @@ Inputs:
   before; the teacher-authored question instructions point at it for "do
   not repeat yourself" and say what counts as a repeat: the same exercise
   with other names, texts or numbers is one (section "05 Variety" of each
-  question doc, its text in `instructions-export.md`, #244). Kept by the
-  app, dropped on sign-out.
+  question doc, its text in `instructions-export.md`, #244). Since #399
+  that section also asks for another aspect of the LO when the latest
+  lines on it test the same one, also in other code. Kept by the app,
+  dropped on sign-out.
 
   Through 2.8.0 a line was `type | loId | core`: the prompt followed by the
   code, cut at 160 characters together. A prompt is mostly the story

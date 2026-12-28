@@ -215,6 +215,15 @@ class PolicyConstants {
   /// At most this many subgoals can auto-skip in a row.
   static const int cascadeSkipCap = 1;
 
+  // ---- LO choice (CONDUCTOR_POLICY §2.1) ----------------------------------
+
+  /// The most questions on other LOs of its subgoal an open LO — not
+  /// mastered, not stuck — waits before it is asked again (#399), however
+  /// low the others' means are. Six, the teacher's choice (2026-12-28): on
+  /// "lowest mean first" alone two weak LOs took 18 of 27 questions, while
+  /// one that needed a single right answer waited 15.
+  static const int openLoMaxWait = 6;
+
   // ---- Difficulty per question (CONDUCTOR_POLICY §2.3) --------------------
 
   /// The second notch-drop rule (#227): after this many attempts on one LO
