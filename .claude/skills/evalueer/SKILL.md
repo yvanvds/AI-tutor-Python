@@ -68,11 +68,12 @@ leerkracht. Het script print het overzicht en de paden van het concept
 De kop noemt het *verwachte niveau* van de mijlpaal: vanaf welk hoogste
 niveau een aangetoond kerndoel als kern telt (in de sidecar
 `expectedDifficulty`). Onder *Bijna* staan per leerdoel de *herkomst* van
-μ (hoeveel vragen en hoeveel daarvan juist, en wat van elders kwam:
-vervolgvragen, incidentele signalen, transfer-krediet), het *hoogste
-niveau* en de *laatste vragen*; onder *Ver* de herkomst. Hoe je ze leest,
-staat in de kop van het concept en in de README (*Wat de diagnostiek
-kan*).
+μ (de eigen vragen, hoeveel daarvan juist en hoeveel van die juiste open,
+dus geen meerkeuze; dan wat van elders kwam: signalen bij vragen over een
+ander doel, vervolgvragen, incidentele signalen, transfer-krediet), het
+*hoogste niveau* en de *laatste vragen*; onder *Ver* de herkomst. Hoe je ze
+leest, staat in de kop van het concept en in de README (*Wat de
+diagnostiek kan*).
 
 Draai ook `validate --klas <klas>` en meld kort of de replay de opslag
 reproduceert. Een afwijking wijst op een client op een oude build (kolom
@@ -87,7 +88,9 @@ Per leerling met data schrijf je in het concept onder *Voor de leerkracht
 concept en gaat nergens heen. Wat erin hoort: wat de leerkracht moet weten
 om te beslissen — welke doelen bijna gehaald zijn en hoe dicht, een
 fossiel (lang niet meer bevraagd terwijl recent werk op zijn niveau goed
-is), een afwezigheid, een profiel dat op iets specifieks wijst, doelen
+is), een les zonder oefeningen (het concept zegt "geen oefeningen in de
+les van <datum>": afwezig, of in de klas met een laptop die niet werkte,
+de data zegt niet welk), een profiel dat op iets specifieks wijst, doelen
 die *te weinig bevraagd* zijn om aangetoond te kunnen worden (het concept
 markeert ze; een laag punt door drie extra doelen met elk twee vragen is
 iets anders dan een laag punt door zes gemiste kerndoelen). Noem een
@@ -135,11 +138,17 @@ lijkt.
 1. **Leid de maat af.** Lees bij elk doel dat hij meetelde in het concept
    wat het met de andere gemeen heeft: μ (de drempel; op 23-09 ongeveer
    0,78), het *hoogste niveau* tegenover het verwachte niveau in de kop,
-   het aantal vragen en hoeveel daarvan juist (*herkomst*), de *laatste
-   vragen*, signalen uit andere doelen (incidenteel en transfer-krediet in
-   de herkomst, *signalen vanuit ander doel*), en de klasobservatie die hij
+   de eigen vragen, hoeveel daarvan juist en hoeveel van die juiste open
+   (*herkomst*), de *laatste vragen*, signalen uit andere doelen (bij
+   vragen over een ander doel, incidenteel en transfer-krediet in de
+   herkomst, *signalen vanuit ander doel*), en de klasobservatie die hij
    erbij gaf. Zeg de maat in één zin, bv. "μ vanaf ongeveer 0,78, hoogste
    niveau minstens het verwachte, meer dan tien vragen, de laatste juist".
+   Vraagt de maat een aantal juiste eigen vragen (op 14-12: minstens twee),
+   lees het in de herkomst: "4 eigen vragen (3 juist, waarvan 1 open)".
+   Die telt alleen vragen met het doel zelf als doel, zoals de stempel van
+   formule 1.1 (minstens 2 juist, waarvan minstens 1 open); wat bij vragen
+   over een ander doel gezegd werd, staat er apart achter.
    Zeg ook welk deel alleen op klasobservatie rust: dat kun je in de data
    niet nalopen, dus vraag je het hem per kandidaat.
 2. **Loop de hele klas na.** Voor elke leerling, elk doel onder *Bijna*
@@ -157,8 +166,10 @@ lijkt.
 3. **Voorwaardelijke beslissingen.** "Tel het mee als de laatste
    oefeningen juist zijn" beantwoord jij, uit de data, per doel. De regel
    *laatste vragen* in het concept komt uit `direct_signals` van de
-   herspeling: de laatste vijf vragen over dat doel, per dag, en "(de
-   laatste N juist)" als de reeks juiste langer is. Geef per doel de
+   herspeling: de laatste vijf rechtstreekse oordelen over dat doel, per
+   dag, en "(de laatste N juist)" als de reeks juiste langer is. Daar
+   staat ook een oordeel bij een vraag over een ander doel tussen; vraagt
+   de voorwaarde naar eigen vragen, lees dan de herkomst. Geef per doel de
    voorwaarde, die regel zoals ze in het concept staat, en je antwoord:
    voldaan (dan telt het, met het punt uit `what-if`) of niet. Een
    vervolgvraag of een incidenteel signaal is geen vraag en staat er niet
@@ -166,11 +177,11 @@ lijkt.
    laatste vijf, of het doel staat onder *Ver*, zonder die regel), zeg dat
    en vraag het hem; vul het niet zelf in.
 4. **Een hoge μ met weinig vragen.** Voor je een bijna-doel "gekend"
-   noemt, zeg je waar μ vandaan komt: de *herkomst*. μ 0,91 op "2 vragen
-   (0 juist) · incidenteel 14 juist" zegt dat de grader het doel juist zag
-   gebruiken bij iets anders, niet dat de leerling een vraag erover juist
-   beantwoordde; er is geen hoogste niveau. De leerkracht mag het
-   meetellen, maar dan weet hij waarop.
+   noemt, zeg je waar μ vandaan komt: de *herkomst*. μ 0,91 op "2 eigen
+   vragen (0 juist) · incidenteel 14 juist" zegt dat de grader het doel
+   juist zag gebruiken bij iets anders, niet dat de leerling een vraag
+   erover juist beantwoordde; er is geen hoogste niveau. De leerkracht mag
+   het meetellen, maar dan weet hij waarop.
 5. **Leg het voor en stop.** Geef in het gesprek de maat, per leerling de
    extra doelen met hun punt, de twijfelgevallen, het antwoord op elke
    voorwaardelijke beslissing en de doelen met een hoge μ van elders.
@@ -249,6 +260,14 @@ terug; reken het dan eerst op papier uit", "loop het script regel voor
 regel na", "denk eraan dat input altijd tekst geeft". Tempo en aandacht
 mogen wel ("maak meer oefeningen per les", "neem meer tijd"): dat kiest de
 leerling zelf.
+
+**Geen losse afwezige dag.** De rapporttekst noemt geen afzonderlijke dag
+waarop je er niet was. Het concept kent zo'n dag alleen als "geen
+oefeningen in de les van <datum>", en dat kan ook een leerling zijn die in
+de klas zat met een laptop die niet werkte (op 14-12 was dat zo). Een
+afwezigheid komt er alleen in als ze het punt echt verklaart, bijvoorbeeld
+als je hele onderdelen van de cursus miste. Onder *Voor de leerkracht* mag
+ze blijven staan.
 
 **Woorden die niet in de rapporttekst mogen** — begrippen uit de app die
 ouders niet kennen, of getallen die niemand kan plaatsen: mijlpaal (zeg:

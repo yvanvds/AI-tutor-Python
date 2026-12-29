@@ -470,6 +470,29 @@ TURNS["u-nora"] = [
       for i in range(2)],
 ]
 
+# #396: a class of one made-up student on a build with formula 1.1. Two own
+# questions about fix_a3 on 09-08, both picks and right; then, on 09-10,
+# four questions about write_a2 in which she writes code, three right and
+# one wrong, and the grader names fix_a3 on each of them, the same way.
+# Those four are direct signals on fix_a3, no own question: its herkomst
+# counts 2 own questions, not 6, and none of them open, so 1.1 does not
+# stamp it.
+KLAS_EIGEN = "6EIGEN"
+ACCOUNTS += [
+    {"uid": "u-mona", "firstName": "Mona", "lastName": "Eigen", "className": KLAS_EIGEN,
+     "updatedAt": "2026-09-10T10:00:00Z", "calibration": {"difficulty": "medium"}},
+]
+_BUILD_11 = {"clientVersion": "2.13.0+30"}
+TURNS["u-mona"] = [
+    *[_turn(f"2026-09-08T09:0{i}:00.000Z", "sg-a", "fix_a3", uid="u-mona", **_BUILD_11) for i in (0, 5)],
+    *[_turn(f"2026-09-10T09:{m:02d}:00.000Z", "sg-a", "write_a2", uid="u-mona", questionType="writeCodeQuestion",
+            overallQuality="correct" if m < 15 else "wrong",
+            loSignals=[_sig("sg-a", "write_a2", "moderate", "positive" if m < 15 else "negative"),
+                       _sig("sg-a", "fix_a3", "moderate", "positive" if m < 15 else "negative")],
+            **_BUILD_11)
+      for m in (0, 5, 10, 15)],
+]
+
 JUSTIFICATION = "Verantwoording van je score\n\nJe kan B1 voorspellen.\n\nFeedback\n\nGa zo door."
 COUNTED = ("staleLoCount", "supervisedTurns", "homeTurns")
 
@@ -613,7 +636,7 @@ class OffSubgoalDraftTest(_CommandTest):
         # Its μ came from the side, and the concept says so (#189).
         self.assertIn(
             "`fix_a3` (uitbreiding) — μ 0.87 — bijna — te weinig vragen om aan te tonen\n"
-            "  - herkomst: 0 vragen · incidenteel 3 juist / 0 fout\n"
+            "  - herkomst: 0 eigen vragen · incidenteel 3 juist / 0 fout\n"
             "  - hoogste niveau: nog geen rechtstreeks juist antwoord\n"
             "  - laatste vragen: geen\n",
             mine,
@@ -664,13 +687,24 @@ class AuditRecordDraftTest(_CommandTest):
 
     def test_a_day_with_only_audit_records_is_no_class_day_and_no_presence(self):
         # 09-17 (Eva and Fien only opened the app) is no class day; on 09-15
-        # the class worked and Gust only got a redirect.
+        # the class worked and Gust only got a redirect. The concept says
+        # what the data knows, not that he was absent (#396): a laptop that
+        # did not work looks the same.
         gust_row = next(line for line in self.stdout.splitlines() if line.lstrip().startswith("Gust Model"))
-        self.assertTrue(gust_row.endswith("afwezig: 2026-09-15"), gust_row)
-        self.assertIn("- **Afwezig** terwijl de klas werkte: 2026-09-15\n", self.section(self.md, "Gust Model"))
+        self.assertTrue(gust_row.endswith("geen oefeningen in de les van 2026-09-15"), gust_row)
+        gust = self.section(self.md, "Gust Model")
+        self.assertIn(
+            "- **Geen oefeningen in de les van** 2026-09-15, terwijl de klas werkte"
+            " (afwezig, of in de klas met een laptop die niet werkte: de data zegt niet welk)\n",
+            gust,
+        )
+        row = next(line for line in self.md.splitlines() if line.startswith("| Gust Model |"))
+        self.assertIn("| geen oefeningen in de les van 09-15,", row)
+        self.assertNotIn("afwezig", self.stdout)
+        self.assertNotIn("Afwezig", self.md)
         self.assertNotIn("09-17", self.stdout)
         for name in ("Eva Monster", "Fien Staal"):
-            self.assertNotIn("**Afwezig**", self.section(self.md, name))
+            self.assertNotIn("**Geen oefeningen in de les van**", self.section(self.md, name))
 
     def test_the_level_path_starts_at_the_first_oefening(self):
         fien = self.section(self.md, "Fien Staal")
@@ -725,7 +759,7 @@ class NeutralSignalDraftTest(_CommandTest):
     def test_a_question_answered_neutral_was_asked(self):
         jens = self.section(self.md, "Jens Grijs")
 
-        self.assertIn("Je kan A2 schrijven. `write_a2` (uitbreiding) — μ 0.50 · herkomst: 1 vraag (0 juist) — te weinig vragen om aan te tonen", jens)
+        self.assertIn("Je kan A2 schrijven. `write_a2` (uitbreiding) — μ 0.50 · herkomst: 1 eigen vraag (0 juist) — te weinig vragen om aan te tonen", jens)
         self.assertIn("  - laatste vragen: 09-22 ✓m\n", jens)  # predict_b1; the side neutral on fix_a3 is none
         # A neutral from the side asked nothing and wrote nothing (#204).
         self.assertIn("Je kan A3 verbeteren. `fix_a3` (uitbreiding) — nooit bevraagd", jens)
@@ -757,7 +791,7 @@ class ProvenanceDraftTest(_CommandTest):
         # #188: μ 0.74 and "3 questions" — none of them right.
         self.assertIn(
             "- Je kan A2 schrijven. `write_a2` (uitbreiding) — μ 0.74 — bijna\n"
-            "  - herkomst: 3 vragen (0 juist) · vervolgvragen 1 juist / 0 fout · incidenteel 8 juist / 2 fout\n"
+            "  - herkomst: 3 eigen vragen (0 juist) · vervolgvragen 1 juist / 0 fout · incidenteel 8 juist / 2 fout\n"
             "  - hoogste niveau: nog geen rechtstreeks juist antwoord\n"
             "  - laatste vragen: 09-11 ✗h ✗h · 09-18 ✗hcs\n",
             self.lotte,
@@ -767,7 +801,7 @@ class ProvenanceDraftTest(_CommandTest):
     def test_a_goal_demonstrated_below_the_expected_level(self):
         self.assertIn(
             "- Je kan A1 benoemen. `recall_a1` — μ 0.82 — aangetoond, maar hoogste niveau onder het verwachte\n"
-            "  - herkomst: 3 vragen (3 juist) · transfer-krediet 1\n"
+            "  - herkomst: 3 eigen vragen (3 juist, waarvan 0 open) · transfer-krediet 1\n"
             "  - hoogste niveau: easy\n"
             "  - laatste vragen: 09-02 ✓e ✓e ✓e\n",
             self.lotte,
@@ -777,7 +811,7 @@ class ProvenanceDraftTest(_CommandTest):
         # Five shown; the eight right in a row since 09-10 is what decides.
         self.assertIn(
             "- Je kan A3 verbeteren. `fix_a3` (uitbreiding) — μ 0.74 — bijna\n"
-            "  - herkomst: 11 vragen (8 juist)\n"
+            "  - herkomst: 11 eigen vragen (8 juist, waarvan 0 open)\n"
             "  - hoogste niveau: hard\n"
             "  - laatste vragen: 09-10 ✓h · 09-11 ✓h ✓h ✓h · 09-18 ✓ho (de laatste 8 juist)\n",
             self.lotte,
@@ -786,6 +820,48 @@ class ProvenanceDraftTest(_CommandTest):
     def test_the_number_does_not_move(self):
         c = self.student(self.sidecar, "u-lotte")["computed"]
         self.assertEqual((c["coreCounted"], c["extensionMastered"], c["hardCount"], c["masteredTotal"], c["proposal"]), (1, 0, 1, 2, 30))
+
+
+class OwnQuestionsDraftTest(_CommandTest):
+    """#396: the herkomst counts a goal's own questions, as the stamp of
+    1.1 does (#279), and the signals from questions about another goal of
+    the subgoal apart."""
+
+    def setUp(self):
+        super().setUp()
+        md_path, _, _ = self.draft(KLAS_EIGEN)
+        self.md = md_path.read_text(encoding="utf-8")
+        self.mona = self.section(self.md, "Mona Eigen")
+
+    def test_the_replay_keeps_them_apart(self):
+        fix = rules.replay(TURNS["u-mona"], GOALS)[("sg-a", "fix_a3")]
+
+        self.assertEqual(
+            (fix.n_direct, fix.own_questions, fix.own_right, fix.own_right_open, fix.n_other_pos, fix.n_other_neg),
+            (6, 2, 2, 0, 3, 1),
+        )
+        self.assertEqual((fix.ratchet, fix.demonstrated), ("medium", False))  # no open own question right
+
+    def test_the_herkomst_counts_own_questions_and_the_rest_apart(self):
+        # Was "6 vragen (5 juist)".
+        self.assertIn(
+            "- Je kan A3 verbeteren. `fix_a3` (uitbreiding) — μ 0.59 · herkomst: 2 eigen vragen (2 juist, waarvan 0 open)"
+            " · bij vragen over een ander doel 3 juist / 1 fout\n",
+            self.mona,
+        )
+        self.assertIn(
+            "- Je kan A2 schrijven. `write_a2` (uitbreiding) — μ 0.56 · herkomst: 4 eigen vragen (3 juist, waarvan 3 open)\n",
+            self.mona,
+        )
+
+    def test_the_header_says_how_to_read_them(self):
+        self.assertIn(
+            "eerst de *eigen vragen* (een vraag met dit leerdoel als doel, geen vervolgvraag), hoeveel daarvan juist en"
+            " hoeveel van die juiste *open* (geen meerkeuze): sinds formule 1.1 is een leerdoel pas aangetoond met"
+            " minstens 2 juiste eigen vragen, waarvan minstens 1 open (#279).",
+            self.md,
+        )
+        self.assertIn("*bij vragen over een ander doel*", self.md)
 
 
 class WhatIfTest(_CommandTest):
@@ -810,12 +886,12 @@ class WhatIfTest(_CommandTest):
         )
         self.assertIn("Lotte Herkomst · Mijlpaal een · verwacht niveau medium", stdout)
         self.assertIn(
-            "- Je kan A1 benoemen. `recall_a1` — μ 0.82 · herkomst: 3 vragen (3 juist) · transfer-krediet 1"
+            "- Je kan A1 benoemen. `recall_a1` — μ 0.82 · herkomst: 3 eigen vragen (3 juist, waarvan 0 open) · transfer-krediet 1"
             " · hoogste niveau: easy — geteld als hoogste niveau medium\n",
             stdout,
         )
         self.assertIn(
-            "`write_a2` (uitbreiding) — μ 0.74 · herkomst: 3 vragen (0 juist) · vervolgvragen 1 juist / 0 fout"
+            "`write_a2` (uitbreiding) — μ 0.74 · herkomst: 3 eigen vragen (0 juist) · vervolgvragen 1 juist / 0 fout"
             " · incidenteel 8 juist / 2 fout · hoogste niveau: nog geen rechtstreeks juist antwoord"
             " — geteld als aangetoond en hoogste niveau medium\n",
             stdout,
@@ -831,8 +907,8 @@ class WhatIfTest(_CommandTest):
             self.rows(stdout),
             {"nu": ["1/2", "0/2", "1/2", "30.0", "30"], "meegeteld": ["1/2", "1/2", "2/3", "39.2", "39"]},
         )
-        self.assertIn("`fix_a3` (uitbreiding) — μ 0.74 · herkomst: 11 vragen (8 juist) · hoogste niveau: hard — geteld als aangetoond\n", stdout)
-        self.assertIn("`predict_b1` — μ 0.94 · herkomst: 10 vragen (10 juist) · hoogste niveau: hard — telt al mee\n", stdout)
+        self.assertIn("`fix_a3` (uitbreiding) — μ 0.74 · herkomst: 11 eigen vragen (8 juist, waarvan 0 open) · hoogste niveau: hard — geteld als aangetoond\n", stdout)
+        self.assertIn("`predict_b1` — μ 0.94 · herkomst: 10 eigen vragen (10 juist, waarvan 0 open) · hoogste niveau: hard — telt al mee\n", stdout)
 
     def test_a_name_that_matches_nothing_stops(self):
         for argv, message in (
