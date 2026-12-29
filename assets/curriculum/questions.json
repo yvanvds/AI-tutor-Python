@@ -70591,6 +70591,47 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-23T15:27:11.618289Z",
+      "difficulty": "medium",
+      "id": "uitvoer-print_00473c417285fee189516fc687183b74",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma dat **precies** deze regel afdrukt:\n\nRij 4 stoel 9\n\nVoorwaarden:\n\n- gebruik **één** `print()`-aanroep\n- gebruik **komma's** om meerdere waarden in `print()` te zetten\n- zet alleen de woorden tussen aanhalingstekens, niet de getallen\n- gebruik **geen** `+`\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "write_print_multi"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-23T15:25:21.107740Z",
+      "difficulty": "easy",
+      "id": "uitvoer-print_0788df993c4b44f805d0a5d2434d91c4",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "print(___)",
+        "prompt": "Vul het ontbrekende stuk in zodat de code het getal 42 afdrukt.\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "write_print_value"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-26T23:55:04.031612Z",
       "difficulty": "hard",
       "id": "uitvoer-print_0f57ee447570d3d7305d8b2f1905c81b",
@@ -70622,6 +70663,49 @@
           }
         ],
         "prompt": "What will this code print?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "predict_comma_vs_plus"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-23T15:37:56.784159Z",
+      "difficulty": "hard",
+      "id": "uitvoer-print_12aebeb07661c959dd17956158d6c698",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "Hal B12 open",
+          "quality": "correct",
+          "text": "Goed gezien: dit is **Hal B12 open**. Met `+` worden `\"B\"` en `\"12\"` eerst samengevoegd tot `\"B12\"`, en de komma’s in `print(...)` zetten daarna spaties tussen de losse onderdelen.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "print(\"Hal\", \"B\" + \"12\", \"open\")",
+        "correct": "Hal B12 open",
+        "options": [
+          {
+            "option": "Hal B12 open"
+          },
+          {
+            "option": "Hal B 12 open"
+          },
+          {
+            "option": "HalB12open"
+          },
+          {
+            "option": "Hal B12open"
+          }
+        ],
+        "prompt": "Wat verschijnt er precies op het scherm na het uitvoeren van deze code?\n",
         "type": "multiple_choice"
       },
       "questionType": "mcQuestion",
@@ -70671,6 +70755,47 @@
       "subgoalId": "uitvoer-print",
       "targetLOIds": [
         "write_print_multi"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-27T10:42:01.661196Z",
+      "difficulty": "medium",
+      "id": "uitvoer-print_330e16ff5952d33b575d69a6c38c5ee3",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "prompt": "Schrijf een Python-programma dat precies dit op het scherm toont:\n\nstart\n108\n\nVoorwaarden:\n- gebruik **twee** `print()`-aanroepen\n- zet de tekst als tekst in je code\n- zet het getal als getal in je code\n",
+        "type": "write_code"
+      },
+      "questionType": "writeCodeQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "write_print_value"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-23T15:30:10.015485Z",
+      "difficulty": "medium",
+      "id": "uitvoer-print_36a02ead529c17cd4c0d5a6edc1b2161",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "print(\"12\" + \"3\")\nprint(12 + 3)",
+        "prompt": "Een klasgenoot zegt dat deze code twee keer `15` toont.\n\nKlopt dat? Leg uit wat er **echt** op het scherm komt.\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "predict_print_output"
       ],
       "type": "question"
     },
@@ -70802,6 +70927,27 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-23T15:29:29.010421Z",
+      "difficulty": "medium",
+      "id": "uitvoer-print_5cd7390ed99fdcd2de6df1abfe17c07c",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "print(\"Hal\", ___)",
+        "prompt": "Vul het ontbrekende stuk in zodat de code precies dit afdrukt:\n\nHal B 12\n",
+        "type": "complete_code"
+      },
+      "questionType": "completeCodeQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "write_print_multi"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-11-26T23:55:23.552727Z",
       "difficulty": "hard",
       "id": "uitvoer-print_6159b30e654a4ddb1bd04c6a271344f2",
@@ -70902,6 +71048,49 @@
       "subgoalId": "uitvoer-print",
       "targetLOIds": [
         "predict_comma_vs_plus"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-23T15:20:13.408010Z",
+      "difficulty": "medium",
+      "id": "uitvoer-print_71c61813f23c53a33eb3acbd01495ef7",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "Er ontstaat een fout, omdat Python zonder aanhalingstekens iets zoekt dat `bergen` heet.",
+          "quality": "correct",
+          "text": "Goed gezien: zonder aanhalingstekens is `bergen` geen tekst maar iets dat Python probeert op te zoeken, en daardoor ontstaat een fout. Met aanhalingstekens, zoals in `print(\"bergen\")`, zou de tekst wel gewoon worden afgedrukt.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "print(bergen)",
+        "correct": "Er ontstaat een fout, omdat Python zonder aanhalingstekens iets zoekt dat `bergen` heet.",
+        "options": [
+          {
+            "option": "Er verschijnt:\nbergen"
+          },
+          {
+            "option": "Er verschijnt:\n'bergen'"
+          },
+          {
+            "option": "Er ontstaat een fout, omdat Python zonder aanhalingstekens iets zoekt dat `bergen` heet."
+          },
+          {
+            "option": "Er verschijnt niets."
+          }
+        ],
+        "prompt": "Wat gebeurt er als je deze code uitvoert?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "recall_quotes_for_strings"
       ],
       "type": "question"
     },
@@ -71122,6 +71311,70 @@
       "type": "question"
     },
     {
+      "createdAt": "2026-12-23T15:36:43.604048Z",
+      "difficulty": "medium",
+      "id": "uitvoer-print_cb618393346fef532b83818a5d48f341",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "print(\"9\" + \"1\")\nprint(9 + 1)",
+        "prompt": "Wat doet deze code? Schrijf precies op wat er op het scherm komt, en leg kort uit waarom de bovenste regel iets anders laat zien dan de onderste.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "predict_print_output"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-27T10:41:25.249320Z",
+      "difficulty": "hard",
+      "id": "uitvoer-print_cc1f40e296f84908a6f34442edadb998",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "11\n461",
+          "quality": "correct",
+          "text": "Goed gedaan. `print(4 + 6 + 1)` rekent met getallen en geeft dus `11`, terwijl `print(\"4\" + \"6\" + \"1\")` teksten aan elkaar plakt en `461` toont. Het belangrijke idee is hier: met aanhalingstekens is het tekst, zonder aanhalingstekens zijn het getallen.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "print(4 + 6 + 1)\nprint(\"4\" + \"6\" + \"1\")",
+        "correct": "11\n461",
+        "options": [
+          {
+            "option": "11\n461"
+          },
+          {
+            "option": "461\n11"
+          },
+          {
+            "option": "11\n11"
+          },
+          {
+            "option": "461\n461"
+          }
+        ],
+        "prompt": "Wat verschijnt er precies op het scherm na het uitvoeren van deze code?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "predict_print_output"
+      ],
+      "type": "question"
+    },
+    {
       "createdAt": "2026-12-01T10:24:11.185567Z",
       "difficulty": "hard",
       "id": "uitvoer-print_cfd72f4821cf272e0a51678868879922",
@@ -71175,6 +71428,70 @@
         "type": "multiple_choice"
       },
       "questionType": "mcQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "predict_comma_vs_plus"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-23T15:26:36.901832Z",
+      "difficulty": "easy",
+      "id": "uitvoer-print_df9e74a7551fe11bfab2ced0b2f42d39",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [
+        {
+          "option": "Hoi daar\nHoidaar",
+          "quality": "correct",
+          "text": "Goed gezien: met een komma in `print(\"Hoi\", \"daar\")` zet Python automatisch een spatie tussen de twee teksten, dus dat wordt `Hoi daar`. Met `print(\"Hoi\" + \"daar\")` worden de teksten direct aan elkaar geplakt, dus dat wordt `Hoidaar`.",
+          "version": 1
+        }
+      ],
+      "payload": {
+        "code": "print(\"Hoi\", \"daar\")\nprint(\"Hoi\" + \"daar\")",
+        "correct": "Hoi daar\nHoidaar",
+        "options": [
+          {
+            "option": "Hoi daar\nHoidaar"
+          },
+          {
+            "option": "Hoidaar\nHoi daar"
+          },
+          {
+            "option": "Hoi,daar\nHoidaar"
+          },
+          {
+            "option": "Hoi daar\nHoi daar"
+          }
+        ],
+        "prompt": "Wat verschijnt er op het scherm na het uitvoeren van deze code?\n",
+        "type": "multiple_choice"
+      },
+      "questionType": "mcQuestion",
+      "rootGoalId": "eenvoudige-python-scripts",
+      "status": "active",
+      "subgoalId": "uitvoer-print",
+      "targetLOIds": [
+        "predict_comma_vs_plus"
+      ],
+      "type": "question"
+    },
+    {
+      "createdAt": "2026-12-23T15:28:38.557431Z",
+      "difficulty": "easy",
+      "id": "uitvoer-print_fe78765eb42a84ca7538538102e7f1ec",
+      "language": "nl",
+      "model": "gpt-5.4",
+      "optionFeedback": [],
+      "payload": {
+        "code": "print(\"kopje\", \"thee\")\nprint(\"kopje\" + \"thee\")",
+        "prompt": "Wat doet deze code precies? Schrijf op wat er op het scherm komt, en leg kort uit waarom de twee regels verschillen.\n\n",
+        "type": "explain_code"
+      },
+      "questionType": "explainCodeQuestion",
       "rootGoalId": "eenvoudige-python-scripts",
       "status": "active",
       "subgoalId": "uitvoer-print",

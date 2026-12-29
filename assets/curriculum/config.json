@@ -5,6 +5,52 @@
       "Model": "gpt-5.4",
       "id": "global",
       "type": "config"
+    },
+    {
+      "defaultTrajectId": "standaard",
+      "id": "trajecten",
+      "trajecten": [
+        {
+          "id": "standaard",
+          "name": "Standaard",
+          "rootGoalIds": [
+            "eenvoudige-python-scripts",
+            "condities",
+            "herhaling",
+            "lijsten-tuples",
+            "functies",
+            "toeval-simulatie",
+            "grafieken",
+            "vergelijkingen-oplossen",
+            "tijdstappen",
+            "dictionaries",
+            "echte-data",
+            "algoritmische-technieken",
+            "tekst-en-bestanden"
+          ]
+        },
+        {
+          "id": "middenjury",
+          "name": "Middenjury",
+          "rootGoalIds": [
+            "eenvoudige-python-scripts",
+            "condities",
+            "herhaling",
+            "lijsten-tuples",
+            "functies",
+            "toeval-simulatie",
+            "grafieken",
+            "vergelijkingen-oplossen",
+            "tijdstappen",
+            "dictionaries",
+            "echte-data",
+            "algoritmische-technieken",
+            "tekst-en-bestanden",
+            "examenklaar"
+          ]
+        }
+      ],
+      "type": "config"
     }
   ],
   "partitionKeyField": "type"

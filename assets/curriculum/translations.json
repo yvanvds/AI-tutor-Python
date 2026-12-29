@@ -2,6 +2,16 @@
   "container": "translations",
   "docs": [
     {
+      "body": "<p>That a program works for the three examples you tried does not prove that it always works. You also judge an algorithm by reasoning: does it stop, is it right, and how fast is it when more data comes?</p>\n\n<h2>Does it stop?</h2>\n\n<pre><code>def number_of_halvings(n):\n    steps = 0\n    while n &gt; 0:\n        n = n // 2\n        steps += 1\n    return steps\n\nprint(number_of_halvings(100))</code></pre>\n<p>Output:</p>\n<pre><code>7</code></pre>\n\n<p>A loop stops when a value gets closer to its limit in every round and cannot jump over it. Here n is a whole number that gets smaller every round: 100, 50, 25, 12, 6, 3, 1, 0. A positive whole number cannot keep getting smaller without reaching 0, so the loop stops. For a recursion you show in the same way that the argument gets closer to the base case at every call.</p>\n\n<p>If the value can jump over the limit, things go wrong. With <code>while x != 0:</code> and <code>x = x - 2</code> the loop never stops for x = 7: x becomes 5, 3, 1, -1, … and skips 0. With <code>while x &gt; 0:</code> it does stop.</p>\n\n<h2>Is it right?</h2>\n\n<pre><code>def largest(numbers):\n    best = numbers[0]\n    for number in numbers:\n        if number &gt; best:\n            best = number\n    return best\n\nprint(largest([-4, -11, -2, -7]))</code></pre>\n<p>Output:</p>\n<pre><code>-2</code></pre>\n\n<p>Say what is true after every round: <code>best</code> is the largest of the numbers looked at so far. Before the loop that is already true, because <code>best</code> is the first number. Every round keeps it true, because a larger number takes its place. After the last round all numbers have been looked at, so <code>best</code> is the largest of them all. For a sum it works the same way: after every round <code>total</code> is the sum of the elements so far.</p>\n\n<h2>A counterexample</h2>\n\n<pre><code>def largest_wrong(numbers):\n    best = 0\n    for number in numbers:\n        if number &gt; best:\n            best = number\n    return best\n\nprint(largest_wrong([3, 8, 5]))\nprint(largest_wrong([-4, -11, -2, -7]))</code></pre>\n<p>Output:</p>\n<pre><code>8\n0</code></pre>\n\n<p>This version starts at 0 and works for every list with a positive number. A list with only negative numbers is a <em>counterexample</em>: an input for which the algorithm gives a wrong result. Look for such inputs at the edges: an empty list (an average then divides by 0), one element, only negative numbers, equal values, an unsorted list for binary search, or a limit that the loop jumps over.</p>\n\n<div class=\"callout tip\"><p>Ten passed tests do not prove that an algorithm is right. One counterexample does prove that it is wrong.</p></div>\n\n<h2>How fast does it grow?</h2>\n\n<p>Count how many steps an algorithm takes as the list gets longer:</p>\n\n<table>\n<thead><tr><th>length of the list</th><th>one loop</th><th>two loops inside each other</th><th>halving</th></tr></thead>\n<tbody>\n<tr><td>10</td><td>10</td><td>100</td><td>4</td></tr>\n<tr><td>20</td><td>20</td><td>400</td><td>5</td></tr>\n<tr><td>100</td><td>100</td><td>10,000</td><td>7</td></tr>\n<tr><td>1000</td><td>1000</td><td>1,000,000</td><td>10</td></tr>\n</tbody>\n</table>\n\n<p>One loop over the list grows as fast as the list: linear. Two loops inside each other, such as comparing every pair of elements, grow quadratically: twice as much data is four times as much work, ten times as much is a hundred times as much. Halving, as in binary search and bisection, grows with the logarithm with base 2: a list twice as long costs only one step more.</p>\n\n<p><code>in</code> takes steps too. On a list it may have to look at every element, so it grows along with the list. A set or a dictionary looks a value up directly, and that takes equally long, however large it is.</p>\n\n<h2>How much does it keep?</h2>\n\n<pre><code>def fib_loop(n):\n    a, b = 0, 1\n    for i in range(n):\n        a, b = b, a + b\n    return a\n\ndef fib_table(n):\n    table = [0, 1]\n    for i in range(2, n + 1):\n        table.append(table[i - 1] + table[i - 2])\n    return table[n]\n\nprint(fib_loop(30), fib_table(30))</code></pre>\n<p>Output:</p>\n<pre><code>832040 832040</code></pre>\n\n<p>Both take n steps, but <code>fib_loop</code> keeps only two numbers at the same time, and <code>fib_table</code> keeps n + 1 of them, so 31 for n = 30. Memoization keeps one result per subproblem. Speed and memory are often traded against each other: a table is much faster than plain branching recursion, and pays for that with memory.</p>\n\n<h2>Counting steps</h2>\n\n<pre><code>def steps_linear(my_list, value):\n    steps = 0\n    for element in my_list:\n        steps += 1\n        if element == value:\n            return steps\n    return steps\n\ndef steps_binary(my_list, value):\n    left = 0\n    right = len(my_list) - 1\n    steps = 0\n    while left &lt;= right:\n        steps += 1\n        middle = (left + right) // 2\n        if my_list[middle] == value:\n            return steps\n        if my_list[middle] &lt; value:\n            left = middle + 1\n        else:\n            right = middle - 1\n    return steps\n\nnumbers = list(range(0, 2000, 2))\nprint(steps_linear(numbers, 1500), steps_binary(numbers, 1500))</code></pre>\n<p>Output:</p>\n<pre><code>751 9</code></pre>\n\n<p>To compare two solutions, let each function count its own steps and return that count. For the same list of 1000 numbers and the same value, one takes 751 steps, the other 9. That way you measure the difference without a clock, and the count is the same every time.</p>\n\n<p>Does it stop, is it right, how fast is it and how much does it keep: with those four questions you judge an algorithm without only trying it out.</p>",
+      "id": "content_algoritmes-beoordelen",
+      "kind": "content",
+      "language": "en",
+      "refId": "algoritmes-beoordelen",
+      "sourceHash": "6685d447c8bc9ce68c1c486c0f8938ce13036b72714fe8dd9fdbba2fd7564c61",
+      "title": "Judging algorithms: does it stop, is it right, how fast?",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "body": "<p>For x² = 9 you have a formula, for x³ = x + 1 you don't. Yet that equation has a solution, and a computer finds it by searching. Searching doesn't produce an exact answer but an approximation, and that starts with how a computer calculates with decimal numbers.</p>\n\n<h2>Decimal numbers are almost right</h2>\n\n<pre><code>print(0.1 + 0.2)\nprint(0.1 + 0.2 == 0.3)\nprint(0.5 + 0.25 == 0.75)</code></pre>\n<p>Output:</p>\n<pre><code>0.30000000000000004\nFalse\nTrue</code></pre>\n\n<p>The computer stores most decimal numbers rounded by a tiny amount. For 0.1 and 0.2 that gives a sum that is just next to 0.3. Halves and quarters it can store exactly, which is why the third line is right. So don't compare decimal numbers with <code>==</code>.</p>\n\n<h2>Close enough is equal</h2>\n\n<pre><code>def almost_equal(a, b, tolerance):\n    return abs(a - b) &lt; tolerance\n\nprint(almost_equal(0.1 + 0.2, 0.3, 0.000001))</code></pre>\n<p>Output:</p>\n<pre><code>True</code></pre>\n\n<p>You ask whether the difference is smaller than a <em>tolerance</em>: a small number that says how much deviation you accept.</p>\n\n<div class=\"callout warn\"><p>Don't forget <code>abs</code>. Without it <code>a - b</code> is negative as soon as a is smaller than b, and then the condition is always true, however far apart the two numbers are.</p></div>\n\n<h2>From equation to zero</h2>\n\n<p>Bring everything to one side: x³ = x + 1 becomes x³ - x - 1 = 0. The solution of the equation is then the <em>zero</em> of the function f(x) = x³ - x - 1, the x for which the function becomes zero.</p>\n\n<pre><code>def f(x):\n    return x ** 3 - x - 1\n\nprint(f(1))\nprint(f(2))</code></pre>\n<p>Output:</p>\n<pre><code>-1\n5</code></pre>\n\n<p>You can rewrite every equation this way. \"Where are costs and revenue equal?\" also becomes \"where is revenue minus costs zero?\".</p>\n\n<h2>Looking where the zero is</h2>\n\n<pre><code>import matplotlib.pyplot as plt\n\nxs = []\nys = []\nfor i in range(101):\n    x = i * 0.02\n    xs.append(x)\n    ys.append(f(x))\nplt.plot(xs, ys)\nplt.grid()\nplt.xlabel(\"x\")\nplt.ylabel(\"f(x)\")\nplt.show()</code></pre>\n\n<svg viewBox=\"0 0 640 300\" width=\"100%\" role=\"img\">\n<title>The graph of f crosses the horizontal axis between 1 and 2</title>\n<line x1=\"46.0\" y1=\"16\" x2=\"46.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"46.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0</text>\n<line x1=\"190.0\" y1=\"16\" x2=\"190.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"190.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0.5</text>\n<line x1=\"334.0\" y1=\"16\" x2=\"334.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"334.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1</text>\n<line x1=\"478.0\" y1=\"16\" x2=\"478.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"478.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1.5</text>\n<line x1=\"622.0\" y1=\"16\" x2=\"622.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"622.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<line x1=\"46\" y1=\"266.0\" x2=\"622\" y2=\"266.0\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"270.0\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">-2</text>\n<line x1=\"46\" y1=\"194.6\" x2=\"622\" y2=\"194.6\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"198.6\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0</text>\n<line x1=\"46\" y1=\"123.1\" x2=\"622\" y2=\"123.1\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"127.1\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<line x1=\"46\" y1=\"51.7\" x2=\"622\" y2=\"51.7\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"55.7\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">4</text>\n<line x1=\"46\" y1=\"194.6\" x2=\"622\" y2=\"194.6\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<line x1=\"46\" y1=\"16\" x2=\"46\" y2=\"266\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<polyline points=\"46.0,230.3 50.8,230.9 55.6,231.5 60.4,232.1 65.2,232.7 70.0,233.2 74.8,233.8 79.6,234.4 84.4,235.0 89.2,235.5 94.0,236.1 98.8,236.6 103.6,237.1 108.4,237.7 113.2,238.2 118.0,238.7 122.8,239.1 127.6,239.6 132.4,240.0 137.2,240.5 142.0,240.9 146.8,241.3 151.6,241.6 156.4,242.0 161.2,242.3 166.0,242.6 170.8,242.9 175.6,243.1 180.4,243.3 185.2,243.5 190.0,243.7 194.8,243.8 199.6,243.9 204.4,244.0 209.2,244.0 214.0,244.0 218.8,244.0 223.6,243.9 228.4,243.8 233.2,243.7 238.0,243.5 242.8,243.3 247.6,243.0 252.4,242.7 257.2,242.4 262.0,242.0 266.8,241.6 271.6,241.1 276.4,240.6 281.2,240.0 286.0,239.4 290.8,238.7 295.6,238.0 300.4,237.2 305.2,236.4 310.0,235.5 314.8,234.6 319.6,233.6 324.4,232.5 329.2,231.4 334.0,230.3 338.8,229.1 343.6,227.8 348.4,226.4 353.2,225.0 358.0,223.6 362.8,222.0 367.6,220.4 372.4,218.8 377.2,217.0 382.0,215.2 386.8,213.4 391.6,211.4 396.4,209.4 401.2,207.3 406.0,205.2 410.8,202.9 415.6,200.6 420.4,198.2 425.2,195.8 430.0,193.2 434.8,190.6 439.6,187.9 444.4,185.1 449.2,182.3 454.0,179.3 458.8,176.3 463.6,173.2 468.4,170.0 473.2,166.7 478.0,163.3 482.8,159.9 487.6,156.3 492.4,152.6 497.2,148.9 502.0,145.1 506.8,141.1 511.6,137.1 516.4,133.0 521.2,128.8 526.0,124.5 530.8,120.1 535.6,115.5 540.4,110.9 545.2,106.2 550.0,101.4 554.8,96.5 559.6,91.4 564.4,86.3 569.2,81.0 574.0,75.7 578.8,70.2 583.6,64.7 588.4,59.0 593.2,53.2 598.0,47.3 602.8,41.2 607.6,35.1 612.4,28.9 617.2,22.5 622.0,16.0\" fill=\"none\" stroke=\"var(--syntax-fn)\" stroke-width=\"2.5\"/>\n<circle cx=\"427.5\" cy=\"194.6\" r=\"6\" fill=\"var(--accent)\"/>\n<text x=\"437.5\" y=\"212.6\" text-anchor=\"start\" fill=\"var(--accent)\" font-family=\"var(--font-sans)\" font-size=\"14\">zero</text>\n<text x=\"74.8\" y=\"44.6\" text-anchor=\"start\" fill=\"var(--syntax-fn)\" font-family=\"var(--font-mono)\" font-size=\"14\">f(x) = x³ - x - 1</text>\n</svg>\n\n<p>The zero is the place where the graph crosses the horizontal axis. The grid shows that this happens between 1 and 1.5. The graph gives the neighborhood, not the answer: that is what the search methods that follow are for.</p>\n\n<h2>Is this a solution?</h2>\n\n<pre><code>x = 1.3247\nprint(round(f(x), 4))\nprint(abs(f(x)) &lt; 0.001)</code></pre>\n<p>Output:</p>\n<pre><code>-0.0001\nTrue</code></pre>\n\n<p>You test an approximation by filling it in. The function value is not exactly zero, but it is closer to zero than the tolerance: x = 1.3247 is accepted as a solution. The test is <code>abs(f(x)) &lt; tolerance</code>, never <code>f(x) == 0</code>.</p>\n\n<h2>Why an approximation is enough</h2>\n\n<p>You know a price to the cent, a measured temperature to a tenth of a degree. An answer that is right to a millionth is then just as useful as an exact answer. You choose yourself how small the error may be, and for most equations there simply is no formula.</p>\n\n<p>With a function, a tolerance and a graph you are ready to search for solutions.</p>",
       "id": "content_benaderen",
       "kind": "content",
@@ -100,6 +110,16 @@
       "sourceHash": "872b5991143026d372b96e642e133c95d5a186967922b8e52d16e7a5aeab8aa1",
       "title": "More choices with elif, and, or and not",
       "updatedAt": "2026-09-30T17:44:17.771Z"
+    },
+    {
+      "body": "<p>In math class you find a maximum or a minimum where the derivative is zero. A computer can do it without a derivative too: with a table of values that gets finer and finer, or by searching for the zero of the numeric slope.</p>\n\n<h2>The problem as a function</h2>\n\n<p>From a sheet of cardboard of 20 by 30 cm you cut a small square with side x out of every corner, and you fold up the sides into an open box. It is x high, 20 - 2x wide and 30 - 2x long. For which x is the volume largest?</p>\n\n<pre><code>def volume(x):\n    return x * (20 - 2 * x) * (30 - 2 * x)\n\nprint(volume(3), volume(4), volume(5))</code></pre>\n<p>Output:</p>\n<pre><code>1008 1056 1000</code></pre>\n\n<p>The quantity that has to be as large or as small as possible, you write as a function of one number that returns that quantity. The fixed values of the problem are inside the function or are constants.</p>\n\n<h2>A table of values that gets finer</h2>\n\n<pre><code>def best_x(f, a, b, step):\n    best = a\n    count = round((b - a) / step)\n    for i in range(count + 1):\n        x = a + i * step\n        if f(x) &gt; f(best):\n            best = x\n    return best\n\nx1 = best_x(volume, 0, 10, 1)\nx2 = best_x(volume, x1 - 1, x1 + 1, 0.1)\nx3 = best_x(volume, x2 - 0.1, x2 + 0.1, 0.01)\nprint(x1, round(x2, 1), round(x3, 2))</code></pre>\n<p>Output:</p>\n<pre><code>4 3.9 3.92</code></pre>\n\n<svg viewBox=\"0 0 640 300\" width=\"100%\" role=\"img\">\n<title>The volume of the box: the table of values with step 1 finds x = 4, the next round searches from 3 to 5 with step 0.1</title>\n<line x1=\"46.0\" y1=\"16\" x2=\"46.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"46.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0</text>\n<line x1=\"103.6\" y1=\"16\" x2=\"103.6\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"103.6\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1</text>\n<line x1=\"161.2\" y1=\"16\" x2=\"161.2\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"161.2\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<line x1=\"218.8\" y1=\"16\" x2=\"218.8\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"218.8\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">3</text>\n<line x1=\"276.4\" y1=\"16\" x2=\"276.4\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"276.4\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">4</text>\n<line x1=\"334.0\" y1=\"16\" x2=\"334.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"334.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">5</text>\n<line x1=\"391.6\" y1=\"16\" x2=\"391.6\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"391.6\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">6</text>\n<line x1=\"449.2\" y1=\"16\" x2=\"449.2\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"449.2\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">7</text>\n<line x1=\"506.8\" y1=\"16\" x2=\"506.8\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"506.8\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">8</text>\n<line x1=\"564.4\" y1=\"16\" x2=\"564.4\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"564.4\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">9</text>\n<line x1=\"622.0\" y1=\"16\" x2=\"622.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"622.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">10</text>\n<line x1=\"46\" y1=\"186.0\" x2=\"622\" y2=\"186.0\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"190.0\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">400</text>\n<line x1=\"46\" y1=\"106.0\" x2=\"622\" y2=\"106.0\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"110.0\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">800</text>\n<line x1=\"46\" y1=\"26.0\" x2=\"622\" y2=\"26.0\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"30.0\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1200</text>\n<line x1=\"46\" y1=\"266.0\" x2=\"622\" y2=\"266.0\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<line x1=\"46\" y1=\"16\" x2=\"46\" y2=\"266\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<rect x=\"218.8\" y=\"260.0\" width=\"115.2\" height=\"12\" rx=\"3\" fill=\"var(--accent)\" opacity=\"0.45\"/>\n<polyline points=\"46.0,266.0 50.8,256.1 55.6,246.6 60.4,237.2 65.2,228.2 70.0,219.4 74.8,210.9 79.6,202.6 84.4,194.7 89.2,186.9 94.0,179.4 98.8,172.2 103.6,165.2 108.4,158.5 113.2,152.0 118.0,145.7 122.8,139.7 127.6,133.9 132.4,128.3 137.2,123.0 142.0,117.9 146.8,113.0 151.6,108.3 156.4,103.8 161.2,99.6 166.0,95.6 170.8,91.8 175.6,88.1 180.4,84.7 185.2,81.5 190.0,78.5 194.8,75.7 199.6,73.1 204.4,70.6 209.2,68.4 214.0,66.3 218.8,64.4 223.6,62.7 228.4,61.2 233.2,59.8 238.0,58.6 242.8,57.6 247.6,56.7 252.4,56.0 257.2,55.5 262.0,55.1 266.8,54.8 271.6,54.7 276.4,54.8 281.2,55.0 286.0,55.4 290.8,55.8 295.6,56.5 300.4,57.2 305.2,58.1 310.0,59.1 314.8,60.3 319.6,61.5 324.4,62.9 329.2,64.4 334.0,66.0 338.8,67.7 343.6,69.6 348.4,71.5 353.2,73.5 358.0,75.7 362.8,77.9 367.6,80.2 372.4,82.7 377.2,85.2 382.0,87.8 386.8,90.4 391.6,93.2 396.4,96.0 401.2,99.0 406.0,101.9 410.8,105.0 415.6,108.1 420.4,111.3 425.2,114.5 430.0,117.9 434.8,121.2 439.6,124.6 444.4,128.1 449.2,131.6 454.0,135.2 458.8,138.8 463.6,142.4 468.4,146.1 473.2,149.8 478.0,153.5 482.8,157.3 487.6,161.1 492.4,164.9 497.2,168.7 502.0,172.5 506.8,176.4 511.6,180.3 516.4,184.2 521.2,188.0 526.0,191.9 530.8,195.8 535.6,199.7 540.4,203.6 545.2,207.5 550.0,211.3 554.8,215.2 559.6,219.0 564.4,222.8 569.2,226.6 574.0,230.4 578.8,234.1 583.6,237.8 588.4,241.5 593.2,245.1 598.0,248.7 602.8,252.3 607.6,255.8 612.4,259.2 617.2,262.6 622.0,266.0\" fill=\"none\" stroke=\"var(--syntax-fn)\" stroke-width=\"2.5\"/>\n<circle cx=\"46.0\" cy=\"266.0\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"103.6\" cy=\"165.2\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"161.2\" cy=\"99.6\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"218.8\" cy=\"64.4\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"276.4\" cy=\"54.8\" r=\"6\" fill=\"var(--accent)\"/>\n<circle cx=\"334.0\" cy=\"66.0\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"391.6\" cy=\"93.2\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"449.2\" cy=\"131.6\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"506.8\" cy=\"176.4\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"564.4\" cy=\"222.8\" r=\"4\" fill=\"var(--fg)\"/>\n<circle cx=\"622.0\" cy=\"266.0\" r=\"4\" fill=\"var(--fg)\"/>\n<text x=\"276.4\" y=\"40.8\" text-anchor=\"middle\" fill=\"var(--accent)\" font-family=\"var(--font-sans)\" font-size=\"14\">best: x = 4</text>\n<text x=\"276.4\" y=\"252.0\" text-anchor=\"middle\" fill=\"var(--accent)\" font-family=\"var(--font-sans)\" font-size=\"13\">next round</text>\n<text x=\"56.0\" y=\"28.0\" text-anchor=\"start\" fill=\"var(--fg-mute)\" font-family=\"var(--font-sans)\" font-size=\"13\">volume</text>\n</svg>\n\n<p>The first round looks at x = 0, 1, …, 10 and finds 4 as the best. The real maximum is then at most one step away from 4, between 3 and 5. The next round looks at that interval with a step ten times smaller. Those are 21 values, and each round gives one more decimal that way. In a function:</p>\n\n<pre><code>def refine(f, a, b, step, rounds):\n    for i in range(rounds):\n        best = best_x(f, a, b, step)\n        a = best - step\n        b = best + step\n        step = step / 10\n    return best\n\nprint(round(refine(volume, 0, 10, 1, 4), 3))</code></pre>\n<p>Output:</p>\n<pre><code>3.924</code></pre>\n\n<p>After four rounds the last step is 0.001. If you look for a minimum, you turn the comparison around, or you look for the maximum of -f.</p>\n\n<h2>The sign of the slope</h2>\n\n<pre><code>def slope(f, x):\n    h = 0.0001\n    return (f(x + h) - f(x)) / h\n\nprint(round(slope(volume, 3.8), 1), round(slope(volume, 4.0), 1))</code></pre>\n<p>Output:</p>\n<pre><code>13.3 -8.0</code></pre>\n\n<p>This is the numeric slope from the goal on equations. Left of the maximum the volume rises, right of it the volume falls: a slope that goes from positive to negative points to a maximum. From negative to positive is a minimum. If the slope has the same sign on the left and on the right, there is no extremum, even if the slope is zero in between, as for x³ at 0. It is the sign chart of the derivative from math class.</p>\n\n<h2>The extremum as a zero of the slope</h2>\n\n<p>A lifeguard stands on the beach. The swimmer is 30 m out from the shore and 40 m further along the beach. The lifeguard runs x meters along the beach at 6 m/s and then swims in a straight line to the swimmer at 2 m/s. In the water that distance is √((40 - x)² + 30²) by the Pythagorean theorem.</p>\n\n<pre><code>import math\n\ndef bisection(f, a, b, tolerance):\n    while b - a &gt; tolerance:\n        m = (a + b) / 2\n        if f(a) * f(m) &lt; 0:\n            b = m\n        else:\n            a = m\n    return (a + b) / 2\n\ndef time(x):\n    return x / 6 + math.sqrt((40 - x) ** 2 + 30 ** 2) / 2\n\ndef slope_of_time(x):\n    return slope(time, x)\n\nx = bisection(slope_of_time, 0, 40, 0.0001)\nprint(round(x, 2), round(time(x), 2))</code></pre>\n<p>Output:</p>\n<pre><code>29.39 20.81</code></pre>\n\n<p>Where the time is smallest, the slope is zero, so you search for a zero of the slope with bisection. <code>bisection</code> expects a function of one number, and <code>slope_of_time</code> is one. With a lambda it fits in one line: <code>bisection(lambda x: slope(time, x), 0, 40, 0.0001)</code>. The interval has to contain a sign change: at 0 the slope is negative, at 40 positive. So the lifeguard best runs 29.39 m along the beach and reaches the swimmer after 20.81 s.</p>\n\n<h2>Local or the largest?</h2>\n\n<pre><code>def g(x):\n    return math.sin(x) + 0.3 * x\n\nprint(round(bisection(lambda x: slope(g, x), 0, 4, 0.0001), 2))\nprint(best_x(g, 0, 10, 1))</code></pre>\n<p>Output:</p>\n<pre><code>1.88\n8</code></pre>\n\n<svg viewBox=\"0 0 640 300\" width=\"100%\" role=\"img\">\n<title>The graph of g(x) = sin(x) + 0.3x from 0 to 10: bisection on the slope between 0 and 4 finds the low peak at 1.88, the highest peak is at 8.16</title>\n<line x1=\"46.0\" y1=\"16\" x2=\"46.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"46.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0</text>\n<line x1=\"161.2\" y1=\"16\" x2=\"161.2\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"161.2\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<line x1=\"276.4\" y1=\"16\" x2=\"276.4\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"276.4\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">4</text>\n<line x1=\"391.6\" y1=\"16\" x2=\"391.6\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"391.6\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">6</text>\n<line x1=\"506.8\" y1=\"16\" x2=\"506.8\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"506.8\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">8</text>\n<line x1=\"622.0\" y1=\"16\" x2=\"622.0\" y2=\"266\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"622.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">10</text>\n<line x1=\"46\" y1=\"179.0\" x2=\"622\" y2=\"179.0\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"183.0\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1</text>\n<line x1=\"46\" y1=\"124.7\" x2=\"622\" y2=\"124.7\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"128.7\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<line x1=\"46\" y1=\"70.3\" x2=\"622\" y2=\"70.3\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"74.3\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">3</text>\n<line x1=\"46\" y1=\"16.0\" x2=\"622\" y2=\"16.0\" stroke=\"var(--ink-4)\" stroke-width=\"1\"/>\n<text x=\"38\" y=\"20.0\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">4</text>\n<line x1=\"46\" y1=\"233.4\" x2=\"622\" y2=\"233.4\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<line x1=\"46\" y1=\"16\" x2=\"46\" y2=\"266\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<rect x=\"46.0\" y=\"227.4\" width=\"230.4\" height=\"12\" rx=\"3\" fill=\"var(--accent)\" opacity=\"0.45\"/>\n<polyline points=\"46.0,233.4 50.8,227.5 55.6,221.7 60.4,215.9 65.2,210.2 70.0,204.6 74.8,199.2 79.6,193.9 84.4,188.9 89.2,184.1 94.0,179.6 98.8,175.3 103.6,171.4 108.4,167.7 113.2,164.4 118.0,161.4 122.8,158.8 127.6,156.6 132.4,154.7 137.2,153.2 142.0,152.1 146.8,151.4 151.6,151.0 156.4,151.0 161.2,151.4 166.0,152.1 170.8,153.1 175.6,154.4 180.4,156.0 185.2,158.0 190.0,160.1 194.8,162.5 199.6,165.1 204.4,167.8 209.2,170.7 214.0,173.7 218.8,176.8 223.6,180.0 228.4,183.1 233.2,186.3 238.0,189.4 242.8,192.4 247.6,195.4 252.4,198.2 257.2,200.9 262.0,203.3 266.8,205.6 271.6,207.6 276.4,209.3 281.2,210.8 286.0,211.9 290.8,212.7 295.6,213.2 300.4,213.4 305.2,213.1 310.0,212.6 314.8,211.6 319.6,210.3 324.4,208.5 329.2,206.4 334.0,204.0 338.8,201.2 343.6,198.0 348.4,194.5 353.2,190.6 358.0,186.5 362.8,182.1 367.6,177.4 372.4,172.4 377.2,167.3 382.0,161.9 386.8,156.4 391.6,150.8 396.4,145.0 401.2,139.2 406.0,133.3 410.8,127.4 415.6,121.5 420.4,115.7 425.2,110.0 430.0,104.4 434.8,98.9 439.6,93.6 444.4,88.4 449.2,83.6 454.0,78.9 458.8,74.5 463.6,70.5 468.4,66.7 473.2,63.2 478.0,60.1 482.8,57.4 487.6,55.0 492.4,53.0 497.2,51.3 502.0,50.1 506.8,49.2 511.6,48.7 516.4,48.5 521.2,48.7 526.0,49.3 530.8,50.2 535.6,51.4 540.4,52.9 545.2,54.7 550.0,56.8 554.8,59.1 559.6,61.6 564.4,64.3 569.2,67.1 574.0,70.1 578.8,73.1 583.6,76.3 588.4,79.4 593.2,82.6 598.0,85.7 602.8,88.8 607.6,91.8 612.4,94.7 617.2,97.4 622.0,99.9\" fill=\"none\" stroke=\"var(--syntax-fn)\" stroke-width=\"2.5\"/>\n<circle cx=\"154.0\" cy=\"151.0\" r=\"5\" fill=\"var(--syntax-num)\"/>\n<text x=\"154.0\" y=\"137.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-sans)\" font-size=\"13\">local maximum</text>\n<circle cx=\"516.0\" cy=\"48.5\" r=\"6\" fill=\"var(--accent)\"/>\n<text x=\"516.0\" y=\"34.5\" text-anchor=\"middle\" fill=\"var(--accent)\" font-family=\"var(--font-sans)\" font-size=\"13\">largest value</text>\n<text x=\"161.2\" y=\"257.4\" text-anchor=\"middle\" fill=\"var(--accent)\" font-family=\"var(--font-sans)\" font-size=\"13\">search interval from 0 to 4</text>\n</svg>\n\n<p>A search method finds the best point of the part it looks at. Bisection on the slope between 0 and 4 finds a peak at 1.88, but that is only a <em>local maximum</em>: at 8.16 there is a higher peak. A slope of zero can also be a minimum or a flat point. And the largest point of an interval can lie at an endpoint, where the slope is not zero: between 0 and 7, g is largest at 7. So first look with a coarse table of values over the whole interval, the values at the endpoints or a graph where the highest peak lies, and only then search finely.</p>\n\n<p>With a table of values, the slope and bisection you approximate the extremum that you find in math class with the derivative.</p>",
+      "id": "content_extremum-benaderen",
+      "kind": "content",
+      "language": "en",
+      "refId": "extremum-benaderen",
+      "sourceHash": "5d099ef72b35fce72d3ae2e4b7af7d73aa703559d4fc3c1f0960a53f929f6f4b",
+      "title": "Approximating an extremum numerically",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "body": "<p>Until now you glued output together with commas in <code>print</code>. An f-string does that more readably, and also decides what a number looks like: how many decimals, how wide, left or right.</p>\n\n<h2>Values in a text</h2>\n\n<pre><code>product = \"compass\"\nnumber = 6\nprice = 4.9\nprint(f\"{number} times {product}\")\nprint(f\"Total: {number * price} euro\")</code></pre>\n<p>Output:</p>\n<pre><code>6 times compass\nTotal: 29.400000000000002 euro</code></pre>\n\n<p>Put an <code>f</code> before the quote, and everything between braces is replaced by its value. That can be a variable or a calculation, and you do not have to convert a number with <code>str</code> first. The spaces and the punctuation are exactly where you put them in the text. The second line shows a problem at once: a decimal number sometimes has a long tail of decimals.</p>\n\n<div class=\"callout warn\"><p>Without the <code>f</code> it is an ordinary string: Python then prints the braces and the names literally.</p></div>\n\n<h2>A fixed number of decimals</h2>\n\n<pre><code>print(f\"Total: {number * price:.2f} euro\")\nprint(f\"{2:.2f} and {3.5:.2f}\")\nprint(f\"{17 / 42 * 100:.1f} %\")</code></pre>\n<p>Output:</p>\n<pre><code>Total: 29.40 euro\n2.00 and 3.50\n40.5 %</code></pre>\n\n<p>After a colon comes the format. <code>.2f</code> shows the number rounded to two decimals, and always shows those decimals: 2.00 and 3.50, as a price should be. <code>round(3.5, 2)</code> simply gives 3.5. The format only changes how the value is shown; the variable itself stays what it was.</p>\n\n<h2>Columns</h2>\n\n<pre><code>sales = [(\"notebook\", 42, 1.2), (\"calculator\", 3, 14.5), (\"eraser\", 17, 0.6)]\n\nprint(f\"{'product':&lt;14}{'number':&gt;7}{'price':&gt;8}\")\nfor product, number, price in sales:\n    print(f\"{product:&lt;14}{number:&gt;7}{price:&gt;8.2f}\")</code></pre>\n<p>Output:</p>\n<pre><code>product        number   price\nnotebook           42    1.20\ncalculator          3   14.50\neraser             17    0.60</code></pre>\n\n<svg viewBox=\"0 0 640 220\" width=\"100%\" role=\"img\">\n<title>Three columns of a fixed width: text aligned left in 14 places, the number right in 7 and the price right in 8 with two decimals</title>\n<text x=\"152.2\" y=\"39.0\" text-anchor=\"middle\" fill=\"var(--syntax-fn)\" font-family=\"var(--font-mono)\" font-size=\"13\">{product:&lt;14}</text>\n<text x=\"359.5\" y=\"39.0\" text-anchor=\"middle\" fill=\"var(--accent)\" font-family=\"var(--font-mono)\" font-size=\"13\">{number:&gt;7}</text>\n<text x=\"507.5\" y=\"39.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"13\">{price:&gt;8.2f}</text>\n<rect x=\"17.9\" y=\"63.0\" width=\"268.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"27.8\" y=\"83.0\" text-anchor=\"start\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">notebook</text>\n<rect x=\"294.3\" y=\"63.0\" width=\"130.3\" height=\"30\" rx=\"3\" fill=\"var(--accent)\" opacity=\"0.28\"/>\n<text x=\"414.8\" y=\"83.0\" text-anchor=\"end\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">42</text>\n<rect x=\"432.5\" y=\"63.0\" width=\"150.1\" height=\"30\" rx=\"3\" fill=\"var(--syntax-num)\" opacity=\"0.28\"/>\n<text x=\"572.7\" y=\"83.0\" text-anchor=\"end\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">1.20</text>\n<rect x=\"17.9\" y=\"103.0\" width=\"268.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"27.8\" y=\"123.0\" text-anchor=\"start\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">calculator</text>\n<rect x=\"294.3\" y=\"103.0\" width=\"130.3\" height=\"30\" rx=\"3\" fill=\"var(--accent)\" opacity=\"0.28\"/>\n<text x=\"414.8\" y=\"123.0\" text-anchor=\"end\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">3</text>\n<rect x=\"432.5\" y=\"103.0\" width=\"150.1\" height=\"30\" rx=\"3\" fill=\"var(--syntax-num)\" opacity=\"0.28\"/>\n<text x=\"572.7\" y=\"123.0\" text-anchor=\"end\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">14.50</text>\n<text x=\"152.2\" y=\"167.0\" text-anchor=\"middle\" fill=\"var(--syntax-fn)\" font-family=\"var(--font-sans)\" font-size=\"12\">14 places, left</text>\n<text x=\"359.5\" y=\"167.0\" text-anchor=\"middle\" fill=\"var(--accent)\" font-family=\"var(--font-sans)\" font-size=\"12\">7, right</text>\n<text x=\"507.5\" y=\"167.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-sans)\" font-size=\"12\">8, right, 2 decimals</text>\n</svg>\n\n<p>A number after the colon is a width: the value gets that many places and is filled up with spaces. <code>&lt;</code> aligns left, <code>&gt;</code> right. You put text on the left and numbers on the right, so that the units are under each other. <code>&gt;8.2f</code> combines both: eight places, right, two decimals. The header line uses the same widths, otherwise the titles are not above their column.</p>\n\n<h2>A function returns the text</h2>\n\n<pre><code>def receipt(product, number, price):\n    return f\"{number} x {product}: {number * price:.2f} euro\"\n\nline = receipt(\"map\", 24, 2.1)\nprint(line)\nprint(len(line))</code></pre>\n<p>Output:</p>\n<pre><code>24 x map: 50.40 euro\n20</code></pre>\n\n<p>An f-string is an ordinary string. A function can return it, and the main script decides what happens with it: print it, put it in a list or write it to a file later. The length of the line is 20: the spaces and the colon are characters too.</p>\n\n<div class=\"callout\"><p>What an f-string gives is text. You cannot calculate with \"50.40\" any more. So calculate with the numbers first and format the text only at the end.</p></div>",
@@ -262,6 +282,16 @@
       "updatedAt": "2026-09-30T17:44:17.771Z"
     },
     {
+      "body": "<p>A program is read more often than it is written: by you next week, by a classmate, by whoever has to improve it. Good names, constants and comments make it readable, and a readable program is easier to change.</p>\n\n<h2>Names that say what something is</h2>\n\n<pre><code>def f(a):\n    x = 0\n    for b in a:\n        x += b\n    return x / len(a)\n\nl = [7.5, 8.0, 6.5, 8.0]\nprint(f(l))</code></pre>\n\n<p>This works, but you have to read every line to know what it does. With other names it simply says so:</p>\n\n<pre><code>def average(values):\n    total = 0\n    for value in values:\n        total += value\n    return total / len(values)\n\ngrades = [7.5, 8.0, 6.5, 8.0]\nprint(average(grades))</code></pre>\n<p>Output:</p>\n<pre><code>7.5</code></pre>\n\n<p>A variable is named after what it holds, a function after what it returns or does: <code>calculate_vat</code>, <code>is_prime</code>. Names are written in small letters, with an underscore between the words: <code>average_temperature</code>. A counter <code>i</code> and coordinates <code>x</code> and <code>y</code> may stay short. Worse than a short name is a name that says something wrong, such as <code>total</code> for an average.</p>\n\n<h2>Constants</h2>\n\n<pre><code>VAT = 0.21\n\ndef price_with_vat(price):\n    return round(price * (1 + VAT), 2)\n\ndef vat_amount(price):\n    return round(price * VAT, 2)\n\nprint(price_with_vat(50), vat_amount(50))</code></pre>\n<p>Output:</p>\n<pre><code>60.5 10.5</code></pre>\n\n<p>A fixed value that is needed in several places goes once at the top of the program, with a name in capitals. Python has no real constants: the capitals promise the reader that the value does not change while the program runs. If the VAT rate changes, you change one line instead of looking for every 0.21. A function may read a constant; everything else reaches it through its parameters. A constant that a function changes, or that gets a value inside a loop, is no longer a constant.</p>\n\n<h2>Comments</h2>\n\n<pre><code>import math\n\nG = 9.81  # gravitational acceleration in m/s²\n\n# fall time in seconds for a fall from height meters, without air resistance\ndef fall_time(height):\n    return math.sqrt(2 * height / G)\n\nprint(round(fall_time(20), 2))</code></pre>\n<p>Output:</p>\n<pre><code>2.02</code></pre>\n\n<p>Everything after a <code>#</code> up to the end of the line is a comment: Python skips it, the reader doesn't. A good comment says what the code itself does not say: what a function returns and in which unit, or why a step is there, such as <code># sort first: binary search only works on a sorted list</code>. A comment that repeats the code, such as <code>i = i + 1  # i becomes 1 larger</code>, adds nothing.</p>\n\n<h2>Does the code do what the comment says?</h2>\n\n<pre><code># sum of the numbers from 1 to 10, 10 included\ntotal = 0\nfor i in range(1, 10):\n    total += i\nprint(total)</code></pre>\n<p>Output:</p>\n<pre><code>45</code></pre>\n\n<p>The comment promises 1 up to and including 10, and that adds up to 55. The loop stops at 9. Whoever reads only the comment believes a wrong result.</p>\n\n<div class=\"callout warn\"><p>Comments are not run. If code and comment contradict each other, the program does what the code says. So with a given program, read the code itself, and use the comment only to know what was intended.</p></div>\n\n<h2>Adapting a program</h2>\n\n<pre><code>PASS_MARK = 10\n\ndef number_passed(scores):\n    count = 0\n    for s in scores:\n        if s &gt;= PASS_MARK:\n            count += 1\n    return count\n\nscores = [12, 8, 15, 10, 9]\nprint(number_passed(scores))</code></pre>\n<p>Output:</p>\n<pre><code>3</code></pre>\n\n<p>When the task changes, first find where the value is that changes, and change no more than needed. If the pass mark becomes 12, you change only the constant, and the program gives 2. If it also has to show the average, with two decimals, one line is added to the main script, and the function stays as it was:</p>\n\n<pre><code>print(f\"average: {sum(scores) / len(scores):.2f}\")</code></pre>\n<p>Output:</p>\n<pre><code>average: 10.80</code></pre>\n\n<p>In a program with good names, constants and comments you quickly find where a change has to go.</p>",
+      "id": "content_leesbare-code",
+      "kind": "content",
+      "language": "en",
+      "refId": "leesbare-code",
+      "sourceHash": "9603c62b6fa36274cdc4f4b302fd16da915e67bcf82b00e6c8353ddd22494026",
+      "title": "Writing and adapting readable code",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "body": "<p>A list is not fixed. While your program runs, you can add elements to it, slide them in between, take them out and change the order.</p>\n\n<h2>Methods of a list</h2>\n\n<p>A list has its own instructions, <em>methods</em>. You call them with a dot after the name of the list, just as you wrote <code>t.forward(100)</code> with turtle. A method works directly on the list itself.</p>\n\n<h2>Adding: append and insert</h2>\n\n<p><code>append</code> puts a value at the end. <code>insert</code> puts a value at a position you choose; everything after it moves up one place.</p>\n\n<pre><code>groceries = [\"bread\", \"cheese\"]\ngroceries.append(\"apples\")\ngroceries.insert(0, \"milk\")\nprint(groceries)</code></pre>\n<p>Output:</p>\n<pre><code>['milk', 'bread', 'cheese', 'apples']</code></pre>\n\n<p>With <code>append</code> in a loop you build up a list, starting from an empty list <code>[]</code>:</p>\n\n<pre><code>squares = []\nfor i in range(1, 5):\n    squares.append(i * i)\nprint(squares)</code></pre>\n<p>Output:</p>\n<pre><code>[1, 4, 9, 16]</code></pre>\n\n<h2>Removing: remove and pop</h2>\n\n<p><code>remove</code> looks for a <em>value</em> and takes away the first one it finds. <code>pop</code> takes away the element at a <em>position</em> and gives it back, so you can still use it. Without a number, <code>pop()</code> takes the last element.</p>\n\n<pre><code>numbers = [5, 2, 8, 2]\nnumbers.remove(2)\nprint(numbers)\nlast = numbers.pop()\nprint(last, numbers)\nnumbers.pop(0)\nprint(numbers)</code></pre>\n<p>Output:</p>\n<pre><code>[5, 8, 2]\n2 [5, 8]\n[8]</code></pre>\n\n<div class=\"callout warn\"><p>With <code>[3, 0, 1]</code>, <code>remove(0)</code> gives the list <code>[3, 1]</code>: the value 0 disappears. <code>pop(0)</code> gives <code>[0, 1]</code>: the element at position 0 disappears. The same number, a different result.</p></div>\n\n<h2>Is it in there? in</h2>\n\n<p>With <code>in</code> you ask whether a value occurs in a list. The result is <code>True</code> or <code>False</code>, so you can use it directly in an <code>if</code>.</p>\n\n<pre><code>print(\"cheese\" in groceries)\nprint(\"fish\" in groceries)</code></pre>\n<p>Output:</p>\n<pre><code>True\nFalse</code></pre>\n\n<p>That is useful before a <code>remove</code>. If you ask to remove a value that isn't in the list, your program stops with a <code>ValueError</code>. With <code>if \"fish\" in groceries:</code> in front of it, you avoid that.</p>\n\n<h2>Summarizing: sum, min and max</h2>\n\n<p><code>sum</code> adds up all the numbers, <code>min</code> and <code>max</code> give the smallest and the largest. Together with <code>len</code> you immediately have an average.</p>\n\n<pre><code>temperatures = [14, 18, 11, 17]\nprint(sum(temperatures), min(temperatures), max(temperatures))\naverage = sum(temperatures) / len(temperatures)\nprint(average)</code></pre>\n<p>Output:</p>\n<pre><code>60 11 18\n15.0</code></pre>\n\n<p>Notice: these are ordinary functions with the list between parentheses, not methods with a dot.</p>\n\n<h2>Sorting with sort</h2>\n\n<pre><code>temperatures.sort()\nprint(temperatures)</code></pre>\n<p>Output:</p>\n<pre><code>[11, 14, 17, 18]</code></pre>\n\n<div class=\"callout warn\"><p><code>sort</code> sorts the list itself and gives nothing back. So don't write <code>temperatures = temperatures.sort()</code>: then <code>temperatures</code> holds <code>None</code> afterwards, Python's way of saying \"nothing\". The same goes for <code>append</code>, <code>insert</code> and <code>remove</code>.</p></div>\n\n<p>With these methods you let a list grow, shrink and get sorted while your program runs.</p>",
       "id": "content_lijsten-aanpassen",
       "kind": "content",
@@ -312,6 +342,16 @@
       "updatedAt": "2026-10-05T18:50:03.149Z"
     },
     {
+      "body": "<p>A loop does not always run neatly from the start to the end. Sometimes you count in jumps or backwards, sometimes you stop as soon as you have found what you are looking for, and sometimes you skip a round.</p>\n\n<h2>Counting with a step</h2>\n\n<pre><code>print(list(range(0, 10, 3)))\nprint(list(range(10, 0, -2)))\nprint(list(range(5, -1, -1)))\nprint(list(range(0, 5, -1)))</code></pre>\n<p>Output:</p>\n<pre><code>[0, 3, 6, 9]\n[10, 8, 6, 4, 2]\n[5, 4, 3, 2, 1, 0]\n[]</code></pre>\n\n<p>The third number of <code>range</code> is the step. Python starts at the first number, adds the step each time, and stops before the second number. That holds for a negative step too: <code>range(10, 0, -2)</code> never reaches 0. To count down to 0 included, the stop value is -1. If you start below the stop value with a negative step, you get nothing.</p>\n\n<p>With a step of 2 you take every second element of a list, through the index:</p>\n\n<pre><code>measurements = [12.1, 12.4, 12.9, 13.5, 14.2, 14.8]\nfor i in range(0, len(measurements), 2):\n    print(i, measurements[i])</code></pre>\n<p>Output:</p>\n<pre><code>0 12.1\n2 12.9\n4 14.2</code></pre>\n\n<p>With a step of -1 you walk a list from the back to the front. The last index is <code>len(prices) - 1</code>, and the stop value -1 makes sure index 0 still takes part.</p>\n\n<pre><code>prices = [2.5, 4.0, 1.2, 3.8]\nfor i in range(len(prices) - 1, -1, -1):\n    print(prices[i])</code></pre>\n<p>Output:</p>\n<pre><code>3.8\n1.2\n4.0\n2.5</code></pre>\n\n<p>The step of <code>range</code> is always a whole number. If you need x values with a step of 0.1, you compute them from the index, as in the goal on functions: <code>x = start + i * 0.1</code>.</p>\n\n<h2>Stopping with break</h2>\n\n<pre><code>numbers = [4, 9, 15, 22, 8, 31]\nfor number in numbers:\n    if number &gt; 20:\n        print(\"first above 20:\", number)\n        break\n    print(\"checked:\", number)\nprint(\"done\")</code></pre>\n<p>Output:</p>\n<pre><code>checked: 4\nchecked: 9\nchecked: 15\nfirst above 20: 22\ndone</code></pre>\n\n<p><code>break</code> ends the loop at once. The numbers 8 and 31 are no longer looked at, but the code after the loop runs as usual. With two loops inside each other, <code>break</code> leaves only the inner one:</p>\n\n<pre><code>for row in range(1, 4):\n    for column in range(1, 4):\n        if column &gt; row:\n            break\n        print(row, column)</code></pre>\n<p>Output:</p>\n<pre><code>1 1\n2 1\n2 2\n3 1\n3 2\n3 3</code></pre>\n\n<p>After the search your program usually still needs to know whether it found something. So set a variable to <code>None</code> before the loop, and give it a value just before the <code>break</code>:</p>\n\n<pre><code>found = None\nfor number in range(101, 200):\n    if number % 7 == 0:\n        found = number\n        break\nprint(found)</code></pre>\n<p>Output:</p>\n<pre><code>105</code></pre>\n\n<p>If <code>found</code> is still <code>None</code> after the loop, no number qualified. In a function you often don't need <code>break</code>: a <code>return</code> in the loop stops the loop and the function. <code>break</code> is for a loop that is followed by more code.</p>\n\n<h2>Skipping a round with continue</h2>\n\n<pre><code>temperatures = [14.2, -99, 15.1, 13.8, -99, 16.0]\ntotal = 0\ncount = 0\nfor t in temperatures:\n    if t == -99:\n        continue\n    total += t\n    count += 1\nprint(count, round(total / count, 1))</code></pre>\n<p>Output:</p>\n<pre><code>4 14.8</code></pre>\n\n<p>The value -99 stands for a missing measurement here. <code>continue</code> skips the rest of the round and goes on with the next element. That is the difference with <code>break</code>: after <code>continue</code> the loop goes on, after <code>break</code> it doesn't.</p>\n\n<div class=\"callout warn\"><p>In a while loop, <code>continue</code> can skip the line that increases the counter. If <code>i += 1</code> is below the <code>continue</code>, the counter stays where it is in that round. The loop then keeps arriving at the same <code>continue</code> and never stops.</p></div>\n\n<h2>Stopping halfway: while True</h2>\n\n<pre><code>while True:\n    text = input(\"Enter a grade from 0 to 20: \")\n    if text.isdigit() and int(text) &lt;= 20:\n        break\n    print(\"That is not a valid grade.\")\ngrade = int(text)\nprint(\"Your grade is\", grade)</code></pre>\n\n<p><code>while True:</code> repeats without a condition, and the only way out is the <code>break</code>. That fits when you only know halfway through a round whether you can stop: first ask, then test. If you type 25, then abc and then 14, you get the message twice and then \"Your grade is 14\". An ordinary while loop would have to ask the question twice, once before the loop and once inside it. A function contains no <code>input</code>, so such a loop goes in the main script.</p>\n\n<p>With a step, <code>break</code> and <code>continue</code> you make a loop do exactly what you need.</p>",
+      "id": "content_lusbesturing",
+      "kind": "content",
+      "language": "en",
+      "refId": "lusbesturing",
+      "sourceHash": "db969f0d530b65510835b76ab7ba8c77e350aca5ab25d1dd8dacf9d99e282aa5",
+      "title": "More control over loops",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "body": "<p>The recursive <code>fib</code> is slow because it solves the same subproblems again and again: in the tree of <code>fib(5)</code>, <code>fib(3)</code> occurs twice and <code>fib(2)</code> three times. The solution is simple: write every answer down, and look first whether you already have it.</p>\n\n<h2>A dictionary as a memory</h2>\n\n<pre><code>def fib(n, memo):\n    if n in memo:\n        return memo[n]\n    if n &lt; 2:\n        result = n\n    else:\n        result = fib(n - 1, memo) + fib(n - 2, memo)\n    memo[n] = result\n    return result\n\nmemo = {}\nprint(fib(40, memo))\nprint(len(memo))</code></pre>\n<p>Output:</p>\n<pre><code>102334155\n41</code></pre>\n\n<p>The function is the old one, with three lines added. Look up first: if <code>n</code> is in the dictionary already, give that answer. Otherwise calculate as before, and store the result before you return it. The dictionary travels along as a parameter with every call. That works because a function changes a dictionary it is given, just as it does a list.</p>\n\n<svg viewBox=\"0 0 640 290\" width=\"100%\" role=\"img\">\n<title>fib(5) with a memory: six calculations, and three calls get their answer from the dictionary</title>\n<line x1=\"357.2\" y1=\"46.0\" x2=\"270.4\" y2=\"74.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"357.2\" y1=\"46.0\" x2=\"468.8\" y2=\"74.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"270.4\" y1=\"96.0\" x2=\"196.0\" y2=\"124.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"270.4\" y1=\"96.0\" x2=\"357.2\" y2=\"124.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"196.0\" y1=\"146.0\" x2=\"127.8\" y2=\"174.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"196.0\" y1=\"146.0\" x2=\"276.6\" y2=\"174.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"127.8\" y1=\"196.0\" x2=\"72.0\" y2=\"224.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<line x1=\"127.8\" y1=\"196.0\" x2=\"183.6\" y2=\"224.0\" stroke=\"var(--fg-faint)\" stroke-width=\"1.5\"/>\n<rect x=\"318.4\" y=\"20.0\" width=\"77.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"357.2\" y=\"40.0\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(5)</text>\n<rect x=\"231.7\" y=\"70.0\" width=\"77.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"270.4\" y=\"90.0\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(4)</text>\n<rect x=\"430.1\" y=\"70.0\" width=\"77.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-num)\" opacity=\"0.28\"/>\n<text x=\"468.8\" y=\"90.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(3)</text>\n<rect x=\"157.2\" y=\"120.0\" width=\"77.6\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"196.0\" y=\"140.0\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(3)</text>\n<rect x=\"318.4\" y=\"120.0\" width=\"77.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-num)\" opacity=\"0.28\"/>\n<text x=\"357.2\" y=\"140.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(2)</text>\n<rect x=\"89.0\" y=\"170.0\" width=\"77.6\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"127.8\" y=\"190.0\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(2)</text>\n<rect x=\"237.8\" y=\"170.0\" width=\"77.6\" height=\"30\" rx=\"3\" fill=\"var(--syntax-num)\" opacity=\"0.28\"/>\n<text x=\"276.6\" y=\"190.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(1)</text>\n<rect x=\"33.2\" y=\"220.0\" width=\"77.6\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"72.0\" y=\"240.0\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(1)</text>\n<rect x=\"144.8\" y=\"220.0\" width=\"77.5\" height=\"30\" rx=\"3\" fill=\"var(--syntax-fn)\" opacity=\"0.28\"/>\n<text x=\"183.6\" y=\"240.0\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">fib(0)</text>\n<text x=\"518.4\" y=\"135.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-sans)\" font-size=\"13\">from the memory</text>\n<text x=\"518.4\" y=\"157.0\" text-anchor=\"middle\" fill=\"var(--syntax-fn)\" font-family=\"var(--font-sans)\" font-size=\"13\">calculated once</text>\n</svg>\n\n<p>Every value is now calculated once. For <code>fib(40)</code> that is 41 calculations; without a memory it takes more than 300 million calls. This technique is called memoization.</p>\n\n<div class=\"callout warn\"><p>Two mistakes are common. Storing but never looking up gains nothing. And forgetting to pass <code>memo</code> on in the recursive call gives a <code>TypeError</code>: the function expects two arguments.</p></div>\n\n<h2>A subproblem with two numbers</h2>\n\n<p>How many routes are there through a grid from the top left corner to a cell, when you can only go right or down? You reach a cell from above or from the left, so the number of routes is the sum of those two. To a cell in the top row or in the left column there is only one route.</p>\n\n<pre><code>def routes(row, column, memo):\n    if row == 0 or column == 0:\n        return 1\n    if (row, column) in memo:\n        return memo[(row, column)]\n    result = routes(row - 1, column, memo) + routes(row, column - 1, memo)\n    memo[(row, column)] = result\n    return result\n\nprint(routes(2, 2, {}))\nprint(routes(16, 16, {}))</code></pre>\n<p>Output:</p>\n<pre><code>6\n601080390</code></pre>\n\n<p>The subproblem has two numbers here, so the key is a tuple: <code>(row, column)</code>. A tuple can be a key, a list cannot. Without a memory the second line would take more than a billion calls.</p>\n\n<h2>When does remembering help?</h2>\n\n<p>Remembering helps when the same call comes back often in the tree: with Fibonacci, with the routes through a grid. It gains nothing when every call is different. The factorial calls every number once, and merge sort gets a different piece of the list with every call.</p>\n\n<div class=\"callout\"><p>The price is memory: one pair in the dictionary per subproblem. You trade calculating time for memory space, and with overlapping subproblems that is a very good trade.</p></div>",
       "id": "content_memoization",
       "kind": "content",
@@ -320,6 +360,16 @@
       "sourceHash": "a32bea3c262571a2ff0e0ec5a7bf990b84c60aa2825900aa3f8073e161913824",
       "title": "Remembering what you already calculated",
       "updatedAt": "2026-12-09T10:23:13.644Z"
+    },
+    {
+      "body": "<p>Often you make a new list from a list you already have: every price with VAT added, only the measurements above zero. Python has a short way to write that, the <em>list comprehension</em>.</p>\n\n<h2>A new list in one line</h2>\n\n<pre><code>prices = [10, 25, 4]\nwith_vat = []\nfor price in prices:\n    with_vat.append(round(price * 1.21, 2))\nprint(with_vat)</code></pre>\n<p>Output:</p>\n<pre><code>[12.1, 30.25, 4.84]</code></pre>\n\n<p>The same list, as a list comprehension:</p>\n\n<pre><code>with_vat = [round(price * 1.21, 2) for price in prices]\nprint(with_vat)\nprint(prices)</code></pre>\n<p>Output:</p>\n<pre><code>[12.1, 30.25, 4.84]\n[10, 25, 4]</code></pre>\n\n<p>Read it from left to right: first what goes into the new list, then where it comes from. The square brackets say that the result is a list. The old list stays as it was.</p>\n\n<h2>Only what fits</h2>\n\n<pre><code>measurements = [3.2, -1.0, 4.8, 0.0, -2.5, 6.1]\npositive = [m for m in measurements if m &gt; 0]\nprint(positive)\nprint(len(positive))</code></pre>\n<p>Output:</p>\n<pre><code>[3.2, 4.8, 6.1]\n3</code></pre>\n\n<p>With an <code>if</code> at the end, only the elements for which the condition is true come along, so the new list can be shorter. Transforming and choosing can go together. A comprehension can run over any sequence, also over a <code>range</code> or over the letters of a string:</p>\n\n<pre><code>print([x * x for x in range(1, 8) if x % 2 == 1])\nprint([letter.upper() for letter in \"cat\"])\nprint([0 for i in range(4)])</code></pre>\n<p>Output:</p>\n<pre><code>[1, 9, 25, 49]\n['C', 'A', 'T']\n[0, 0, 0, 0]</code></pre>\n\n<p>In the last line the expression does not use the loop variable: every element becomes 0.</p>\n\n<h2>Comprehension or ordinary loop?</h2>\n\n<p>A comprehension makes a program clearer when one new list comes from one other, with one expression and at most one condition. An ordinary loop is better when an element needs more than one step, when you keep several results at the same time, or when the loop has to stop early with <code>break</code>. This loop keeps a count and a total at the same time, and so it stays a loop:</p>\n\n<pre><code>count = 0\ntotal = 0\nfor m in measurements:\n    if m &gt; 0:\n        count += 1\n        total += m\nprint(count, round(total, 1))</code></pre>\n<p>Output:</p>\n<pre><code>3 14.1</code></pre>\n\n<h2>A copy or a second name</h2>\n\n<pre><code>a = [1, 2, 3]\nb = a\nb.append(4)\nprint(a)\n\nc = [1, 2, 3]\nd = c.copy()\nd.append(4)\nprint(c)\nprint(d)</code></pre>\n<p>Output:</p>\n<pre><code>[1, 2, 3, 4]\n[1, 2, 3]\n[1, 2, 3, 4]</code></pre>\n\n<div class=\"callout warn\"><p><code>b = a</code> does not make a copy. It gives the same list a second name, as in the goal on lists, and a change through <code>b</code> also shows in <code>a</code>. You make a copy with <code>a.copy()</code> or <code>a[:]</code>: a new list with the same elements.</p></div>\n\n<p>Such a copy only copies the outer list. If there are lists inside the list, the original and the copy still share those inner lists.</p>\n\n<h2>A copy in a function</h2>\n\n<p>A function that changes a list argument also changes the list of whoever calls it. If you don't want that, first make a copy, change the copy and return it:</p>\n\n<pre><code>def without_lowest(scores):\n    new = scores.copy()\n    new.remove(min(new))\n    return new\n\nscores = [14, 9, 17, 12]\nbest = without_lowest(scores)\nprint(best)\nprint(scores)</code></pre>\n<p>Output:</p>\n<pre><code>[14, 17, 12]\n[14, 9, 17, 12]</code></pre>\n\n<p>Without <code>.copy()</code>, <code>remove</code> would also take the 9 out of the main script's list. A comprehension always makes a new list, so there you need no copy.</p>\n\n<p>That way you make a new list without touching the old one.</p>",
+      "id": "content_nieuwe-lijsten",
+      "kind": "content",
+      "language": "en",
+      "refId": "nieuwe-lijsten",
+      "sourceHash": "bda721ca00d44ca6f98a6aee70c8e0bbd6a3fe7b23704a70dbea332f3c947e0d",
+      "title": "New lists: list comprehensions and copies",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "body": "<p>A car that drives at speed v for a short time dt covers v times dt. Add up all those small pieces and you have the whole distance. Each piece is a narrow rectangle under the graph of the speed: the distance is the area under that graph.</p>\n\n<h2>A sum of rectangles</h2>\n\n<pre><code>def f(x):\n    return x ** 2\n\nwidth = 0.5\ntotal = f(0) * width + f(0.5) * width + f(1) * width + f(1.5) * width\nprint(total)</code></pre>\n<p>Output:</p>\n<pre><code>1.75</code></pre>\n\n<p>Four rectangles of 0.5 wide approximate the area under x² between 0 and 2. Each rectangle gets the height of the function at its left edge. Because the function rises, the rectangles stay under the curve: the sum is too small. With a falling function they stick out above it and the sum is too large.</p>\n\n<pre><code>def area(f, a, b, count):\n    width = (b - a) / count\n    total = 0\n    for i in range(count):\n        total = total + f(a + i * width) * width\n    return total\n\nprint(area(f, 0, 3, 3))\nprint(round(area(f, 0, 3, 300), 3))\nprint(round(area(f, 0, 3, 30000), 3))</code></pre>\n<p>Output:</p>\n<pre><code>5.0\n8.955\n9.0</code></pre>\n\n<p>The function gets f as an argument, like <code>bisection</code>. Piece i starts at <code>a + i * width</code>, and the loop runs over <code>range(count)</code>: with <code>count + 1</code> you count one rectangle too many.</p>\n\n<h2>Drawing the rectangles</h2>\n\n<pre><code>import matplotlib.pyplot as plt\n\ncount = 6\nwidth = 3 / count\nleft_edges = []\nheights = []\nfor i in range(count):\n    left_edges.append(i * width)\n    heights.append(f(i * width))\nxs = []\nys = []\nfor i in range(61):\n    xs.append(i * 0.05)\n    ys.append(f(i * 0.05))\nplt.bar(left_edges, heights, width=width, align=\"edge\")\nplt.plot(xs, ys, color=\"red\")\nplt.xlabel(\"x\")\nplt.ylabel(\"f(x)\")\nplt.show()</code></pre>\n\n<svg viewBox=\"0 0 640 300\" width=\"100%\" role=\"img\">\n<title>Six rectangles under the curve: what lies in between, the sum misses</title>\n<rect x=\"161.5\" y=\"259.5\" width=\"83.1\" height=\"6.5\" fill=\"var(--syntax-fn)\" opacity=\"0.55\"/>\n<rect x=\"248.8\" y=\"240.0\" width=\"83.1\" height=\"26.0\" fill=\"var(--syntax-fn)\" opacity=\"0.55\"/>\n<rect x=\"336.1\" y=\"207.4\" width=\"83.1\" height=\"58.6\" fill=\"var(--syntax-fn)\" opacity=\"0.55\"/>\n<rect x=\"423.4\" y=\"161.8\" width=\"83.1\" height=\"104.2\" fill=\"var(--syntax-fn)\" opacity=\"0.55\"/>\n<rect x=\"510.6\" y=\"103.2\" width=\"83.1\" height=\"162.8\" fill=\"var(--syntax-fn)\" opacity=\"0.55\"/>\n<text x=\"72.2\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0</text>\n<text x=\"159.5\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0.5</text>\n<text x=\"246.7\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1</text>\n<text x=\"334.0\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1.5</text>\n<text x=\"421.3\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<text x=\"508.5\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2.5</text>\n<text x=\"595.8\" y=\"286\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">3</text>\n<text x=\"38\" y=\"217.9\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<text x=\"38\" y=\"165.8\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">4</text>\n<text x=\"38\" y=\"113.8\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">6</text>\n<text x=\"38\" y=\"61.7\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">8</text>\n<line x1=\"46\" y1=\"266.0\" x2=\"622\" y2=\"266.0\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<line x1=\"46\" y1=\"16\" x2=\"46\" y2=\"266\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<polyline points=\"72.2,266.0 76.5,266.0 80.9,265.9 85.3,265.9 89.6,265.7 94.0,265.6 98.4,265.4 102.7,265.2 107.1,265.0 111.5,264.7 115.8,264.4 120.2,264.0 124.5,263.7 128.9,263.2 133.3,262.8 137.6,262.3 142.0,261.8 146.4,261.3 150.7,260.7 155.1,260.1 159.5,259.5 163.8,258.8 168.2,258.1 172.5,257.4 176.9,256.6 181.3,255.8 185.6,255.0 190.0,254.1 194.4,253.2 198.7,252.3 203.1,251.4 207.5,250.4 211.8,249.3 216.2,248.3 220.5,247.2 224.9,246.1 229.3,244.9 233.6,243.7 238.0,242.5 242.4,241.2 246.7,240.0 251.1,238.6 255.5,237.3 259.8,235.9 264.2,234.5 268.5,233.0 272.9,231.6 277.3,230.0 281.6,228.5 286.0,226.9 290.4,225.3 294.7,223.7 299.1,222.0 303.5,220.3 307.8,218.5 312.2,216.8 316.5,215.0 320.9,213.1 325.3,211.2 329.6,209.3 334.0,207.4 338.4,205.4 342.7,203.4 347.1,201.4 351.5,199.3 355.8,197.2 360.2,195.1 364.5,192.9 368.9,190.7 373.3,188.5 377.6,186.2 382.0,184.0 386.4,181.6 390.7,179.3 395.1,176.9 399.5,174.4 403.8,172.0 408.2,169.5 412.5,167.0 416.9,164.4 421.3,161.8 425.6,159.2 430.0,156.6 434.4,153.9 438.7,151.2 443.1,148.4 447.5,145.6 451.8,142.8 456.2,140.0 460.5,137.1 464.9,134.2 469.3,131.2 473.6,128.2 478.0,125.2 482.4,122.2 486.7,119.1 491.1,116.0 495.5,112.9 499.8,109.7 504.2,106.5 508.5,103.2 512.9,100.0 517.3,96.7 521.6,93.3 526.0,90.0 530.4,86.6 534.7,83.1 539.1,79.7 543.5,76.2 547.8,72.6 552.2,69.1 556.5,65.5 560.9,61.8 565.3,58.2 569.6,54.5 574.0,50.7 578.4,47.0 582.7,43.2 587.1,39.4 591.5,35.5 595.8,31.6\" fill=\"none\" stroke=\"var(--danger)\" stroke-width=\"2.5\"/>\n<text x=\"534.9\" y=\"71.3\" text-anchor=\"end\" fill=\"var(--danger)\" font-family=\"var(--font-mono)\" font-size=\"13\">f(x) = x²</text>\n<text x=\"82.2\" y=\"28.0\" text-anchor=\"start\" fill=\"var(--fg-mute)\" font-family=\"var(--font-sans)\" font-size=\"13\">6 rectangles, height at the left edge</text>\n</svg>\n\n<p><code>plt.bar</code> gets two new named arguments here: <code>width=</code> makes every bar exactly one piece wide, and <code>align=\"edge\"</code> makes it start at its left edge instead of standing around it. Between the bars and the curve you see the small triangles that the sum misses. With more pieces those get smaller, and that is why the sum comes closer to the real area.</p>\n\n<h2>The integral</h2>\n\n<p>The area under the graph of f between a and b is what math class calls the <em>definite integral</em>. The sum of rectangles is exactly what that integral is the limit of: make the pieces narrower and narrower, and the sum approaches the integral. For x² you know an antiderivative, x³ / 3, so the area between 0 and 3 is exactly 9. The sum with 30 000 rectangles is within a thousandth of it.</p>\n\n<p>For many functions there is no antiderivative that you can write down, and for a series of measurements there is not even a rule. The sum always works.</p>\n\n<h2>The trapezium rule</h2>\n\n<pre><code>def trapezium(f, a, b, count):\n    width = (b - a) / count\n    total = 0\n    for i in range(count):\n        left = a + i * width\n        right = left + width\n        total = total + (f(left) + f(right)) / 2 * width\n    return total\n\nprint(trapezium(f, 0, 3, 3))\nprint(round(trapezium(f, 0, 3, 300), 4))</code></pre>\n<p>Output:</p>\n<pre><code>9.5\n9.0</code></pre>\n\n<p>A trapezium takes the average of the height on the left and on the right for each piece: its top slopes along with the graph instead of staying flat. With the same 300 pieces you are then already within a ten-thousandth of 9.</p>\n\n<h2>From speed to distance</h2>\n\n<pre><code>def speed(t):\n    return 30 - 3 * t\n\nprint(round(area(speed, 0, 10, 100), 2))\nprint(round(trapezium(speed, 0, 10, 100), 2))</code></pre>\n<p>Output:</p>\n<pre><code>151.5\n150.0</code></pre>\n\n<p>A car brakes from 30 meters per second to a standstill in 10 seconds. The distance covered is the area under the speed: a triangle of 10 wide and 30 high, so 150 meters. The rectangles overestimate slightly, because the speed falls; the trapezium rule is exact for a straight line.</p>\n\n<div class=\"callout tip\"><p>The same works for every rate of change: a flow in liters per minute gives a volume, a power in watts gives energy, a revenue per day gives a total.</p></div>\n\n<p>An area is a sum of narrow pieces, and with a loop you make that sum for any function.</p>",
@@ -440,6 +490,16 @@
       "sourceHash": "0dbfa5e5b6863cf36b9cb4cf3f6354082ba85eb90bc080f85ba388da4747bd4f",
       "title": "From situation to simulation",
       "updatedAt": "2026-10-05T19:16:59.043Z"
+    },
+    {
+      "body": "<p><code>sorted</code>, <code>max</code> and <code>min</code> compare the elements themselves. With <code>key=</code> you choose what they compare by: the sum of the digits, the distance to the origin, the price of a product.</p>\n\n<h2>Without a key</h2>\n\n<pre><code>print(sorted([12, 3, 25, 7]))\nprint(sorted([\"pear\", \"Zebra\", \"apple\"]))\nprint(sorted([(\"Fe\", 55.8), (\"C\", 12.0), (\"Au\", 197.0)]))</code></pre>\n<p>Output:</p>\n<pre><code>[3, 7, 12, 25]\n['Zebra', 'apple', 'pear']\n[('Au', 197.0), ('C', 12.0), ('Fe', 55.8)]</code></pre>\n\n<p>Numbers come by size. Strings come in alphabetical order, but with all capitals before the small letters. Tuples are compared by their first element first.</p>\n\n<h2>Sorting with a function of your own</h2>\n\n<pre><code>def digit_sum(n):\n    total = 0\n    for digit in str(n):\n        total += int(digit)\n    return total\n\nnumbers = [42, 7, 115, 30]\nprint(sorted(numbers, key=digit_sum))</code></pre>\n<p>Output:</p>\n<pre><code>[30, 42, 7, 115]</code></pre>\n\n<p>Python calls <code>digit_sum</code> for every element and sorts by what it returns: 6, 7, 7 and 3. The result holds the numbers themselves, not their digit sums. 7 and 115 have the same digit sum and keep their original order.</p>\n\n<div class=\"callout warn\"><p>Pass the function itself, without parentheses: <code>key=digit_sum</code>. With <code>key=digit_sum()</code> you call it at once, without an argument, and that gives an error. It is just like <code>bisection(f, 1, 2, 0.001)</code> in the goal on equations.</p></div>\n\n<p>This is how you sort points by their distance to the origin, with the Pythagorean theorem:</p>\n\n<pre><code>import math\n\ndef distance(point):\n    x, y = point\n    return math.sqrt(x ** 2 + y ** 2)\n\npoints = [(3, 4), (1, 1), (-6, 0)]\nprint(sorted(points, key=distance))</code></pre>\n<p>Output:</p>\n<pre><code>[(1, 1), (3, 4), (-6, 0)]</code></pre>\n\n<p>Functions that already exist work as a key too: <code>key=len</code> sorts words by their length, and <code>key=str.lower</code> sorts strings as if everything were small letters. <code>reverse=True</code> turns the order around, from large to small:</p>\n\n<pre><code>print(sorted([\"pear\", \"Zebra\", \"apple\"], key=str.lower))\nprint(sorted(numbers, key=digit_sum, reverse=True))</code></pre>\n<p>Output:</p>\n<pre><code>['apple', 'pear', 'Zebra']\n[7, 115, 42, 30]</code></pre>\n\n<p><code>my_list.sort()</code> takes the same <code>key=</code> and <code>reverse=True</code>, but sorts the list itself and returns <code>None</code>.</p>\n\n<h2>A short function: lambda</h2>\n\n<p>A <code>lambda</code> is a function without a name, with one expression that it returns. <code>lambda p: p[1]</code> does the same as <code>def second(p): return p[1]</code>. It fits as a key of one line:</p>\n\n<pre><code>products = [(\"notebook\", 1.20), (\"calculator\", 18.50), (\"pen\", 0.90)]\nprint(sorted(products, key=lambda p: p[1]))\nprint(sorted(products, key=lambda p: p[1], reverse=True))</code></pre>\n<p>Output:</p>\n<pre><code>[('pen', 0.9), ('notebook', 1.2), ('calculator', 18.5)]\n[('calculator', 18.5), ('notebook', 1.2), ('pen', 0.9)]</code></pre>\n\n<p>In a list of dictionaries you pick the field with its key:</p>\n\n<pre><code>elements = [{\"symbol\": \"Fe\", \"mass\": 55.8}, {\"symbol\": \"C\", \"mass\": 12.0}, {\"symbol\": \"Au\", \"mass\": 197.0}]\nheaviest_first = sorted(elements, key=lambda e: e[\"mass\"], reverse=True)\nprint(heaviest_first[0][\"symbol\"])</code></pre>\n<p>Output:</p>\n<pre><code>Au</code></pre>\n\n<p>What a lambda returns, you find by filling in the argument in the expression. A lambda can also have two parameters, and a comparison gives <code>True</code> or <code>False</code>:</p>\n\n<pre><code>double = lambda x: 2 * x\ngreater = lambda a, b: a &gt; b\nprint(double(7))\nprint(greater(3, 5))</code></pre>\n<p>Output:</p>\n<pre><code>14\nFalse</code></pre>\n\n<p>Here the lambdas get a name to show what they return. In your own code you write a function with a name with <code>def</code>, and you use a lambda only as a short key.</p>\n\n<h2>The largest by a feature</h2>\n\n<pre><code>words = [\"cat\", \"elephant\", \"mouse\", \"giraffe\"]\nprint(max(words, key=len))\nprint(min(products, key=lambda p: p[1]))</code></pre>\n<p>Output:</p>\n<pre><code>elephant\n('pen', 0.9)</code></pre>\n\n<p><code>max</code> and <code>min</code> take <code>key=</code> too, so you no longer need a loop of your own for the largest element when you compare by a feature. The result is the element, not the value of the key. If you need that value as well, you compute it from the element: <code>len(max(words, key=len))</code> gives 8.</p>\n\n<p>With <code>key=</code> you decide what a list is sorted and chosen by.</p>",
+      "id": "content_sorteren-op-kenmerk",
+      "kind": "content",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk",
+      "sourceHash": "eb56e933a2d6bff6f37974237864d6ae9911ef3f3fbde7be1a09adc39b8db550",
+      "title": "Sorting and choosing by a feature",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "body": "<p>Not everything is a line. Counts per month or per outcome you show with bars, and how a large series of measurements is spread, you see in a histogram.</p>\n\n<h2>A bar chart</h2>\n\n<pre><code>import matplotlib.pyplot as plt\n\nmonths = [\"Jan\", \"Feb\", \"Mar\", \"Apr\"]\nsales = [120, 95, 140, 160]\nplt.bar(months, sales)\nplt.ylabel(\"items sold\")\nplt.show()</code></pre>\n\n<p><code>plt.bar</code> gets two lists of equal length: the first says where each bar stands, the second how high it is. The first list can hold names or numbers. There are four bars here, and the one for April is the highest.</p>\n\n<h2>A histogram</h2>\n\n<pre><code>scores = [3, 12, 14, 25, 27, 28, 8]\nplt.hist(scores, bins=[0, 10, 20, 30])\nplt.xlabel(\"score out of 30\")\nplt.ylabel(\"number of students\")\nplt.show()</code></pre>\n\n<svg viewBox=\"0 0 640 300\" width=\"100%\" role=\"img\">\n<title>Seven values in three classes: the bars are 2, 2 and 3 high</title>\n<rect x=\"84.1\" y=\"116.4\" width=\"161.0\" height=\"125.6\" fill=\"var(--syntax-fn)\" opacity=\"0.7\"/>\n<text x=\"164.6\" y=\"108.4\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">2</text>\n<rect x=\"253.5\" y=\"116.4\" width=\"161.0\" height=\"125.6\" fill=\"var(--syntax-fn)\" opacity=\"0.7\"/>\n<text x=\"334.0\" y=\"108.4\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">2</text>\n<rect x=\"422.9\" y=\"53.7\" width=\"161.0\" height=\"188.3\" fill=\"var(--syntax-fn)\" opacity=\"0.7\"/>\n<text x=\"503.4\" y=\"45.7\" text-anchor=\"middle\" fill=\"var(--fg)\" font-family=\"var(--font-mono)\" font-size=\"14\">3</text>\n<text x=\"38\" y=\"183.2\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">1</text>\n<text x=\"38\" y=\"120.4\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">2</text>\n<text x=\"38\" y=\"57.7\" text-anchor=\"end\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">3</text>\n<line x1=\"46\" y1=\"242.0\" x2=\"622\" y2=\"242.0\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<line x1=\"46\" y1=\"16\" x2=\"46\" y2=\"242\" stroke=\"var(--fg-mute)\" stroke-width=\"1.5\"/>\n<text x=\"79.9\" y=\"260.0\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">0</text>\n<text x=\"249.3\" y=\"260.0\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">10</text>\n<text x=\"418.7\" y=\"260.0\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">20</text>\n<text x=\"588.1\" y=\"260.0\" text-anchor=\"middle\" fill=\"var(--fg-faint)\" font-family=\"var(--font-mono)\" font-size=\"13\">30</text>\n<circle cx=\"130.7\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"130.7\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">3</text>\n<circle cx=\"283.2\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"283.2\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">12</text>\n<circle cx=\"317.1\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"317.1\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">14</text>\n<circle cx=\"503.4\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"503.4\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">25</text>\n<circle cx=\"537.3\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"537.3\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">27</text>\n<circle cx=\"554.2\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"554.2\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">28</text>\n<circle cx=\"215.4\" cy=\"242.0\" r=\"4.5\" fill=\"var(--syntax-num)\"/>\n<text x=\"215.4\" y=\"278.0\" text-anchor=\"middle\" fill=\"var(--syntax-num)\" font-family=\"var(--font-mono)\" font-size=\"12\">8</text>\n<text x=\"622.0\" y=\"296.0\" text-anchor=\"end\" fill=\"var(--fg-mute)\" font-family=\"var(--font-sans)\" font-size=\"13\">score out of 30</text>\n<text x=\"56.0\" y=\"28.0\" text-anchor=\"start\" fill=\"var(--fg-mute)\" font-family=\"var(--font-sans)\" font-size=\"13\">count</text>\n</svg>\n\n<p><code>plt.hist</code> gets the raw values and does the counting itself. With <code>bins=[0, 10, 20, 30]</code> you give the limits of the classes: from 0 to 10, from 10 to 20 and from 20 to 30. In the first class fall 3 and 8, in the second 12 and 14, in the third 25, 27 and 28. So the bars become 2, 2 and 3 high.</p>\n\n<p>You can also give <code>bins</code> a number: <code>bins=20</code> divides the range between the smallest and the largest value into 20 classes of equal width.</p>\n\n<h2>Bar chart or histogram?</h2>\n\n<p>Use a bar chart when you already have the counts: the sales per month, or a list of counters. Use a histogram when you have a long list of separate values and want to see where most of them lie: the height of 200 students, the outcome of 2000 experiments.</p>\n\n<div class=\"callout warn\"><p>Don't give a list of counters to <code>plt.hist</code>. The histogram then counts how often each counter occurs, and that is something very different from what the counters themselves say.</p></div>\n\n<h2>Making a simulation visible</h2>\n\n<pre><code>import random\n\ndef two_dice():\n    return random.randint(1, 6) + random.randint(1, 6)\n\ncounts = []\nfor i in range(13):\n    counts.append(0)\nfor i in range(6000):\n    total = two_dice()\n    counts[total] += 1\n\ntotals = []\nfor total in range(2, 13):\n    totals.append(total)\nplt.bar(totals, counts[2:])\nplt.xlabel(\"total of two dice\")\nplt.ylabel(\"number of times\")\nplt.show()</code></pre>\n\n<p>The counters are already counted, so this is a bar chart. Positions 0 and 1 of the list are never used: the slice <code>counts[2:]</code> leaves them out, so that there are eleven heights for the eleven totals from 2 up to and including 12. The bars form a triangle with its top at 7.</p>\n\n<pre><code>def walk(steps):\n    position = 0\n    for i in range(steps):\n        position += random.choice([-1, 1])\n    return position\n\nend_positions = []\nfor i in range(2000):\n    end_positions.append(walk(100))\nplt.hist(end_positions, bins=20)\nplt.xlabel(\"end position after 100 steps\")\nplt.ylabel(\"number of walks\")\nplt.show()</code></pre>\n\n<p>Here you have 2000 separate outcomes, so a histogram. The experiment stays a function that gives back one value; the main script repeats it, collects the outcomes in a list and draws. The histogram shows a hill around 0: most walks end close to the starting point, and the farther away, the rarer.</p>\n\n<p>That is how you see in one picture what thousands of repetitions of an experiment produce.</p>",
@@ -632,6 +692,16 @@
       "updatedAt": "2026-10-05T18:50:03.149Z"
     },
     {
+      "description": "You can judge an algorithm without only trying it out: explain why it stops and why it gives the right result, find an input for which it fails, predict how the number of steps grows with the amount of data, and compare two solutions on speed and memory.",
+      "id": "goal_algoritmes-beoordelen",
+      "kind": "goal",
+      "language": "en",
+      "refId": "algoritmes-beoordelen",
+      "sourceHash": "cc5b4ff940f3f5b9fa90c1aa3abdc4a5b8659c331091900a62069ccb2bbfd6d3",
+      "title": "Judging algorithms: does it stop, is it right, how fast?",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "description": "You can solve a problem by reducing it to smaller versions of itself: write a recursive function and follow its calls, see why branching recursion gets slow, divide a problem into halves as in binary search and merge sort, remember partial results in a dictionary, and build a solution from small to large in a table.",
       "id": "goal_algoritmische-technieken",
       "kind": "goal",
@@ -780,6 +850,26 @@
       "sourceHash": "9a6567c3007f14f7e7fe515f0294e0cd8a3e95c1c710bd46a4ad83ea54e8d84e",
       "title": "More choices with elif, and, or and not",
       "updatedAt": "2026-09-30T17:44:17.771Z"
+    },
+    {
+      "description": "You get ready for the programming part of the exam: steer a loop more precisely with range with a step, break and continue, make new lists with list comprehensions and copies, sort by a feature with key= and lambda, write readable code with good names, constants and comments, judge an algorithm on termination, correctness, speed and memory, and approximate an extremum numerically.",
+      "id": "goal_examenklaar",
+      "kind": "goal",
+      "language": "en",
+      "refId": "examenklaar",
+      "sourceHash": "6ee562b25f841331e33b5ebe74aa12999942833ea875c528242f256cfad8d86d",
+      "title": "Exam-ready",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "description": "You can approximate the largest or smallest point of a function the way a computer does: write the quantity that has to be optimal as a function, make a table of values around the best value finer and finer, search for the extremum as a zero of the numeric slope, and check whether you really found the largest or smallest point.",
+      "id": "goal_extremum-benaderen",
+      "kind": "goal",
+      "language": "en",
+      "refId": "extremum-benaderen",
+      "sourceHash": "3cc1b49fadb31e411c3f31ad0367e6b3968bb032f37cd25fc68c36b1ad318e04",
+      "title": "Approximating an extremum numerically",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "description": "You can put values neatly in a text with an f-string: insert variables and calculations, round a number to a fixed number of decimals, align columns at a fixed width, and so print a readable table.",
@@ -972,6 +1062,16 @@
       "updatedAt": "2026-09-30T17:44:17.771Z"
     },
     {
+      "description": "You can write a program that someone else can read and change: choose names that say what something is or does, put fixed values at the top as constants, add meaningful comments, check whether code does what the comment says, and adapt a working program to a changed task.",
+      "id": "goal_leesbare-code",
+      "kind": "goal",
+      "language": "en",
+      "refId": "leesbare-code",
+      "sourceHash": "beb35b81848378dc7a77a4e751ac1760dc678435a3811b46ef394e6ef11c677b",
+      "title": "Writing and adapting readable code",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "description": "You can make a list grow and shrink with append, insert, remove and pop, check with in whether a value is in it, and use sum, min, max and sort.",
       "id": "goal_lijsten-aanpassen",
       "kind": "goal",
@@ -1032,6 +1132,16 @@
       "updatedAt": "2026-10-05T18:50:03.149Z"
     },
     {
+      "description": "You can steer a loop more precisely: count in jumps or count down with range, let a loop stop early with break, skip a round with continue, and write a while True loop that stops halfway.",
+      "id": "goal_lusbesturing",
+      "kind": "goal",
+      "language": "en",
+      "refId": "lusbesturing",
+      "sourceHash": "33d3faba9bc85b49059d48c0b95fc2265426ee70643e6a88c7dcb7f24ac519b0",
+      "title": "More control over loops",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "description": "You can make a slow branching recursion fast by calculating every partial result once and storing it in a dictionary, predict how much work that saves, and explain when remembering helps and when it does not.",
       "id": "goal_memoization",
       "kind": "goal",
@@ -1040,6 +1150,16 @@
       "sourceHash": "379d10ee472ca468b1a3f82c3720534c75f4ca2e6fe2ea410ce6c8914ea67c4a",
       "title": "Remembering what you already calculated",
       "updatedAt": "2026-12-09T10:23:13.644Z"
+    },
+    {
+      "description": "You can make a new list from an existing one in one line, with a list comprehension that transforms every element or keeps only the suitable ones, and make a copy of a list that you can change without changing the original.",
+      "id": "goal_nieuwe-lijsten",
+      "kind": "goal",
+      "language": "en",
+      "refId": "nieuwe-lijsten",
+      "sourceHash": "02a08b86432076cef2427e9b7aa52d8f0242e7b64261dce2b2e011710938450a",
+      "title": "New lists: list comprehensions and copies",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "description": "You can approximate the area under a graph as a sum of narrow rectangles or trapeziums, draw those rectangles under the curve, calculate a distance covered from a speed, and explain how that sum is connected to the definite integral from math class.",
@@ -1160,6 +1280,16 @@
       "sourceHash": "2ce0838a62d01eadc9454350ae5013d8b2af5e7100584e6af8089d61a3ae498f",
       "title": "From situation to simulation",
       "updatedAt": "2026-10-05T19:16:59.043Z"
+    },
+    {
+      "description": "You can sort a list, or choose the largest or smallest element from it, by a feature you choose yourself: with key= and a function of your own or a short lambda, and from large to small with reverse=True.",
+      "id": "goal_sorteren-op-kenmerk",
+      "kind": "goal",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk",
+      "sourceHash": "a9fa70d28c5a1b842e4c978d9d13ccbc55a8d81a249bff5eb0805355f79bd56c",
+      "title": "Sorting and choosing by a feature",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "description": "You can show counts per category or per outcome in a bar chart, show how a list of values is spread in a histogram, predict how high the bars become, and collect the outcomes of a simulation and make them visible.",
@@ -1390,6 +1520,60 @@
       "sourceHash": "bdf1c1ff891fa1a68220fbda8f582e84533da2338093efe1bc196cb423dc3322",
       "title": "Mathematical functions and tables of values",
       "updatedAt": "2026-10-05T18:50:03.149Z"
+    },
+    {
+      "id": "objective_algoritmes-beoordelen.find_counterexample",
+      "kind": "objective",
+      "language": "en",
+      "refId": "algoritmes-beoordelen.find_counterexample",
+      "sourceHash": "2ad4056f690b1051a91b5583e3ab79bc303ab07f237ddf9656e3377b00db65f8",
+      "statement": "You can find an input for which a given algorithm gives a wrong result or does not stop.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_algoritmes-beoordelen.predict_growth",
+      "kind": "objective",
+      "language": "en",
+      "refId": "algoritmes-beoordelen.predict_growth",
+      "sourceHash": "67fe86a7f388aeb2d92aef79279626c01b2a0cf19dbc4d76b4d570d9bc5c791a",
+      "statement": "You can predict how the number of steps of an algorithm changes when the amount of data doubles or becomes ten times larger.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_algoritmes-beoordelen.predict_memory_use",
+      "kind": "objective",
+      "language": "en",
+      "refId": "algoritmes-beoordelen.predict_memory_use",
+      "sourceHash": "b663787ee97148c786291057560bc07d1a03eac793641c939871c6ed799acef9",
+      "statement": "You can predict for two solutions how many values each keeps at the same time, such as a table with all intermediate results against two variables.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_algoritmes-beoordelen.reason_correctness",
+      "kind": "objective",
+      "language": "en",
+      "refId": "algoritmes-beoordelen.reason_correctness",
+      "sourceHash": "3f4fa8e5c4363725fefd68e447725f5c92c5250a754e993d83563fa88b1a1811",
+      "statement": "You can explain why an algorithm gives the right result, by saying what is true after every round of the loop.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_algoritmes-beoordelen.reason_termination",
+      "kind": "objective",
+      "language": "en",
+      "refId": "algoritmes-beoordelen.reason_termination",
+      "sourceHash": "b22b6084675c624aed0ff213608f1bb1094fe17b40beb11cc2d96d2b65204e07",
+      "statement": "You can explain why a loop or a recursion stops, by pointing out which value gets smaller at every step and where it ends.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_algoritmes-beoordelen.write_compare_by_counting",
+      "kind": "objective",
+      "language": "en",
+      "refId": "algoritmes-beoordelen.write_compare_by_counting",
+      "sourceHash": "03300d374f886b2fbb6775e98ca2c91f793cd6c82370b573dedb95a28c4eaa12",
+      "statement": "You can compare two solutions for the same problem by counting the number of steps in both for the same input.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "id": "objective_benaderen.predict_float_equality",
@@ -1876,6 +2060,60 @@
       "sourceHash": "abddf5b23c441c0ef5eda9e4856c5a77812f2a76e718b8f4472a9cc6633768d4",
       "statement": "You can write an if/elif/else chain that tells three or more cases apart.",
       "updatedAt": "2026-10-07T16:04:05.799Z"
+    },
+    {
+      "id": "objective_extremum-benaderen.predict_refine_round",
+      "kind": "objective",
+      "language": "en",
+      "refId": "extremum-benaderen.predict_refine_round",
+      "sourceHash": "3f0c67d71f4e5f8bfb1c0953ac6e9884f5ca652033fb75b329f3684b41c44d44",
+      "statement": "You can predict which interval and which step the next round of refining uses, and how precise the x is then.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_extremum-benaderen.predict_slope_sign",
+      "kind": "objective",
+      "language": "en",
+      "refId": "extremum-benaderen.predict_slope_sign",
+      "sourceHash": "4659f6ba718d632475f1dc616dd7e2b379fba010e38510b635054a408fc9963c",
+      "statement": "You can predict from the sign of the numeric slope to the left and to the right of a point whether there is a maximum, a minimum or neither.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_extremum-benaderen.reason_local_extremum",
+      "kind": "objective",
+      "language": "en",
+      "refId": "extremum-benaderen.reason_local_extremum",
+      "sourceHash": "4340e7e059f9aacbc7f56dc93e5447ff56417633435cbb963d0a02d941f959a6",
+      "statement": "You can explain why a search method can give a local extremum or an endpoint instead of the largest or smallest point of the interval, and how you check that.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_extremum-benaderen.write_extremum_via_slope",
+      "kind": "objective",
+      "language": "en",
+      "refId": "extremum-benaderen.write_extremum_via_slope",
+      "sourceHash": "a45ab32a14ec00c1b2867361dbff40307b64f8d5a2d79096c3e90b435afa2b21",
+      "statement": "You can find an extremum as a zero of the numeric slope, with the bisection from the goal on equations.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_extremum-benaderen.write_objective_function",
+      "kind": "objective",
+      "language": "en",
+      "refId": "extremum-benaderen.write_objective_function",
+      "sourceHash": "3a40182aad072ff56394dd5631b3513ad785956488c3b5330438034701cd6d80",
+      "statement": "You can write the quantity of an optimization problem that has to be as large or as small as possible as a Python function of one variable, also with the Pythagorean theorem.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_extremum-benaderen.write_refine_extremum",
+      "kind": "objective",
+      "language": "en",
+      "refId": "extremum-benaderen.write_refine_extremum",
+      "sourceHash": "969abe30a9a0b26d757b230522aca5a2a0abfff1aa02225973341f9c8762837b",
+      "statement": "You can approximate an extremum more precisely by repeating a table of values around the best x, each time with a step ten times smaller.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "id": "objective_f-strings.predict_fstring",
@@ -2634,6 +2872,51 @@
       "updatedAt": "2026-10-07T16:04:05.799Z"
     },
     {
+      "id": "objective_leesbare-code.predict_comment_matches_code",
+      "kind": "objective",
+      "language": "en",
+      "refId": "leesbare-code.predict_comment_matches_code",
+      "sourceHash": "4b7e078ba5c73b5b7e67ea77bb94baf737897ed64a33dd07e61ae690d1f90ffa",
+      "statement": "You can check whether a piece of code does what its comment says, and point out where it does not.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_leesbare-code.write_adapt_to_requirement",
+      "kind": "objective",
+      "language": "en",
+      "refId": "leesbare-code.write_adapt_to_requirement",
+      "sourceHash": "a290c09bd65b929e47061c0b261201f2f462036a60832837d7b2dd896b441923",
+      "statement": "You can adapt a working program to a changed task, such as another limit, an extra case or another output.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_leesbare-code.write_comments",
+      "kind": "objective",
+      "language": "en",
+      "refId": "leesbare-code.write_comments",
+      "sourceHash": "cf5706a95349a4d3bd3bda13693d877de064fdb5e14868c48c5b4516bb0843f1",
+      "statement": "You can add meaningful comments to a program: what a function returns and why a piece of code is there, without repeating what the code literally does.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_leesbare-code.write_constants",
+      "kind": "objective",
+      "language": "en",
+      "refId": "leesbare-code.write_constants",
+      "sourceHash": "c95749df03c8287956e86565cccdad24a9478c3079b1f9991d368895fa417cdc",
+      "statement": "You can replace a fixed value that appears in several places in a program with a constant whose name is in capitals, at the top of the program.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_leesbare-code.write_meaningful_names",
+      "kind": "objective",
+      "language": "en",
+      "refId": "leesbare-code.write_meaningful_names",
+      "sourceHash": "6b56844a9bec70bb57b340c41fe2445d63a3d8b13e12b32b80a9f4d082937f8e",
+      "statement": "You can replace meaningless names in a given program with names that say what a variable holds or what a function does.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "id": "objective_lijsten-aanpassen.predict_in_membership",
       "kind": "objective",
       "language": "en",
@@ -2886,6 +3169,51 @@
       "updatedAt": "2026-10-07T16:04:05.799Z"
     },
     {
+      "id": "objective_lusbesturing.predict_break",
+      "kind": "objective",
+      "language": "en",
+      "refId": "lusbesturing.predict_break",
+      "sourceHash": "c360f1b1fb6e1b5d9e8184149dcf8f30b1a05cae9aa350f55a8dcfdc11d454c8",
+      "statement": "You can predict where a loop with break stops and which code is still run after it.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_lusbesturing.predict_continue",
+      "kind": "objective",
+      "language": "en",
+      "refId": "lusbesturing.predict_continue",
+      "sourceHash": "2530539f3e0f8d6a1e23254d6ecc70294f7995ea8f8d866426fc05f92d3b1633",
+      "statement": "You can predict which rounds a loop with continue partly skips and what it still runs.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_lusbesturing.predict_range_step",
+      "kind": "objective",
+      "language": "en",
+      "refId": "lusbesturing.predict_range_step",
+      "sourceHash": "6227f11c66b52490fc5942c3f727275cab177159ec2e515711d307c9de4af6ed",
+      "statement": "You can predict which numbers range(start, stop, step) gives, also with a negative step.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_lusbesturing.write_loop_with_break",
+      "kind": "objective",
+      "language": "en",
+      "refId": "lusbesturing.write_loop_with_break",
+      "sourceHash": "ea287e2f2d118ad450870b141c679d8d1cd369e1809226a59e3637a86b4098cf",
+      "statement": "You can write a loop that stops with break as soon as a condition is met, also a while True loop that stops halfway.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_lusbesturing.write_range_step",
+      "kind": "objective",
+      "language": "en",
+      "refId": "lusbesturing.write_range_step",
+      "sourceHash": "fc5184fade5134cc83f823d983d56b018cbb1a844eb787d29c326093b3952cf5",
+      "statement": "You can write a for loop with a step in range, for instance to count down or to take every second element of a list.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
       "id": "objective_memoization.predict_memo_calls",
       "kind": "objective",
       "language": "en",
@@ -2929,6 +3257,51 @@
       "sourceHash": "aa5af613f536b6c039a70ea6408e972d322d8f06e6bd782db91ef808abb229cf",
       "statement": "You can remember results for a subproblem with two numbers, with a tuple as the key.",
       "updatedAt": "2026-12-09T10:23:13.644Z"
+    },
+    {
+      "id": "objective_nieuwe-lijsten.predict_comprehension",
+      "kind": "objective",
+      "language": "en",
+      "refId": "nieuwe-lijsten.predict_comprehension",
+      "sourceHash": "dbd07512322ab93307cabc9713e8402670db85465625460d0097994a00077af0",
+      "statement": "You can predict which list a list comprehension gives, with and without if.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_nieuwe-lijsten.predict_copy_vs_alias",
+      "kind": "objective",
+      "language": "en",
+      "refId": "nieuwe-lijsten.predict_copy_vs_alias",
+      "sourceHash": "da5f9d410a0aead4ffe91dffedab12caacdc5ed5b1a48f2c18dbb9d53051777e",
+      "statement": "You can predict whether a change to b also shows in a after b = a, b = a.copy() or b = a[:].",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_nieuwe-lijsten.reason_comprehension_vs_loop",
+      "kind": "objective",
+      "language": "en",
+      "refId": "nieuwe-lijsten.reason_comprehension_vs_loop",
+      "sourceHash": "f47f8385d020cee4573a6b34a1608be45facf2a6fa63171bdef83cd851895a1d",
+      "statement": "You can explain when a list comprehension makes a program clearer and when an ordinary loop fits better.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_nieuwe-lijsten.write_comprehension",
+      "kind": "objective",
+      "language": "en",
+      "refId": "nieuwe-lijsten.write_comprehension",
+      "sourceHash": "8c1caa47558ea4186a609e896a61b683ba4b1ffd24cb6b31d00ee9340786d7e3",
+      "statement": "You can rewrite a loop that builds a new list as a list comprehension, also with an if that leaves out elements.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_nieuwe-lijsten.write_copy_in_function",
+      "kind": "objective",
+      "language": "en",
+      "refId": "nieuwe-lijsten.write_copy_in_function",
+      "sourceHash": "81063a2a584f49a0f756fedf3ed7a2a405b7c005dd6a48fb7a8edbcbee89d675",
+      "statement": "You can write a function that changes and returns a copy of a list argument, so that the caller's list does not change.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "id": "objective_oppervlakte-als-som.predict_rectangle_sum",
@@ -3523,6 +3896,51 @@
       "sourceHash": "a13d05ba68639247c3597ee8fbf4d64f7a697e49c77b7e478061bcfd4c3769c9",
       "statement": "You can write an experiment that goes on until an event occurs and gives back the number of attempts.",
       "updatedAt": "2026-10-07T16:04:05.799Z"
+    },
+    {
+      "id": "objective_sorteren-op-kenmerk.predict_lambda_value",
+      "kind": "objective",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk.predict_lambda_value",
+      "sourceHash": "5908241d1b9d01d596b99a7477e6e7f08f4f0257b678d2a2e35ef3b96f4dbc86",
+      "statement": "You can predict what a lambda returns for a given argument.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_sorteren-op-kenmerk.predict_sorted_key",
+      "kind": "objective",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk.predict_sorted_key",
+      "sourceHash": "0271164ba412a34fdd9fcb2d8bb3130b002970bffa8014a3a9373b372fa3b505",
+      "statement": "You can predict in which order sorted with key= and reverse=True puts the elements.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_sorteren-op-kenmerk.write_lambda_key",
+      "kind": "objective",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk.write_lambda_key",
+      "sourceHash": "52d9db62d029c7818b0e809f751234a6821d89b6398133003400c1780aa4b9b2",
+      "statement": "You can sort a list of tuples or dictionaries by one field with a lambda as the key.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_sorteren-op-kenmerk.write_max_with_key",
+      "kind": "objective",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk.write_max_with_key",
+      "sourceHash": "13d798e2d05b603ced12a1eb2296c5b3e65d7ad82db576c9e6827e1a1656b55d",
+      "statement": "You can use max or min with key= to find the element that is largest or smallest by a feature, such as the longest word or the most expensive product.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
+    },
+    {
+      "id": "objective_sorteren-op-kenmerk.write_sort_with_function",
+      "kind": "objective",
+      "language": "en",
+      "refId": "sorteren-op-kenmerk.write_sort_with_function",
+      "sourceHash": "b7ae82c5d5dea40f9a5de7aa43914b01a32d8347c6ab378e5a2aaf87a58301d7",
+      "statement": "You can sort a list by a feature by passing a function of your own with key=, such as the sum of the digits of a number.",
+      "updatedAt": "2026-12-14T13:15:39.757Z"
     },
     {
       "id": "objective_staafdiagram-histogram.predict_histogram_bars",

@@ -1,15 +1,15 @@
 {
   "containers": {
     "config": {
-      "count": 1,
+      "count": 2,
       "file": "config.json"
     },
     "content": {
-      "count": 63,
+      "count": 69,
       "file": "content.json"
     },
     "goals": {
-      "count": 76,
+      "count": 83,
       "file": "goals.json"
     },
     "instructions": {
@@ -17,15 +17,15 @@
       "file": "instructions.json"
     },
     "questions": {
-      "count": 2628,
+      "count": 2639,
       "file": "questions.json"
     },
     "translations": {
-      "count": 476,
+      "count": 521,
       "file": "translations.json"
     }
   },
-  "contentVersion": "725145cea9890478f616bfa476345870c1223a35a4aae1c26fc9480190f3ec23",
-  "exportedAt": "2026-12-10T10:31:08.052151Z",
+  "contentVersion": "a511d632ee8e63d73c9f1edefdda80a03b0d41e5bc84b0732c0d0aed345f6b5b",
+  "exportedAt": "2026-12-29T16:39:58.712881Z",
   "format": 1
 }
